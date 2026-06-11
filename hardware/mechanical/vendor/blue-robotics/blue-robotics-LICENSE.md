@@ -51,6 +51,9 @@ so.
 | BR-102922-004_RevB.step | 2" Housing Flange Cap, 4-hole BR-100276-004 | https://bluerobotics.com/store/watertight-enclosures/locking-series/wte-end-cap-vp/ | 2026-06-11 |
 | BR-102922-998_RevB.step | 2" Housing O-ring Flange BR-100276-998 | https://bluerobotics.com/store/watertight-enclosures/locking-series/wte-flange-vp/ | 2026-06-11 |
 | BR-100230-151_RevB.STEP | 2" Housing Tube, Acrylic, 150mm BR-100230-151 | https://bluerobotics.com/store/watertight-enclosures/locking-series/wte-locking-tube-r1-vp/ | 2026-06-11 |
+| PRV-M10-ASM-R1-RP.STEP | Pressure Relief Valve BR-100804 | https://bluerobotics.com/store/watertight-enclosures/enclosure-tools-supplies/prv-m10-asm/ | 2026-06-11 |
+| VENT-M10-R1-RP.STEP | Enclosure Vent BR-100783 | https://bluerobotics.com/store/watertight-enclosures/enclosure-tools-supplies/vent-asm-r1/ | 2026-06-11 |
+| VENT-M10-PLUG-R1-RP.STEP | Enclosure Vent Plug BR-100783 | https://bluerobotics.com/store/watertight-enclosures/enclosure-tools-supplies/vent-asm-r1/ | 2026-06-11 |
 
 *Update this table each time a file is added or replaced. Include the product
 page URL so the source can be verified and updated versions found.*
