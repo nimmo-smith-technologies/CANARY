@@ -40,8 +40,7 @@ hardware/
 
 | Component        | Tool                          | Version          |
 |------------------|-------------------------------|------------------|
-| Mechanical CAD   | FreeCAD                       | [ version ]      |
-| Assembly         | [ Assembly4 / A2plus / etc. ] | [ version ]      |
+| Mechanical CAD & Assembly  | FreeCAD                       | 1.1.1            |
 | PCB / schematics | [ KiCad / etc. ]              | [ version ]      |
 
 Please use the versions listed above when working on these files — FreeCAD
