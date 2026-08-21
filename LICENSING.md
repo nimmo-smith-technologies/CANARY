@@ -1,6 +1,6 @@
 # Licensing
 
-CANARY™ is an open project from Nimmo Smith Technologies Limited. It is released
+CANARY® is an open project from Nimmo Smith Technologies Limited. It is released
 under reciprocal ("share-alike") licences: you are free to use, study, modify,
 build and sell what you find here — but if you distribute a modified version you
 must release your changes under the same terms, and you must keep the notices
@@ -35,9 +35,12 @@ the notices showing the original source.
 
 ## Trademark
 
-CANARY™ is a trademark of Nimmo Smith Technologies Limited (UK registration
-pending). The licences above grant rights to the copyrighted works and design
-files **only** — they do not grant any right to use the CANARY name or marks.
+CANARY® is a registered trademark of Nimmo Smith Technologies Limited — UK
+trade mark no. UK00004396204, registered 21 August 2026 (effective from the
+filing date of 2 June 2026) in Class 9, covering "digital imaging instrument
+for the measurement of suspended particles including plankton." The licences
+above grant rights to the copyrighted works and design files **only** — they
+do not grant any right to use the CANARY name or marks.
 
 You may build, modify and sell devices based on these designs under the relevant
 licence. You may state truthfully that your work is *based on* or *derived from*

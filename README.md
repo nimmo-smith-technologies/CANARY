@@ -42,11 +42,11 @@ back under the same terms and origin is properly attributed. Full detail is in
 
 ## Trademark
 
-CANARY™ is a trademark of Nimmo Smith Technologies Limited (UK registration
-pending). The open licences cover the code and design files; they don't grant any
-right to the CANARY name. You may say truthfully that your work is based on
-CANARY — you may not present it as an official CANARY product. See
-[LICENSING.md](LICENSING.md#trademark).
+CANARY® is a registered trademark of Nimmo Smith Technologies Limited (UK
+trade mark no. UK00004396204, registered in Class 9). The open licences cover
+the code and design files; they don't grant any right to the CANARY name. You
+may say truthfully that your work is based on CANARY — you may not present it
+as an official CANARY product. See [LICENSING.md](LICENSING.md#trademark).
 
 ## Acknowledgements
 
