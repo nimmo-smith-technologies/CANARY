@@ -17,6 +17,10 @@ This preserves the full history of design reasoning.
 | No.   | Date         | Title                                              | Status   |
 |-------|--------------|----------------------------------------------------|----------|
 | 0001  | 11 Jun 2026  | Pressure housing: Blue Robotics series 2 components | Accepted |
+| 0002  | 11 Sep 2026  | Housing tube material: acrylic over aluminium       | Accepted |
+| 0003  | 11 Sep 2026  | Compute/timing platform: PocketBeagle 2             | Accepted |
+| 0004  | 11 Sep 2026  | Camera sensor: Arducam OV9281 over OV2311           | Accepted |
+| 0005  | 11 Sep 2026  | Fibre connector: FC/APC over FC/PC                  | Accepted |
 
 ---
 
