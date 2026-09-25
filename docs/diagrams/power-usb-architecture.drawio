@@ -1,0 +1,50 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<mxfile host="65bd71144e">
+    <diagram name="Power and USB architecture" id="canary-power-usb">
+        <mxGraphModel dx="1356" dy="796" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="500" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="battery" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="LiPo battery&#xa;2000mAh · 3.7V" vertex="1">
+                    <mxGeometry height="60" width="160" x="40" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="pb2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=13;" value="PocketBeagle 2&#xa;USB0 · USB1 · P2.14/15" vertex="1">
+                    <mxGeometry height="60" width="200" x="320" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="wifi" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="WiFi dongle&#xa;via USB0/OTG" vertex="1">
+                    <mxGeometry height="60" width="160" x="640" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="boost" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="U1V11F5 boost&#xa;5V step-up, SHDN" vertex="1">
+                    <mxGeometry height="60" width="160" x="40" y="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="Arducam OV9281&#xa;USB1 data + 5V power" vertex="1">
+                    <mxGeometry height="60" width="200" x="320" y="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-batt-pb2" edge="1" parent="1" source="battery" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;" target="pb2" value="VBAT/GND (P2.14/15)">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-pb2-wifi" edge="1" parent="1" source="pb2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#185FA5;strokeWidth=2;fontSize=11;" target="wifi" value="USB0/OTG">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-batt-boost" edge="1" parent="1" source="battery" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;" target="boost" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-boost-camera" edge="1" parent="1" source="boost" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;" target="camera" value="5V (direct,&amp;nbsp;&lt;div&gt;not via PB2 VBUS)&lt;/div&gt;">
+                    <mxGeometry relative="1" y="-20" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-pb2-camera" edge="1" parent="1" source="pb2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#185FA5;strokeWidth=2;fontSize=11;" target="camera" value="USB1 D+/D-">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-pb2-shdn" edge="1" parent="1" source="pb2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#5F5E5A;strokeWidth=1.5;dashed=1;fontSize=11;exitX=0.25;exitY=1;exitDx=0;exitDy=0;" value="GPIO enable (SHDN)">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="370" y="70" as="sourcePoint"/>
+                        <mxPoint x="170" y="240" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

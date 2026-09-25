@@ -1,3 +1,8 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
 # ADR 0001 — Pressure housing: Blue Robotics series 2 components
 
 **Date:** 11 June 2026

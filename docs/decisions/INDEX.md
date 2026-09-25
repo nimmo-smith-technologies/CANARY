@@ -1,3 +1,8 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
 # CANARY — Design Decision Index
 
 This folder contains Architectural Decision Records (ADRs) for the CANARY

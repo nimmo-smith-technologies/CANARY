@@ -1,3 +1,8 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
 # ADR 0005 — Fibre connector: FC/APC over FC/PC
 
 **Date:** 11 September 2026
