@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Feeds our PocketBeagle 2 PRU devices into the generic permission-granting
+# rule already shipped in /etc/udev/rules.d/86-remoteproc-noroot.rules
+# (which only lists device names for BeagleBoard's "j7" family SoC, not
+# AM62x) — numbered 85 so this runs first and sets ENV{REMOTEPROC_NAME}
+# before that rule's own ENV{REMOTEPROC_NAME}!="" check. Once set, that
+# rule's existing chgrp/chmod logic (group "gpio", already canary's group)
+# applies to remoteproc1/remoteproc2 automatically — no logic duplicated
+# here.
+
+SUBSYSTEM=="remoteproc", KERNELS=="30074000.pru", ENV{REMOTEPROC_NAME}="am62x-pru0"
+SUBSYSTEM=="remoteproc", KERNELS=="30078000.pru", ENV{REMOTEPROC_NAME}="am62x-pru1"
