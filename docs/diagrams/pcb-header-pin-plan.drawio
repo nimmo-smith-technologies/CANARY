@@ -1,0 +1,57 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<mxfile host="65bd71144e">
+    <diagram name="PCB header pin plan" id="canary-pcb-header-plan">
+        <mxGraphModel dx="1356" dy="822" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="800" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="p1box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="P1 header" vertex="1">
+                    <mxGeometry height="300" width="360" x="40" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="p1-usb1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="USB1 D- / D+ (camera data)&#xa;P1.09 / P1.11" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="p1-vin5v" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VIN_5V (wireless charger input)&#xa;P1.01" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="p1-i2c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAECE7;strokeColor=#D85A30;fontSize=13;" value="I2C SDA / SCL (RTC + BAR30 + Celsius)&#xa;P1.26 / P1.28" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="p1-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P1.15, P1.16, P1.22" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="P2 header" vertex="1">
+                    <mxGeometry height="540" width="360" x="460" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-vbat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VBAT (battery +)&#xa;P2.14" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-vbatgnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery GND&#xa;P2.21" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-shdn" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="SHDN (U1V11F5 boost enable)&#xa;P2.06" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-reed" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Reed switch (wake input)&#xa;P2.08" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-3v3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VDD_3V3 (reed switch pull rail)&#xa;P2.23" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="320" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser TTL (PRU0 GPO8)&#xa;P2.02" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Camera FSIN (PRU0 GPO9)&#xa;P2.04" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="440" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P2.15" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="500" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;" value="Colour = signal category: power (amber), USB data (blue), I2C (coral), PRU trigger (green), control GPIO (purple), ground (grey)" vertex="1">
+                    <mxGeometry height="30" width="780" x="40" y="600" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
