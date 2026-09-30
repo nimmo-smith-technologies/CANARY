@@ -1,0 +1,37 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+ *
+ * Mux P1.19 (AD22, RGMII2_RX_CTL) into PRU0 GPO bit 0 for the laser TTL
+ * trigger line (issue #11). Defaults to GPIO1_1 at boot; this overlay
+ * switches it into PR0_PRU0_GPO0 so PRU0 can drive it directly via r30.
+ *
+ * Pin group values (AM62X_IOPAD offset/mode) are TI/BeagleBoard's own,
+ * from the board's published pinmux catalogue
+ * (pinmux/board/pocketbeagle2/pocketbeagle2-pinmux.dts, BSD/GPL-2.0-only
+ * OR MIT, Copyright TI/BeagleBoard.org) — not re-derived by us.
+ */
+/dts-v1/;
+/plugin/;
+
+#include "k3-pinctrl.h"
+#include <dt-bindings/gpio/gpio.h>
+
+&{/chosen} {
+	overlays {
+		canary-laser-trig.kernel = __TIMESTAMP__;
+	};
+};
+
+&main_pmx0 {
+	P1_19_pru0out: P1-19-pru0out-pins {
+		pinctrl-single,pins = <
+			AM62X_IOPAD(0x017C, PIN_OUTPUT, 3) /* (AD22) RGMII2_RX_CTL.PR0_PRU0_GPO0 */
+		>;
+	};
+};
+
+&pru0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&P1_19_pru0out>;
+};

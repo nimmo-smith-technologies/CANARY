@@ -1,5 +1,15 @@
 *.FCBak
 
+# Python
+__pycache__/
+*.pyc
+
+# PRU build artifacts (clpru)
+*.obj
+*.out
+*.map
+*.pp
+
 # Claude Code
 CLAUDE.md
 .claude/
