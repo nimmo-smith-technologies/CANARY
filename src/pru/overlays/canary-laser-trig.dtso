@@ -2,9 +2,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
- * Mux P1.19 (AD22, RGMII2_RX_CTL) into PRU0 GPO bit 0 for the laser TTL
- * trigger line (issue #11). Defaults to GPIO1_1 at boot; this overlay
- * switches it into PR0_PRU0_GPO0 so PRU0 can drive it directly via r30.
+ * PRU0 GPIO trigger pins for CANARY:
+ *  - P1.19 (AD22, RGMII2_RX_CTL) -> PRU0 GPO bit 0: laser TTL (issue #11)
+ *  - P1.34 (AD23, RGMII2_RXC)    -> PRU0 GPO bit 1: camera FSIN (issue #12)
+ * Both on PRU0 so a future combined offset-trigger program can control
+ * camera and laser timing from one core's timebase. Both pins are set
+ * together in one &pru0 fragment, since overlay fragments targeting the
+ * same node/property overwrite rather than merge.
  *
  * Pin group values (AM62X_IOPAD offset/mode) are TI/BeagleBoard's own,
  * from the board's published pinmux catalogue
@@ -29,9 +33,15 @@
 			AM62X_IOPAD(0x017C, PIN_OUTPUT, 3) /* (AD22) RGMII2_RX_CTL.PR0_PRU0_GPO0 */
 		>;
 	};
+
+	P1_34_pru0out: P1-34-pru0out-pins {
+		pinctrl-single,pins = <
+			AM62X_IOPAD(0x0180, PIN_OUTPUT, 3) /* (AD23) RGMII2_RXC.PR0_PRU0_GPO1 */
+		>;
+	};
 };
 
 &pru0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&P1_19_pru0out>;
+	pinctrl-0 = <&P1_19_pru0out &P1_34_pru0out>;
 };
