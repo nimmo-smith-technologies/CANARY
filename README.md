@@ -1,3 +1,5 @@
+<img src="docs/branding/canary-logo.svg" alt="CANARY" width="360">
+
 # CANARY
 
 **An open-source holographic particle sensor for accessible ocean monitoring.**
