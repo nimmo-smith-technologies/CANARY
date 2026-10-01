@@ -1,4 +1,4 @@
-<img src="docs/branding/canary-logo.svg" alt="CANARY" width="360">
+<img src="docs/branding/canary-logo.svg" alt="CANARY" width="720">
 
 # CANARY
 

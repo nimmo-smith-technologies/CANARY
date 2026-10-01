@@ -5,8 +5,9 @@
   CC-BY-SA-4.0 documentation licence (see LICENSING.md, Trademark section)
   — it is included here solely to identify the project in its own README.
 -->
-<svg width="420" height="72" viewBox="0 0 420 72" xmlns="http://www.w3.org/2000/svg">
-  <svg x="0" y="4" width="64" height="64" viewBox="0 0 64 64">
+<svg width="480" height="112" viewBox="0 0 480 112" xmlns="http://www.w3.org/2000/svg">
+  <rect width="480" height="112" fill="#ffffff"/>
+  <svg x="30" y="24" width="64" height="64" viewBox="0 0 64 64">
     <g transform="rotate(45,32,32)">
       <path d="M32,24 A8,8 0 1,1 40,32" fill="none" stroke="#E8B020" stroke-width="2.8" stroke-linecap="round"/>
       <path d="M32,17 A15,15 0 1,1 47,32" fill="none" stroke="#0B2240" stroke-width="2.0" stroke-linecap="round"/>
@@ -14,6 +15,6 @@
     </g>
     <circle cx="32" cy="32" r="3.2" fill="#E8B020"/>
   </svg>
-  <text x="82" y="38" font-family="Raleway, Arial, sans-serif" font-weight="700" font-size="26" letter-spacing="5" fill="#0B2240">CANARY<tspan font-size="13" dy="-10">&#174;</tspan></text>
-  <text x="84" y="56" font-family="Raleway, Arial, sans-serif" font-weight="300" font-size="10" letter-spacing="2" fill="#127A8C">ocean intelligence for <tspan font-weight="700">everyone</tspan></text>
+  <text x="112" y="58" font-family="Raleway, Arial, sans-serif" font-weight="700" font-size="26" letter-spacing="5" fill="#0B2240">CANARY<tspan font-size="13" dy="-10">&#174;</tspan></text>
+  <text x="114" y="76" font-family="Raleway, Arial, sans-serif" font-weight="300" font-size="10" letter-spacing="2" fill="#127A8C">ocean intelligence for <tspan font-weight="700">everyone</tspan></text>
 </svg>
