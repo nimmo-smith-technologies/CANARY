@@ -28,7 +28,7 @@ volatile register uint32_t __R30;
 #define CAMERA_PULSE_NS 10000u   /* ~10us: Arducam FSIN minimum is 2us, margin */
 #define LASER_PULSE_NS  30000u   /* ~30us: AIKE module's minimum clean pulse */
 #define OFFSET_NS       500000u  /* ~500us: camera rising edge -> laser rising edge */
-#define PERIOD_NS       100000000u /* ~100ms, ~10Hz */
+#define PERIOD_NS       200000000u /* ~200ms, ~5Hz */
 
 #define CAMERA_PULSE_ITERATIONS (CAMERA_PULSE_NS / NS_PER_ITERATION)
 #define LASER_PULSE_ITERATIONS  (LASER_PULSE_NS / NS_PER_ITERATION)

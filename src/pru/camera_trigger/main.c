@@ -20,7 +20,7 @@ volatile register uint32_t __R30;
 #define NS_PER_ITERATION 40u
 
 #define PULSE_HIGH_ITERATIONS   (10000u / NS_PER_ITERATION)    /* ~10us */
-#define PULSE_PERIOD_ITERATIONS (100000000u / NS_PER_ITERATION) /* ~100ms, ~10Hz */
+#define PULSE_PERIOD_ITERATIONS (200000000u / NS_PER_ITERATION) /* ~200ms, ~5Hz */
 
 static void delay_iterations(uint32_t iterations)
 {
