@@ -43,9 +43,9 @@ Cortex-M4F, integrated LiPo charge management, USB-C).
 - PRU firmware must be written fresh against the AM6254 reference manual
   and current PocketBeagle 2 community examples — the PRU toolchain and
   peripheral memory map are specific to this SoC.
-- Whether `PMIC_POWER_BUTTON` is exposed on the expansion headers is
+- ~~Whether `PMIC_POWER_BUTTON` is exposed on the expansion headers is
   unverified. GPIO-suspend/wake via a reed switch is used as the confirmed
-  working approach instead of relying on it.
+  working approach instead of relying on it.~~ Superseded, see Amendments.
 
 ## Alternatives considered
 
@@ -53,3 +53,14 @@ Cortex-M4F, integrated LiPo charge management, USB-C).
 rejected: no on-board deterministic timing core, requiring an extra
 component and more complex triggering between boards to achieve the same
 precision.
+
+---
+
+## Amendments
+
+**3 October 2026 — power-off and wake.** `PMIC_POWER_BUTTON` is exposed as
+`PWR.BTN` on header P2.12 (PMIC `EN/PB/VSENSE`, 10 kΩ pull-up to VSYS), so
+the reed switch connects there directly. GPIO-suspend/wake is dropped:
+power-off is a PMIC shutdown and wake is a roughly 0.6 s press. A press of
+about 8 s forces the PMIC off, so the magnet must be a tap or swipe. Details
+and the datasheet check are on issue #25.
