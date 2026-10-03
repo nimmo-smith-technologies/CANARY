@@ -1,0 +1,31 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+ *
+ * DS3231 RTC (DFRobot DFR0819 breakout) on I2C2, issue #13: P1.26 (SDA)
+ * and P1.28 (SCL), address 0x68. The I2C2 pin mux and the controller
+ * itself are already enabled by the board's default device tree
+ * (main_i2c2 / main_i2c2_pins_default), so this overlay only declares
+ * the device on the bus. The on-chip RTC (wkup_rtc0) is left enabled:
+ * it's wake-capable and the low-power modes may want it, so the DS3231
+ * shows up as a second RTC (rtc1) and src/rtc/canary-rtc loads the
+ * system clock from it at boot.
+ */
+/dts-v1/;
+/plugin/;
+
+&{/chosen} {
+	overlays {
+		canary-rtc.kernel = __TIMESTAMP__;
+	};
+};
+
+&main_i2c2 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	rtc@68 {
+		compatible = "maxim,ds3231";
+		reg = <0x68>;
+	};
+};

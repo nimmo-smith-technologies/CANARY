@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Helper for the DS3231 RTC (issue #13). Run as root; installed to
+# /usr/local/sbin/canary-rtc by install.sh.
+#
+#   canary-rtc load   load the system clock from the DS3231 (run at boot by
+#                     canary-rtc-load.service, which udev starts when the
+#                     chip appears). Skipped, with a log line, if the chip's
+#                     oscillator-stop flag is set: that means its time isn't
+#                     trustworthy (first power-up, or the backup battery has
+#                     run flat), and loading it could put the system clock
+#                     back to the year 2000.
+#   canary-rtc set    write the current system clock into the DS3231 and
+#                     clear the oscillator-stop flag. Set the system clock
+#                     from a known-good source first, e.g. from a laptop:
+#                       sudo date -u -s @$(date +%s)
+#
+# The kernel's rtc-ds1307 driver sets the time but does not clear the
+# oscillator-stop flag on a DS3231, which is why `set` does it explicitly.
+
+set -euo pipefail
+
+BUS=2
+ADDR=0x68
+STATUS_REG=0x0f
+OSF_BIT=0x80
+RTC_NAME="rtc-ds1307 2-0068"
+HWCLOCK=/sbin/hwclock
+I2CGET=/sbin/i2cget
+I2CSET=/sbin/i2cset
+
+rtc_dev() {
+	local d
+	for d in /sys/class/rtc/rtc*; do
+		if [ "$(cat "$d/name" 2>/dev/null)" = "$RTC_NAME" ]; then
+			basename "$d"
+			return 0
+		fi
+	done
+	return 1
+}
+
+dev="$(rtc_dev)" || { echo "DS3231 RTC not found (is the canary-rtc overlay applied?)" >&2; exit 1; }
+status=$("$I2CGET" -f -y "$BUS" "$ADDR" "$STATUS_REG")
+
+case "${1:-}" in
+load)
+	if (( status & OSF_BIT )); then
+		echo "oscillator-stop flag set on $dev; RTC time not trusted, system clock left alone"
+		exit 0
+	fi
+	"$HWCLOCK" --rtc="/dev/$dev" --hctosys --utc
+	echo "system clock loaded from $dev"
+	;;
+set)
+	"$HWCLOCK" --rtc="/dev/$dev" --systohc --utc
+	"$I2CSET" -f -y "$BUS" "$ADDR" "$STATUS_REG" $(( status & ~OSF_BIT ))
+	echo "$dev set to $("$HWCLOCK" --rtc="/dev/$dev" -r --utc); oscillator-stop flag cleared"
+	;;
+*)
+	echo "usage: canary-rtc load|set" >&2
+	exit 2
+	;;
+esac

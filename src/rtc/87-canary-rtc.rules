@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Load the system clock from the DS3231 when it appears at boot. The board
+# has no other battery-backed clock, so without this it boots with a wrong
+# date (which also breaks `make`'s timestamp-based rebuilds).
+# canary-rtc skips the load if the chip's time can't be trusted.
+#
+# This starts a systemd service rather than using RUN+=: udev's sandbox
+# blocks the clock system calls, so a RUN+= program can't set the time.
+
+SUBSYSTEM=="rtc", ATTR{name}=="rtc-ds1307 2-0068", TAG+="systemd", ENV{SYSTEMD_WANTS}+="canary-rtc-load.service"

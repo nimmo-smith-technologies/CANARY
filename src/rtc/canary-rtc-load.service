@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Loads the system clock from the DS3231 RTC (issue #13). Started by the
+# udev rule in 87-canary-rtc.rules when the chip appears at boot. It's a
+# service, not a udev RUN+= program, because udev's own sandbox blocks the
+# clock system calls (systemd-udevd.service has SystemCallFilter=~@clock).
+
+[Unit]
+Description=Load the system clock from the DS3231 RTC
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/canary-rtc load
