@@ -3,8 +3,10 @@
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
  * PRU0 GPIO trigger pins for CANARY:
- *  - P1.19 (AD22, RGMII2_RX_CTL) -> PRU0 GPO bit 0: laser TTL (issue #11)
- *  - P1.34 (AD23, RGMII2_RXC)    -> PRU0 GPO bit 1: camera FSIN (issue #12)
+ *  - P2.02 (U22, VOUT0_DATA0) -> PRU0 GPO bit 8: laser TTL (issue #11)
+ *  - P2.04 (V24, VOUT0_DATA1) -> PRU0 GPO bit 9: camera FSIN (issue #12)
+ * These are the PCB-plan pins (docs/diagrams/pcb-header-pin-plan.drawio);
+ * bring-up used P1.19 / P1.34 (PRU0 GPO bits 0 / 1) on the breadboard.
  * Both on PRU0 so a future combined offset-trigger program can control
  * camera and laser timing from one core's timebase. Both pins are set
  * together in one &pru0 fragment, since overlay fragments targeting the
@@ -28,20 +30,20 @@
 };
 
 &main_pmx0 {
-	P1_19_pru0out: P1-19-pru0out-pins {
+	P2_02_pru0out: P2-02-pru0out-pins {
 		pinctrl-single,pins = <
-			AM62X_IOPAD(0x017C, PIN_OUTPUT, 3) /* (AD22) RGMII2_RX_CTL.PR0_PRU0_GPO0 */
+			AM62X_IOPAD(0x00B8, PIN_OUTPUT, 5) /* (U22) VOUT0_DATA0.PR0_PRU0_GPO8 */
 		>;
 	};
 
-	P1_34_pru0out: P1-34-pru0out-pins {
+	P2_04_pru0out: P2-04-pru0out-pins {
 		pinctrl-single,pins = <
-			AM62X_IOPAD(0x0180, PIN_OUTPUT, 3) /* (AD23) RGMII2_RXC.PR0_PRU0_GPO1 */
+			AM62X_IOPAD(0x00BC, PIN_OUTPUT, 5) /* (V24) VOUT0_DATA1.PR0_PRU0_GPO9 */
 		>;
 	};
 };
 
 &pru0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&P1_19_pru0out &P1_34_pru0out>;
+	pinctrl-0 = <&P2_02_pru0out &P2_04_pru0out>;
 };

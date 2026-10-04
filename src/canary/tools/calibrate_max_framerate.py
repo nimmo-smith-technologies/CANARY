@@ -47,7 +47,7 @@ PRU_SOURCE_TEMPLATE = """/*
 
 volatile register uint32_t __R30;
 
-#define CAMERA_FSIN_BIT (1u << 1)
+#define CAMERA_FSIN_BIT (1u << 9)
 #define NS_PER_ITERATION {ns_per_iteration}u
 #define PULSE_HIGH_ITERATIONS   ({pulse_high_ns}u / NS_PER_ITERATION)
 #define PULSE_PERIOD_ITERATIONS ({period_ns}u / NS_PER_ITERATION)

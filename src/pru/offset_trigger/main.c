@@ -3,8 +3,8 @@
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
  * PRU0 combined offset-trigger (issue #12): fires the camera FSIN pulse
- * (P1.34, PRU0 GPO bit 1), then after a precise delay fires the laser TTL
- * pulse (P1.19, PRU0 GPO bit 0) — both from the same core's timebase, so
+ * (P2.04, PRU0 GPO bit 9), then after a precise delay fires the laser TTL
+ * pulse (P2.02, PRU0 GPO bit 8) — both from the same core's timebase, so
  * the relative offset between them is deterministic.
  *
  * OFFSET_NS is measured rising-edge to rising-edge (camera pulse start to
@@ -20,8 +20,8 @@
 
 volatile register uint32_t __R30;
 
-#define LASER_BIT  (1u << 0)
-#define CAMERA_BIT (1u << 1)
+#define LASER_BIT  (1u << 8)
+#define CAMERA_BIT (1u << 9)
 
 #define NS_PER_ITERATION 40u
 

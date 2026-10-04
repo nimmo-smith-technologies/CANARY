@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
  * PRU0 camera FSIN trigger test (issue #12): generates a repeating pulse
- * on P1.34 (PRU0 GPO bit 1) for oscilloscope verification, ahead of
+ * on P2.04 (PRU0 GPO bit 9) for oscilloscope verification, ahead of
  * driving the camera's actual F (FSIN) pin. Arducam's OV9281 trigger
  * docs specify a minimum 2us pulse width — this uses 10us for margin.
  *
@@ -15,7 +15,7 @@
 
 volatile register uint32_t __R30;
 
-#define CAMERA_FSIN_BIT (1u << 1)
+#define CAMERA_FSIN_BIT (1u << 9)
 
 #define NS_PER_ITERATION 40u
 

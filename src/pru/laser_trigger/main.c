@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
  * PRU0 laser TTL trigger test (issue #11): generates a repeating TTL
- * pulse on P1.19 (PRU0 GPO bit 0, muxed via overlays/canary-laser-trig)
+ * pulse on P2.02 (PRU0 GPO bit 8, muxed via overlays/canary-laser-trig)
  * for oscilloscope verification, ahead of driving the actual AIKE laser
  * module.
  *
@@ -18,7 +18,7 @@
 
 volatile register uint32_t __R30;
 
-#define LASER_TTL_BIT (1u << 0)
+#define LASER_TTL_BIT (1u << 8)
 
 #define NS_PER_ITERATION 40u
 
