@@ -31,8 +31,6 @@ here too, so a board that won't start shows how far it got.
 sudo src/console/install.sh
 ```
 
-This turns on automatic login on the debug UART. It is safe because the
-connector is inside the sealed housing, where physical access is already
-full access.
+This turns on automatic login on the debug UART.
 
 To leave `screen`, press `Ctrl-A` then `\`.
