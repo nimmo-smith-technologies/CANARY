@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Brings a freshly-flashed board to the state CANARY expects, in one command
+# (issue #29). Runs each component's own idempotent installer, so it's safe
+# to re-run. Run on the board itself, as root, from the deployed tree:
+#     sudo ~/canary-src/provision.sh
+# A reboot is needed afterwards to apply the device-tree overlays.
+
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STEPS=4
+n=0
+
+step() {
+	n=$((n + 1))
+	echo
+	echo "[$n/$STEPS] $1"
+}
+
+step "Serial console autologin (src/console)"
+"$DIR/console/install.sh"
+
+step "PRU access without sudo (src/pru/udev)"
+"$DIR/pru/udev/install.sh"
+
+step "PRU trigger overlay (src/pru/overlays)"
+for dtso in "$DIR"/pru/overlays/*.dtso; do
+	"$DIR/pru/overlays/build.sh" "$dtso"
+	python3 "$DIR/pru/overlays/install.py" "${dtso%.dtso}.dtbo"
+done
+
+step "DS3231 RTC (src/rtc)"
+"$DIR/rtc/install.sh"
+
+echo
+echo "Provisioning complete. Reboot to apply the overlays: sudo reboot"
+echo "After the reboot, set the RTC once (system clock known-good): sudo canary-rtc set"

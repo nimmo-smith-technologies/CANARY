@@ -26,6 +26,18 @@ ssh canary@192.168.7.2
 
 Override the target: `CANARY_BOARD=canary@<address> src/scripts/deploy.sh`.
 
+## Provisioning
+
+On a freshly-flashed board, after deploying, run once on the board:
+
+```bash
+sudo ~/canary-src/provision.sh
+sudo reboot
+```
+
+This sets up the serial console autologin, sudo-free PRU access, and the
+device-tree overlays (PRU triggers and DS3231 RTC). It is safe to re-run.
+
 ## Base image
 
 Debian 13.3 (trixie), kernel `6.12.57-ti-arm64-r58`. Pinned image, checksum,

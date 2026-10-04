@@ -25,12 +25,7 @@ Your user needs to be in the `dialout` group to open the port. Press Enter
 and you're logged in as `canary`, with no password. Boot messages appear
 here too, so a board that won't start shows how far it got.
 
-**One-time setup** (run while you still have SSH access over USB):
-
-```bash
-sudo src/console/install.sh
-```
-
-This turns on automatic login on the debug UART.
+Automatic login on the debug UART is set up by the board provisioning
+script, `sudo src/provision.sh`.
 
 To leave `screen`, press `Ctrl-A` then `\`.
