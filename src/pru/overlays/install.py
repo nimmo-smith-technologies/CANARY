@@ -12,12 +12,12 @@ overlays beyond the laser trigger one.
 Run on the board itself, as root:
     sudo ./install.py <overlay.dtbo>
 
-A reboot is required to actually apply any newly-added overlay. No
-serial console is wired up on this project yet, so there's no way to
-pick a non-default extlinux label interactively — hence "canary" is set
-as default rather than added alongside it. Recovery path if anything
-goes wrong: pull the microSD, mount it elsewhere, restore
-extlinux.conf.bak or edit the default line back.
+A reboot is required to actually apply any newly-added overlay. The label
+is set as the default (rather than added alongside) so that unattended
+boots, with nobody at the console, use it. Recovery path if anything goes
+wrong: pull the microSD, mount it elsewhere, restore extlinux.conf.bak or
+edit the default line back (the serial console, docs/troubleshooting.md,
+also shows how far a boot got).
 """
 import re
 import shutil
