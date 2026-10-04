@@ -33,7 +33,7 @@
                 <mxCell id="p2-vbatgnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery GND&#xa;P2.21" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="140" as="geometry"/>
                 </mxCell>
-                <mxCell id="p2-shdn" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="SHDN (U1V11F5 boost enable)&#xa;P2.06" vertex="1">
+                <mxCell id="p2-shdn" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="SHDN (U1V11F5 boost enable)&#xa;P2.06, with 4.7k pull-down to GND" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="200" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-reed" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Reed switch to GND (PMIC PWR.BTN)&#xa;P2.12" vertex="1">
