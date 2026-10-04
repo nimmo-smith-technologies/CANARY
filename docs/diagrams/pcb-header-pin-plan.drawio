@@ -21,7 +21,7 @@
                 <mxCell id="p1-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P1.15, P1.16, P1.22" vertex="1">
                     <mxGeometry height="50" width="320" x="60" y="260" as="geometry"/>
                 </mxCell>
-                <mxCell id="p1-vsense" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery voltage sense (ADC input)&#xa;P1.19/21/23/25/27 (AIN0-4), pin TBD" vertex="1">
+                <mxCell id="p1-vsense" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery voltage sense (ADC input, AIN0)&#xa;P1.19" vertex="1">
                     <mxGeometry height="50" width="320" x="60" y="320" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="P2 header" vertex="1">
