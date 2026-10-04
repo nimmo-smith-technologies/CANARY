@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Run by systemd-shutdown as the last step of a power-off. The kernel's own
+# power-off halts the CPU but leaves the PMIC (TPS65219, I2C bus 3, 0x30)
+# powered, so the board keeps drawing about 0.25 A. This sends the PMIC an
+# OFF request instead (MFP_CTRL, 0x29, bit 0 = I2C_OFF_REQ). The board then
+# stays off until the power button input is pressed for about 0.6 s.
+
+[ "$1" = "poweroff" ] || exit 0
+exec /usr/sbin/i2cset -f -y 3 0x30 0x29 0x01

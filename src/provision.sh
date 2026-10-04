@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=4
+STEPS=5
 n=0
 
 step() {
@@ -34,6 +34,9 @@ done
 
 step "DS3231 RTC (src/rtc)"
 "$DIR/rtc/install.sh"
+
+step "System services and shutdown timeout (src/system)"
+"$DIR/system/install.sh"
 
 echo
 echo "Provisioning complete. Reboot to apply the overlays: sudo reboot"

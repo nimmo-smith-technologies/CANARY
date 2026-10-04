@@ -35,8 +35,11 @@ sudo ~/canary-src/provision.sh
 sudo reboot
 ```
 
-This sets up the serial console autologin, sudo-free PRU access, and the
-device-tree overlays (PRU triggers, boost enable pin and DS3231 RTC). It is safe to re-run.
+This sets up the serial console autologin, sudo-free PRU access, the
+device-tree overlays (PRU triggers, boost enable pin and DS3231 RTC), and
+system settings (10 s service stop timeout, unused stock services disabled,
+PMIC power-off hook).
+It is safe to re-run.
 
 ## Base image
 
