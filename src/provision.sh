@@ -26,8 +26,8 @@ step "Serial console autologin (src/console)"
 step "PRU access without sudo (src/pru/udev)"
 "$DIR/pru/udev/install.sh"
 
-step "PRU trigger overlay (src/pru/overlays)"
-for dtso in "$DIR"/pru/overlays/*.dtso; do
+step "Pin-mux overlays (src/pru/overlays, src/power)"
+for dtso in "$DIR"/pru/overlays/*.dtso "$DIR"/power/*.dtso; do
 	"$DIR/pru/overlays/build.sh" "$dtso"
 	python3 "$DIR/pru/overlays/install.py" "${dtso%.dtso}.dtbo"
 done

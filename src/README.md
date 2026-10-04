@@ -36,7 +36,7 @@ sudo reboot
 ```
 
 This sets up the serial console autologin, sudo-free PRU access, and the
-device-tree overlays (PRU triggers and DS3231 RTC). It is safe to re-run.
+device-tree overlays (PRU triggers, boost enable pin and DS3231 RTC). It is safe to re-run.
 
 ## Base image
 

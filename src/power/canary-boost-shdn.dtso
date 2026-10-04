@@ -1,0 +1,41 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+ *
+ * P2.06 (W25, VOUT0_DATA2, GPIO0_47) as a GPIO output: enable for the
+ * U1V11F5 boost that powers the camera and laser (issue #32). The pad is
+ * unclaimed in the board's default device tree, so without this the GPIO
+ * controller's output never reaches the pin.
+ *
+ * Until a program requests the line as an output the pin is high-impedance,
+ * and the 4.7k pull-down to GND on SHDN keeps the boost off.
+ *
+ * Pad value (AM62X_IOPAD offset/mode) is TI/BeagleBoard's own, from the
+ * board's published pinmux catalogue
+ * (pinmux/board/pocketbeagle2/pocketbeagle2-pinmux.dts, BSD/GPL-2.0-only
+ * OR MIT, Copyright TI/BeagleBoard.org), with the direction changed to
+ * output.
+ */
+/dts-v1/;
+/plugin/;
+
+#include "k3-pinctrl.h"
+
+&{/chosen} {
+	overlays {
+		canary-boost-shdn.kernel = __TIMESTAMP__;
+	};
+};
+
+&main_pmx0 {
+	P2_06_boost_shdn: P2-06-boost-shdn-pins {
+		pinctrl-single,pins = <
+			AM62X_IOPAD(0x00C0, PIN_OUTPUT, 7) /* (W25) VOUT0_DATA2.GPIO0_47 */
+		>;
+	};
+};
+
+&main_gpio0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&P2_06_boost_shdn>;
+};
