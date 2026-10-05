@@ -29,3 +29,6 @@ Automatic login on the debug UART is set up by the board provisioning
 script, `sudo src/provision.sh`.
 
 To leave `screen`, press `Ctrl-A` then `\`.
+
+Keys pressed in the first seconds after power-up stop U-Boot at its `=>`
+prompt. Type `boot` to continue.
