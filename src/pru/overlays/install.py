@@ -10,6 +10,7 @@ entries. Idempotent, and reusable for any CANARY overlay.
 Run on the board itself, as root:
     sudo ./install.py <overlay.dtbo>                    # every "canary*" entry
     sudo ./install.py <overlay.dtbo> --label canary-wifi  # that entry only
+    sudo ./install.py <overlay.dtbo> --label canary-wifi --set-default
 
 Without --label the overlay is added to the "canary" entry and to every other
 entry named "canary-...", so entries created with --label keep receiving the
@@ -19,7 +20,8 @@ at the console, use it.
 
 With --label NAME (NAME is "canary-..."), the overlay is added to that entry
 only. If the entry doesn't exist it is created as a copy of the "canary"
-entry (which must exist). The boot default is left alone.
+entry (which must exist). The boot default is left alone unless --set-default
+is given, which makes that entry the default.
 
 A reboot is required to apply any newly-added overlay. Recovery path if
 anything goes wrong: pull the microSD, mount it elsewhere, restore
@@ -89,7 +91,17 @@ def add_overlay(block_lines, overlay_path):
     return True
 
 
-def apply(conf_text, overlay_path, label=None):
+def set_default(conf_text, label):
+    """Make label the boot default. Returns (new_text, changed)."""
+    m = re.search(r"^default (.*)$", conf_text, re.MULTILINE)
+    if m is None:
+        die("no 'default' line found in extlinux.conf — refusing to guess, edit manually")
+    if m.group(1).strip() == label:
+        return conf_text, False
+    return conf_text[: m.start()] + f"default {label}" + conf_text[m.end():], True
+
+
+def apply(conf_text, overlay_path, label=None, make_default=False):
     """Returns (new_conf_text, list_of_changes). An empty list means nothing to do."""
     header, blocks = parse(conf_text)
     by_name = {name: lines for name, lines in blocks}
@@ -120,13 +132,19 @@ def apply(conf_text, overlay_path, label=None):
         changes.append(f"created '{label}' label as a copy of '{BASE_LABEL}'")
     if add_overlay(by_name[label], overlay_path):
         changes.append(f"added {overlay_path} to the '{label}' label")
-    return render(header, blocks), changes
+    new_conf = render(header, blocks)
+    if make_default:
+        new_conf, changed = set_default(new_conf, label)
+        if changed:
+            changes.append(f"set '{label}' as the boot default")
+    return new_conf, changes
 
 
 def main():
     ap = argparse.ArgumentParser(description="Install a device-tree overlay into the CANARY boot entries.")
     ap.add_argument("overlay", help="compiled overlay (.dtbo)")
     ap.add_argument("--label", help="add to this 'canary-...' entry only (created from 'canary' if missing)")
+    ap.add_argument("--set-default", action="store_true", help="make the --label entry the boot default")
     args = ap.parse_args()
 
     src = Path(args.overlay)
@@ -142,7 +160,9 @@ def main():
 
     overlay_path = f"/overlays/{src.name}"
     conf = EXTLINUX_CONF.read_text()
-    new_conf, changes = apply(conf, overlay_path, args.label)
+    if args.set_default and not args.label:
+        die("--set-default needs --label")
+    new_conf, changes = apply(conf, overlay_path, args.label, args.set_default)
 
     if not changes:
         where = f"the '{args.label}' label" if args.label else "every 'canary' label"

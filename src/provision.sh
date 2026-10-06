@@ -37,7 +37,7 @@ step "DS3231 RTC (src/rtc)"
 
 step "WiFi boot entry with USB0 in host mode (src/wifi)"
 "$DIR/pru/overlays/build.sh" "$DIR/wifi/canary-usb0-host.dtso"
-python3 "$DIR/pru/overlays/install.py" "$DIR/wifi/canary-usb0-host.dtbo" --label canary-wifi
+python3 "$DIR/pru/overlays/install.py" "$DIR/wifi/canary-usb0-host.dtbo" --label canary-wifi --set-default
 
 step "WiFi access point service (src/wifi)"
 "$DIR/wifi/install.sh"
@@ -47,5 +47,5 @@ step "System services and shutdown timeout (src/system)"
 
 echo
 echo "Provisioning complete. Reboot to apply the overlays: sudo reboot"
-echo "The default boot entry (canary) keeps the USB tether; choose canary-wifi at the boot menu (serial console) to use the dongle on the USB-C port."
+echo "The default boot entry is canary-wifi (USB-C port in host mode, WiFi AP via the dongle); choose canary at the boot menu (serial console) to use the USB tether."
 echo "After the reboot, set the RTC once (system clock known-good): sudo canary-rtc set"
