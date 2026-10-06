@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# The CANARY WiFi access point (issues #14, #36). Tied to the wlan0 device:
+# it starts when the dongle appears (the dongle is only powered while docked)
+# and stops when it goes away. Settings: /etc/canary/wifi.conf.
+
+[Unit]
+Description=CANARY WiFi access point (hostapd on wlan0)
+BindsTo=sys-subsystem-net-devices-wlan0.device
+After=sys-subsystem-net-devices-wlan0.device systemd-networkd.service
+Conflicts=iwd.service
+
+[Service]
+ExecStart=/usr/local/sbin/canary-ap wlan0
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=canary-ap
+RuntimeDirectoryMode=0700
+
+[Install]
+WantedBy=sys-subsystem-net-devices-wlan0.device

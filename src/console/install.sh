@@ -6,7 +6,7 @@
 # can be reached over a USB-TTL cable when there's no USB or network link
 # (see docs/troubleshooting.md). Idempotent. Run on the board itself, as root:
 #     sudo ./install.sh
-# Takes effect immediately; no reboot needed.
+# Takes effect at the next boot; the getty is deliberately not restarted.
 
 set -euo pipefail
 
@@ -18,7 +18,4 @@ mkdir -p "$DROPIN"
 install -m 0644 "$DIR/autologin.conf" "$DROPIN/autologin.conf"
 echo "  - reloading systemd"
 systemctl daemon-reload
-echo "  - restarting serial-getty@ttyS2"
-systemctl restart serial-getty@ttyS2.service
-sleep 2
-echo "serial-getty@ttyS2: $(systemctl is-active serial-getty@ttyS2.service)"
+echo "serial-getty@ttyS2 is not restarted: it applies from the next boot (restarting it hangs up a console session, and the script itself if it runs on that console)"

@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Starts the CANARY WiFi access point (issues #14, #36). Run by
+# canary-ap.service; installed to /usr/local/sbin/canary-ap by install.sh.
+#
+#   canary-ap [interface]            run hostapd on the interface (default wlan0)
+#   canary-ap --dry-run [interface]  print the hostapd config instead
+#
+# Settings live in /etc/canary/wifi.conf, one KEY=value per line (read
+# line by line, never evaluated as shell):
+#   SSID         default CANARY- plus the last four hex digits of the
+#                interface's MAC address; written to the file on first
+#                start so it stays the same if the dongle is replaced
+#   PASSPHRASE   8-63 printable characters, default below
+#   CHANNEL      2.4 GHz channel 1-13, default 6
+#   COUNTRY      two-letter regulatory domain, default GB
+# An invalid value is replaced by its default (logged), so a bad edit
+# cannot leave the instrument without a network.
+#
+# CANARY_WIFI_CONF and CANARY_AP_RUN override the config path and the
+# runtime directory (for testing).
+
+set -euo pipefail
+
+DRY=0
+if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
+IFACE="${1:-wlan0}"
+CONF="${CANARY_WIFI_CONF:-/etc/canary/wifi.conf}"
+RUN="${CANARY_AP_RUN:-/run/canary-ap}"
+DEFAULT_PASSPHRASE='ocean-intelligence-for-everyone'
+
+warn() { echo "canary-ap: $*" >&2; }
+
+get() { # value of the last KEY=value line, or empty
+	[ -f "$CONF" ] || return 0
+	sed -n "s/^$1=//p" "$CONF" | tail -n 1
+}
+
+mac_suffix() {
+	local mac
+	mac="$(cat "/sys/class/net/$IFACE/address")" || return 1
+	echo "${mac//:/}" | tr 'a-f' 'A-F' | tail -c 5
+}
+
+# First start: create the file with the defaults, including the generated SSID
+if [ ! -f "$CONF" ]; then
+	mkdir -p "$(dirname "$CONF")"
+	( umask 077
+	  {
+		echo "SSID=CANARY-$(mac_suffix)"
+		echo "PASSPHRASE=$DEFAULT_PASSPHRASE"
+		echo "CHANNEL=6"
+		echo "COUNTRY=GB"
+	  } > "$CONF" )
+	warn "created $CONF with defaults"
+fi
+
+SSID="$(get SSID)"
+if [ -z "$SSID" ]; then
+	SSID="CANARY-$(mac_suffix)"
+	( umask 077; echo "SSID=$SSID" >> "$CONF" )
+	warn "SSID was missing; saved $SSID"
+fi
+if [ "${#SSID}" -gt 32 ] || [[ "$SSID" =~ [[:cntrl:]] ]]; then
+	warn "invalid SSID in $CONF; using the default"
+	SSID="CANARY-$(mac_suffix)"
+fi
+
+PASSPHRASE="$(get PASSPHRASE)"
+if [ "${#PASSPHRASE}" -lt 8 ] || [ "${#PASSPHRASE}" -gt 63 ] || [[ ! "$PASSPHRASE" =~ ^[[:print:]]+$ ]]; then
+	warn "missing or invalid PASSPHRASE in $CONF (8-63 printable characters); using the default"
+	PASSPHRASE="$DEFAULT_PASSPHRASE"
+fi
+
+CHANNEL="$(get CHANNEL)"
+if ! [[ "$CHANNEL" =~ ^[0-9]+$ ]] || [ "$CHANNEL" -lt 1 ] || [ "$CHANNEL" -gt 13 ]; then
+	[ -n "$CHANNEL" ] && warn "invalid CHANNEL '$CHANNEL'; using 6"
+	CHANNEL=6
+fi
+
+COUNTRY="$(get COUNTRY)"
+if ! [[ "$COUNTRY" =~ ^[A-Z]{2}$ ]]; then
+	[ -n "$COUNTRY" ] && warn "invalid COUNTRY '$COUNTRY'; using GB"
+	COUNTRY=GB
+fi
+
+CONFIG="interface=$IFACE
+driver=nl80211
+ssid=$SSID
+country_code=$COUNTRY
+hw_mode=g
+channel=$CHANNEL
+wmm_enabled=1
+auth_algs=1
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+wpa_passphrase=$PASSPHRASE
+ctrl_interface=$RUN/ctrl"
+
+if [ "$DRY" = 1 ]; then
+	echo "$CONFIG" | sed 's/^wpa_passphrase=.*/wpa_passphrase=(hidden)/'
+	exit 0
+fi
+
+mkdir -p "$RUN"
+( umask 077; echo "$CONFIG" > "$RUN/hostapd.conf" )
+exec /usr/sbin/hostapd "$RUN/hostapd.conf"

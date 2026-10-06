@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Static address and DHCP server for the access point on wlan0. The 05- prefix
+# sorts before the stock wlan0.network (a DHCP client), which it overrides.
+
+[Match]
+Name=wlan0
+Type=wlan
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+Address=192.168.4.1/24
+DHCPServer=yes
+
+[DHCPServer]
+EmitDNS=no
+EmitRouter=no

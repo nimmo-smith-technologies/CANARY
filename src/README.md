@@ -38,7 +38,8 @@ sudo reboot
 This sets up the serial console autologin, sudo-free PRU access, the
 device-tree overlays (PRU triggers, boost enable pin and DS3231 RTC), a
 second boot entry, `canary-wifi`, with the USB-C port in host mode for the
-WiFi dongle (the default `canary` entry keeps the USB tether), and
+WiFi dongle (the default `canary` entry keeps the USB tether), the WiFi
+access point service (settings in `/etc/canary/wifi.conf`), and
 system settings (10 s service stop timeout, unused stock services disabled,
 PMIC power-off hook).
 It is safe to re-run.

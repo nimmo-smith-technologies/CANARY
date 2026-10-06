@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=6
+STEPS=7
 n=0
 
 step() {
@@ -38,6 +38,9 @@ step "DS3231 RTC (src/rtc)"
 step "WiFi boot entry with USB0 in host mode (src/wifi)"
 "$DIR/pru/overlays/build.sh" "$DIR/wifi/canary-usb0-host.dtso"
 python3 "$DIR/pru/overlays/install.py" "$DIR/wifi/canary-usb0-host.dtbo" --label canary-wifi
+
+step "WiFi access point service (src/wifi)"
+"$DIR/wifi/install.sh"
 
 step "System services and shutdown timeout (src/system)"
 "$DIR/system/install.sh"
