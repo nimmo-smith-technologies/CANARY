@@ -1,0 +1,25 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+ *
+ * USB0 (the USB-C port) in host mode, for the WiFi dongle (issue #14). The
+ * board's default device tree has USB0 as gadget-only (dr_mode peripheral),
+ * which is the laptop tether (the usb0 network, SSH over USB).
+ *
+ * Installed into the separate "canary-wifi" boot entry only (see
+ * src/pru/overlays/install.py --label), so the normal "canary" entry keeps
+ * the tether. The port does not source VBUS: the dongle's 5 V has to come
+ * in on USB_5V (P1.07).
+ */
+/dts-v1/;
+/plugin/;
+
+&{/chosen} {
+	overlays {
+		canary-usb0-host.kernel = __TIMESTAMP__;
+	};
+};
+
+&usb0 {
+	dr_mode = "host";
+};

@@ -3,22 +3,30 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
-Install a compiled PRU pinmux overlay (.dtbo) onto the board: copies it to
-/boot/firmware/overlays/ and adds it to the "canary" extlinux.conf label
-(creating that label from "microSD (default)" if it doesn't exist yet, and
-setting it as the boot default). Idempotent, and reusable for future
-overlays beyond the laser trigger one.
+Install a compiled device-tree overlay (.dtbo) onto the board: copies it to
+/boot/firmware/overlays/ and adds it to the CANARY extlinux.conf boot
+entries. Idempotent, and reusable for any CANARY overlay.
 
 Run on the board itself, as root:
-    sudo ./install.py <overlay.dtbo>
+    sudo ./install.py <overlay.dtbo>                    # every "canary*" entry
+    sudo ./install.py <overlay.dtbo> --label canary-wifi  # that entry only
 
-A reboot is required to actually apply any newly-added overlay. The label
-is set as the default (rather than added alongside) so that unattended
-boots, with nobody at the console, use it. Recovery path if anything goes
-wrong: pull the microSD, mount it elsewhere, restore extlinux.conf.bak or
-edit the default line back (the serial console, docs/troubleshooting.md,
-also shows how far a boot got).
+Without --label the overlay is added to the "canary" entry and to every other
+entry named "canary-...", so entries created with --label keep receiving the
+base overlays. If no "canary" entry exists yet it is created from the
+template and set as the boot default, so that unattended boots, with nobody
+at the console, use it.
+
+With --label NAME (NAME is "canary-..."), the overlay is added to that entry
+only. If the entry doesn't exist it is created as a copy of the "canary"
+entry (which must exist). The boot default is left alone.
+
+A reboot is required to apply any newly-added overlay. Recovery path if
+anything goes wrong: pull the microSD, mount it elsewhere, restore
+extlinux.conf.bak or edit the default line back (the serial console,
+docs/troubleshooting.md, also shows how far a boot got).
 """
+import argparse
 import re
 import shutil
 import sys
@@ -26,7 +34,8 @@ from pathlib import Path
 
 OVERLAYS_DIR = Path("/boot/firmware/overlays")
 EXTLINUX_CONF = Path("/boot/firmware/extlinux/extlinux.conf")
-LABEL_NAME = "canary"
+BASE_LABEL = "canary"
+LABEL_RE = re.compile(r"^canary(-[A-Za-z0-9_-]+)?$")
 
 TEMPLATE_LABEL = """label {name}
     kernel /Image.gz
@@ -42,40 +51,85 @@ def die(msg):
     sys.exit(1)
 
 
-def apply(conf_text, overlay_path):
-    """Returns (new_conf_text, description_of_change_or_None_if_noop)."""
-    label_match = re.search(
-        rf"^label {re.escape(LABEL_NAME)}\n(?:.*\n)*?(?=\nlabel |\Z)",
-        conf_text,
-        re.MULTILINE,
-    )
-
-    if label_match:
-        block = label_match.group(0)
-        fdt_match = re.search(r"^(\s*)fdtoverlays (.*)$", block, re.MULTILINE)
-        if fdt_match:
-            existing = fdt_match.group(2).split()
-            if overlay_path in existing:
-                return conf_text, None
-            new_line = fdt_match.group(1) + "fdtoverlays " + " ".join(existing + [overlay_path])
-            new_block = block[: fdt_match.start()] + new_line + block[fdt_match.end() :]
+def parse(conf_text):
+    """Split extlinux.conf into header lines and a list of [name, lines] label blocks."""
+    header, blocks = [], []
+    for line in conf_text.splitlines():
+        if line.startswith("label "):
+            blocks.append([line[len("label "):].strip(), [line]])
+        elif blocks:
+            blocks[-1][1].append(line)
         else:
-            new_block = block.rstrip("\n") + f"\n    fdtoverlays {overlay_path}\n"
-        new_conf = conf_text[: label_match.start()] + new_block + conf_text[label_match.end() :]
-        return new_conf, f"added {overlay_path} to the existing '{LABEL_NAME}' label"
+            header.append(line)
+    return header, blocks
 
-    new_label = TEMPLATE_LABEL.format(name=LABEL_NAME, overlay=overlay_path)
-    new_conf = conf_text.rstrip("\n") + "\n\n" + new_label
-    new_conf, n = re.subn(r"^default .*$", f"default {LABEL_NAME}", new_conf, count=1, flags=re.MULTILINE)
-    if n == 0:
-        die("no 'default' line found in extlinux.conf — refusing to guess, edit manually")
-    return new_conf, f"created '{LABEL_NAME}' label with {overlay_path} and set it as default"
+
+def render(header, blocks):
+    lines = list(header)
+    for _, block_lines in blocks:
+        lines.extend(block_lines)
+    return "\n".join(lines) + "\n"
+
+
+def add_overlay(block_lines, overlay_path):
+    """Add overlay_path to a block's fdtoverlays line. Returns True if it changed."""
+    for i, line in enumerate(block_lines):
+        if line.strip().startswith("fdtoverlays "):
+            existing = line.split()[1:]
+            if overlay_path in existing:
+                return False
+            indent = line[: len(line) - len(line.lstrip())]
+            block_lines[i] = indent + "fdtoverlays " + " ".join(existing + [overlay_path])
+            return True
+    for i, line in enumerate(block_lines):
+        if line.strip().startswith("fdtdir "):
+            block_lines.insert(i + 1, f"    fdtoverlays {overlay_path}")
+            return True
+    block_lines.append(f"    fdtoverlays {overlay_path}")
+    return True
+
+
+def apply(conf_text, overlay_path, label=None):
+    """Returns (new_conf_text, list_of_changes). An empty list means nothing to do."""
+    header, blocks = parse(conf_text)
+    by_name = {name: lines for name, lines in blocks}
+    changes = []
+
+    if label is None:
+        targets = [n for n in by_name if LABEL_RE.match(n)]
+        if not targets:
+            new_label = TEMPLATE_LABEL.format(name=BASE_LABEL, overlay=overlay_path)
+            new_conf = conf_text.rstrip("\n") + "\n" + new_label
+            new_conf, n = re.subn(r"^default .*$", f"default {BASE_LABEL}", new_conf, count=1, flags=re.MULTILINE)
+            if n == 0:
+                die("no 'default' line found in extlinux.conf — refusing to guess, edit manually")
+            return new_conf, [f"created '{BASE_LABEL}' label with {overlay_path} and set it as default"]
+        for name in targets:
+            if add_overlay(by_name[name], overlay_path):
+                changes.append(f"added {overlay_path} to the '{name}' label")
+        return render(header, blocks), changes
+
+    if not LABEL_RE.match(label):
+        die(f"label must be 'canary' or 'canary-...', not '{label}'")
+    if label not in by_name:
+        if BASE_LABEL not in by_name:
+            die(f"no '{BASE_LABEL}' label to copy — install a base overlay first")
+        clone = [f"label {label}"] + list(by_name[BASE_LABEL][1:])
+        blocks.append([label, clone])
+        by_name[label] = clone
+        changes.append(f"created '{label}' label as a copy of '{BASE_LABEL}'")
+    if add_overlay(by_name[label], overlay_path):
+        changes.append(f"added {overlay_path} to the '{label}' label")
+    return render(header, blocks), changes
 
 
 def main():
-    if len(sys.argv) != 2:
-        die("usage: install.py <overlay.dtbo>")
-    src = Path(sys.argv[1])
+    ap = argparse.ArgumentParser(description="Install a device-tree overlay into the CANARY boot entries.")
+    ap.add_argument("overlay", help="compiled overlay (.dtbo)")
+    ap.add_argument("--label", help="add to this 'canary-...' entry only (created from 'canary' if missing)")
+    args = ap.parse_args()
+
+    src = Path(args.overlay)
     if not src.is_file():
         die(f"{src} not found")
     if src.suffix != ".dtbo":
@@ -88,16 +142,18 @@ def main():
 
     overlay_path = f"/overlays/{src.name}"
     conf = EXTLINUX_CONF.read_text()
-    new_conf, change = apply(conf, overlay_path)
+    new_conf, changes = apply(conf, overlay_path, args.label)
 
-    if change is None:
-        print(f"{overlay_path} already in the '{LABEL_NAME}' label — nothing to do.")
+    if not changes:
+        where = f"the '{args.label}' label" if args.label else "every 'canary' label"
+        print(f"{overlay_path} already in {where} — nothing to do.")
         return
 
     backup = EXTLINUX_CONF.with_suffix(".conf.bak")
     shutil.copy2(EXTLINUX_CONF, backup)
     EXTLINUX_CONF.write_text(new_conf)
-    print(f"{change.capitalize()}.")
+    for change in changes:
+        print(change[0].upper() + change[1:] + ".")
     print(f"Backup of the previous extlinux.conf saved at {backup}.")
     print("Reboot to apply.")
 

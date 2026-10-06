@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=5
+STEPS=6
 n=0
 
 step() {
@@ -35,9 +35,14 @@ done
 step "DS3231 RTC (src/rtc)"
 "$DIR/rtc/install.sh"
 
+step "WiFi boot entry with USB0 in host mode (src/wifi)"
+"$DIR/pru/overlays/build.sh" "$DIR/wifi/canary-usb0-host.dtso"
+python3 "$DIR/pru/overlays/install.py" "$DIR/wifi/canary-usb0-host.dtbo" --label canary-wifi
+
 step "System services and shutdown timeout (src/system)"
 "$DIR/system/install.sh"
 
 echo
 echo "Provisioning complete. Reboot to apply the overlays: sudo reboot"
+echo "The default boot entry (canary) keeps the USB tether; choose canary-wifi at the boot menu (serial console) to use the dongle on the USB-C port."
 echo "After the reboot, set the RTC once (system clock known-good): sudo canary-rtc set"

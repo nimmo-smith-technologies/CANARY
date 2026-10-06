@@ -12,12 +12,12 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "[1/4] installing /etc/systemd/system.conf.d/90-canary-stop-timeout.conf"
+echo "  - installing /etc/systemd/system.conf.d/90-canary-stop-timeout.conf"
 mkdir -p /etc/systemd/system.conf.d
 install -m 0644 "$DIR/90-canary-stop-timeout.conf" /etc/systemd/system.conf.d/90-canary-stop-timeout.conf
-echo "[2/4] re-reading the manager configuration"
+echo "  - re-reading the manager configuration"
 systemctl daemon-reexec
-echo "[3/4] disabling unused services"
+echo "  - disabling unused services"
 for unit in nodered.service code-server@canary.service; do
 	if systemctl cat "$unit" >/dev/null 2>&1; then
 		systemctl disable --now "$unit"
@@ -25,7 +25,7 @@ for unit in nodered.service code-server@canary.service; do
 		echo "$unit not present, skipping"
 	fi
 done
-echo "[4/4] installing the PMIC power-off shutdown hook"
+echo "  - installing the PMIC power-off shutdown hook"
 mkdir -p /usr/lib/systemd/system-shutdown
 install -m 0755 "$DIR/canary-pmic-off" /usr/lib/systemd/system-shutdown/canary-pmic-off
 echo "stop timeout: $(systemctl show -p DefaultTimeoutStopUSec)"
