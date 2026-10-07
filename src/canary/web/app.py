@@ -4,12 +4,15 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 What the web interface does, apart from speaking HTTP (issue #27).
 """
+import os
 import sys
 import threading
 from datetime import datetime, timezone
+from pathlib import Path
 
 import camera_lock
 import clock
+import datastore
 from camera_lock import CameraBusy
 from web.branding import Branding
 
@@ -20,13 +23,17 @@ class CaptureInProgress(CameraBusy):
 
 class WebApp:
     def __init__(self, collector, grabber, branding=None, clock_setter=clock.set_clock,
-                 lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True)):
+                 lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
+                 data_root=None, state_path="/dev/shm/canary-acquisition.json"):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
         self.clock_setter = clock_setter
         self.lock_path = lock_path
         self.log = log
+        self._data_root = data_root
+        self.state_path = state_path
+        self._index = None
         self._capture_lock = threading.Lock()
         self._latest = None
 
@@ -56,6 +63,45 @@ class WebApp:
             source, _utc(result["system_after_unix"]), _utc(result["system_before_unix"]),
             "; RTC: " + result["rtc_error"] if result["rtc_error"] else "; RTC written"))
         return result
+
+    @property
+    def data_root(self):
+        """The data store, resolved each time so the page follows it when it is created or moved
+        (a fixed value, if one was given)."""
+        return Path(self._data_root) if self._data_root else datastore.default_output_root()
+
+    def acquiring(self):
+        """The holder's description while something holds the camera (an acquisition or a capture), else None."""
+        if camera_lock.is_held(self.lock_path):
+            return camera_lock.describe_holder(self.lock_path) or "another process"
+        return None
+
+    def active_run(self):
+        """Name of the run being written, if an acquisition is running."""
+        if not camera_lock.is_held(self.lock_path):
+            return None
+        try:
+            import json
+            with open(self.state_path) as f:
+                state = json.load(f)
+        except (OSError, ValueError):
+            return None
+        return os.path.basename(state.get("output_dir") or "") if state.get("running") else None
+
+    def runs(self):
+        """The data store's runs, newest first, and whether downloads are paused."""
+        busy = self.acquiring()
+        try:
+            import pwd
+            pwd.getpwnam(datastore.SFTP_USER)
+            sftp = datastore.SFTP_USER
+        except (KeyError, ImportError):
+            sftp = None
+        root = self.data_root
+        if self._index is None or self._index.root != root:
+            self._index = datastore.RunIndex(root)
+        return {"root": str(root), "runs": self._index.runs(active=self.active_run()),
+                "paused": busy, "sftp_user": sftp}
 
     def latest(self):
         """The latest Capture, or None."""

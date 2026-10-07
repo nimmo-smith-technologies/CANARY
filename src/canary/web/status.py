@@ -17,12 +17,21 @@ from pathlib import Path
 
 import battery
 import camera_lock
+import datastore
 import storage
 from identity import read_system_id
 
 STATE_STALE_S = 15.0  # a state file older than this, with the lock held, is flagged
 BATTERY_CACHE_S = 10.0
 SENSOR_CACHE_S = 2.0  # several open pages poll; the I2C bus is read at most this often
+
+
+def _existing(path):
+    """The nearest parent of `path` that exists, so the disk figures work before the data directory is made."""
+    p = Path(path)
+    while not p.exists() and p != p.parent:
+        p = p.parent
+    return p
 
 
 def read_uptime_s(path="/proc/uptime"):
@@ -100,12 +109,21 @@ class StatusCollector:
         self.battery_reader = battery_reader or BatteryReader(clock=clock)
         self.lock_path = lock_path
         self.state_path = state_path
-        self.data_dir = Path(data_dir) if data_dir else Path.home()
+        self._data_dir = Path(data_dir) if data_dir else None
         self.system_id_file = system_id_file
         self.clock = clock
         self.wifi_reader = wifi_reader
         self.hostname = hostname
         self._sensor_cache = (0.0, None)
+
+    @property
+    def data_dir(self):
+        """Where the disk figures are taken: the data store, resolved each time (see WebApp.data_root)."""
+        return self._data_dir or _existing(datastore.default_output_root())
+
+    @data_dir.setter
+    def data_dir(self, value):
+        self._data_dir = Path(value) if value else None
 
     def collect(self):
         now = self.clock()

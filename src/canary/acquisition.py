@@ -68,6 +68,7 @@ import json
 import os
 import shutil
 
+import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
@@ -374,7 +375,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", default="/dev/video0")
     parser.add_argument("--output-dir", default=None,
-                        help="default: ~/canary-data/<run start time>/")
+                        help="default: <run start time>/ under the data store, /srv/canary/data "
+                             "(~/canary-data if that does not exist)")
     parser.add_argument("--count", type=int, default=None,
                         help="stop after this many frames (default: run until Ctrl-C/SIGTERM)")
     parser.add_argument("--firmware", default=None,
@@ -410,7 +412,7 @@ def main():
     signal.signal(signal.SIGTERM, _handle_stop_signal)
 
     output_dir = Path(args.output_dir) if args.output_dir else (
-        Path.home() / "canary-data" / time.strftime("%Y%m%dT%H%M%S"))
+        datastore.default_output_root() / time.strftime("%Y%m%dT%H%M%S", time.gmtime()))
     interval = args.progress_interval if args.progress_interval else (2.0 if sys.stdout.isatty() else 10.0)
 
     try:

@@ -50,7 +50,7 @@ the low-battery monitor with its power-off permission (settings and ADC
 calibration in `/etc/canary/battery.conf`), and system settings (10 s
 service stop timeout, unused stock services disabled, PMIC power-off hook, the
 system ID and hostname service, the web interface service with nginx in front of
-it on port 80).
+it on port 80, the data store and its read-only SFTP account).
 It is safe to re-run.
 
 ## Web interface
@@ -96,6 +96,31 @@ the acquisition's own state, which it publishes to
 `/dev/shm/canary-acquisition.json`. A capture uses the camera supply and the
 camera trigger only; the laser's 9 V boost is not enabled, so the image is not
 laser-illuminated.
+
+## Data store and downloads
+
+Each acquisition run is a directory of frames and an `events.log` under the data
+store, `/srv/canary/data`, which is separate from the canary user's home (created by
+`data/install.sh`; `acquisition.py` falls back to `~/canary-data` on a board without it).
+Run directories are named by their UTC start time. Everything on the instrument is UTC.
+
+Data is fetched over WiFi, two ways:
+
+- **The web page** has a Data section listing the runs, with a zip per run (runs over
+  2000 frames come in parts of 2000). The zip is built and compressed (Deflate level 1)
+  as it is sent: nothing is compressed on the card, so frames stay plain TIFFs. On the
+  board a 40-frame run (41 MB) took 11 s to download, about 3.7 MB/s of frames, which is
+  about the speed of the link, so compression does not slow it. Lossless compression gains
+  little on holograms (about 1.2-1.5x on sample holograms, to be confirmed on CANARY's own),
+  so it saves roughly 15-30% of the bytes sent, not more. Single files are at
+  `/files/<run>/<name>` with Range support. Downloads answer 409 while the camera is in
+  use, so reading the card cannot cost frames. Only `frame_*.tiff` and `events.log`
+  are ever listed or served, and symbolic links never are.
+- **SFTP**, for bulk transfers: the account `canary-data`, which has no shell, is read-only
+  and sees only `/srv/canary` (the data is in `/data`). `data/install.sh` creates it and sets its
+  password to a documented default, the same as the WiFi default, because the data is not
+  confidential; set `CANARY_DATA_PASSWORD` when first running the installer to use another.
+  `rsync` and `scp` over SSH as the canary user also work.
 
 ## Storage guard
 

@@ -377,8 +377,12 @@ class AppAndServerTests(unittest.TestCase):
             return {"system_before_unix": t - 120.0, "system_after_unix": t, "rtc_unix": t + 1,
                     "rtc_error": None, "oscillator_flag_cleared": True}
 
+        self.data = Path(self._btmp.name) / "data"
+        self.data.mkdir()
+        self.state = Path(self._btmp.name) / "state.json"
         self.app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]),
-                          clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append)
+                          clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append,
+                          data_root=str(self.data), state_path=str(self.state))
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True)
@@ -537,6 +541,153 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["result"]["rtc_error"], "no response")
         self.assertTrue(any("RTC: no response" in l for l in self.logs))
+
+    RUN = "20261007T180000"
+
+    def make_run(self, n=6, name=None):
+        d = self.data / (name or self.RUN)
+        d.mkdir()
+        for i in range(n):
+            (d / "frame_20261007T180000_{:03d}ms_{:06d}.tiff".format(100 + i, i)).write_bytes(bytes([i]) * 3000 + b"tail")
+        (d / "events.log").write_text("start\nfinished\n")
+        return d
+
+    def zip_of(self, body):
+        import io
+        import zipfile
+        return zipfile.ZipFile(io.BytesIO(body))
+
+    def test_the_runs_are_listed_with_their_sizes(self):
+        self.make_run(n=6)
+        code, _, body = self.req("/api/runs")
+        out = json.loads(body)
+        self.assertEqual(code, 200)
+        self.assertEqual(out["root"], str(self.data))
+        self.assertIsNone(out["paused"])
+        run = out["runs"][0]
+        self.assertEqual((run["name"], run["frames"], run["active"]), (self.RUN, 6, False))
+        self.assertEqual(run["bytes"], 6 * 3004 + len("start\nfinished\n"))
+
+    def test_without_a_fixed_data_root_the_app_follows_the_data_store_when_it_appears(self):
+        import datastore
+        store = Path(self._btmp.name) / "srv-data"
+        home = Path(self._btmp.name) / "fallback-home"
+        saved = datastore.DATA_ROOT
+        datastore.DATA_ROOT = str(store)
+        try:
+            app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]),
+                         lock_path=str(self.lock), state_path=str(self.state))
+            before = app.data_root
+            self.assertNotEqual(before, store)       # the store does not exist yet: the fallback is used
+            store.mkdir()
+            self.assertEqual(app.data_root, store)   # picked up without a restart
+            run = store / "20261007T180000"
+            run.mkdir()
+            (run / "frame_20261007T180000_100ms_000000.tiff").write_bytes(b"x" * 10)
+            out = app.runs()
+            self.assertEqual((out["root"], [r["name"] for r in out["runs"]]), (str(store), ["20261007T180000"]))
+        finally:
+            datastore.DATA_ROOT = saved
+
+    def test_a_run_being_written_is_marked_active_and_downloads_are_paused(self):
+        self.make_run()
+        self.state.write_text(json.dumps({"running": True, "output_dir": "/srv/canary/data/" + self.RUN}))
+        with camera_lock.CameraLock("acquisition (pid 9)", self.lock):
+            out = json.loads(self.req("/api/runs")[2])
+        self.assertTrue(out["runs"][0]["active"])
+        self.assertIn("acquisition", out["paused"])
+
+    def test_a_run_downloads_as_a_zip_compressed_while_sending(self):
+        self.make_run(n=6)
+        code, headers, body = self.req("/download/%s.zip" % self.RUN)
+        self.assertEqual(code, 200)
+        self.assertEqual(headers["Content-Type"], "application/zip")
+        self.assertIn('filename="%s.zip"' % self.RUN, headers["Content-Disposition"])
+        self.assertEqual(headers["X-Accel-Buffering"], "no")
+        self.assertIsNone(headers["Content-Length"])  # streamed: the length is not known up front
+        with self.zip_of(body) as zf:
+            self.assertIsNone(zf.testzip())
+            names = zf.namelist()
+            self.assertEqual(names[0], "%s/events.log" % self.RUN)
+            self.assertEqual(len(names), 7)
+            self.assertEqual(zf.read(names[1]), bytes([0]) * 3000 + b"tail")
+            self.assertEqual(zf.getinfo(names[1]).compress_type, 8)  # Deflate
+            self.assertLess(zf.getinfo(names[1]).compress_size, 3004 // 5)
+        self.assertTrue(any("download of %s (7 files" % self.RUN in l for l in self.logs), self.logs)
+
+    def test_a_download_can_be_limited_to_a_range_of_frames(self):
+        self.make_run(n=6)
+        code, headers, body = self.req("/download/%s.zip?from=2&to=3" % self.RUN)
+        self.assertEqual(code, 200)
+        self.assertIn("_frames-2-3.zip", headers["Content-Disposition"])
+        with self.zip_of(body) as zf:
+            self.assertEqual(len(zf.namelist()), 3)  # events.log and two frames
+
+    def test_bad_or_unknown_downloads_are_refused(self):
+        self.make_run()
+        self.assertEqual(self.req("/download/%s.zip?from=abc" % self.RUN)[0], 400)
+        for path in ("/download/nothere.zip", "/download/..%2F..%2Fetc.zip", "/download/a%2Fb.zip", "/download/.zip",
+                     "/files/%s/notes.txt" % self.RUN, "/files/%s/../../etc/passwd" % self.RUN,
+                     "/files/..%%2f%s/events.log" % self.RUN, "/files/%s" % self.RUN, "/files/"):
+            self.assertEqual(self.req(path)[0], 404, path)
+
+    def test_downloads_are_paused_while_the_camera_is_in_use(self):
+        self.make_run()
+        with camera_lock.CameraLock("acquisition (pid 9)", self.lock):
+            for path in ("/download/%s.zip" % self.RUN, "/files/%s/events.log" % self.RUN):
+                code, _, body = self.req(path)
+                self.assertEqual(code, 409, path)
+                self.assertIn("paused", json.loads(body)["error"])
+
+    def test_a_single_file_is_sent_whole_or_in_a_range(self):
+        d = self.make_run(n=2)
+        name = sorted(p.name for p in d.glob("frame_*"))[1]
+        data = (d / name).read_bytes()
+        code, headers, body = self.req("/files/%s/%s" % (self.RUN, name))
+        self.assertEqual((code, body, headers["Accept-Ranges"], headers["Content-Type"]), (200, data, "bytes", "image/tiff"))
+        code, headers, body = self.req("/files/%s/%s" % (self.RUN, name), headers={"Range": "bytes=10-19"})
+        self.assertEqual((code, body), (206, data[10:20]))
+        self.assertEqual(headers["Content-Range"], "bytes 10-19/%d" % len(data))
+        code, headers, body = self.req("/files/%s/%s" % (self.RUN, name), headers={"Range": "bytes=%d-" % (len(data) - 4)})
+        self.assertEqual((code, body), (206, b"tail"))
+        code, headers, _ = self.req("/files/%s/%s" % (self.RUN, name), headers={"Range": "bytes=99999-"})
+        self.assertEqual(code, 416)
+        self.assertEqual(headers["Content-Range"], "bytes */%d" % len(data))
+        code, headers, body = self.req("/files/%s/events.log" % self.RUN)
+        self.assertEqual((code, body, headers["Content-Type"]), (200, b"start\nfinished\n", "text/plain; charset=utf-8"))
+
+    def test_a_symlink_is_not_served_even_with_a_frame_name(self):
+        d = self.make_run(n=1)
+        outside = Path(self._btmp.name) / "outside.txt"
+        outside.write_text("secret")
+        link = "frame_20261007T180000_999ms_000099.tiff"
+        (d / link).symlink_to(outside)
+        self.assertEqual(self.req("/files/%s/%s" % (self.RUN, link))[0], 404)
+        with self.zip_of(self.req("/download/%s.zip" % self.RUN)[2]) as zf:
+            self.assertNotIn("%s/%s" % (self.RUN, link), zf.namelist())
+
+    def test_routine_polling_is_not_logged_but_errors_are(self):
+        import contextlib
+        import io
+        loud = server.make_server(self.app, "127.0.0.1", 0)
+        port = loud.server_address[1]
+        t = threading.Thread(target=lambda: loud.serve_forever(poll_interval=0.02), daemon=True)
+        t.start()
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                for path in ("/api/status", "/", "/api/runs"):
+                    urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path), timeout=5).read()
+                before = err.getvalue()
+                try:
+                    urllib.request.urlopen("http://127.0.0.1:%d/nothing" % port, timeout=5)
+                except urllib.error.HTTPError:
+                    pass
+        finally:
+            loud.shutdown()
+            loud.server_close()
+        self.assertEqual(before, "")                 # successful GETs left no log lines
+        self.assertIn("404", err.getvalue())         # a failure did
 
     def test_unknown_paths_and_traversal_are_404(self):
         for path in ("/nothing", "/../server.py", "/static/index.html", "/api/capture"):

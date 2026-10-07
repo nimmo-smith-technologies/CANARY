@@ -12,6 +12,10 @@ internet to install anything from); the page is plain HTML, CSS and JavaScript.
 Endpoints:
     GET  /                       the page (and /app.js, /style.css)
     GET  /api/branding           JSON: title, notice, which logo is in use
+    GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
+    GET  /download/<run>.zip     a run as a zip, compressed while it is sent; ?from=N&to=M limits the frames
+    GET  /files/<run>/<name>     one frame or events.log, with Range support (resumable)
+                                 (both downloads answer 409 while the camera is in use, so frames are not dropped)
     GET  /logo.svg, /favicon.svg the logo and icon (see branding.py; 404 if there are none)
     GET  /api/status             JSON: system, battery, sensors, acquisition, WiFi
     POST /api/capture            take an image; JSON metadata (409 if the camera is in use);
@@ -30,12 +34,14 @@ import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import datastore  # noqa: E402
 from camera_lock import CameraBusy  # noqa: E402
 from clock import ClockError  # noqa: E402
+from web import downloads  # noqa: E402
 from web.capture import CaptureError  # noqa: E402
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -52,6 +58,12 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
         def log_message(self, fmt, *args):
             if not quiet:
                 sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+        def log_request(self, code="-", size="-"):
+            # routine successful GETs (the page polls every few seconds) would fill the journal
+            if self.command == "GET" and str(code) in ("200", "206", "304"):
+                return
+            super().log_request(code, size)
 
         def _send(self, code, body, ctype, cache="no-store", sandbox=False):
             self.send_response(code)
@@ -76,6 +88,15 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 except OSError:
                     return self._json(404, {"ok": False, "error": "not found"})
                 return self._send(200, body, ctype, cache="no-cache")
+            if path == "/api/runs":
+                try:
+                    return self._json(200, app.runs())
+                except Exception as exc:
+                    return self._json(500, {"ok": False, "error": str(exc)})
+            if path.startswith("/download/") and path.endswith(".zip"):
+                return self._download_zip(unquote(path[len("/download/"):-len(".zip")]), urlsplit(self.path).query)
+            if path.startswith("/files/"):
+                return self._send_file(unquote(path[len("/files/"):]))
             if path in ("/logo.svg", "/favicon.svg"):
                 body = app.branding.logo() if path == "/logo.svg" else app.branding.favicon()
                 if body is None:
@@ -120,6 +141,85 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._json(500, {"ok": False, "error": "capture failed: {}".format(exc)})
             return self._json(200, {"ok": True, "meta": meta})
 
+        def _paused(self):
+            busy = app.acquiring()
+            if busy:
+                self._json(409, {"ok": False, "error": "downloads are paused while the camera is in use by {}, "
+                                                       "so that frames are not dropped".format(busy)})
+            return bool(busy)
+
+        def _download_zip(self, run, query):
+            q = parse_qs(query)
+            try:
+                first = int(q["from"][0]) if "from" in q else None
+                last = int(q["to"][0]) if "to" in q else None
+            except ValueError:
+                return self._json(400, {"ok": False, "error": "from and to must be frame numbers"})
+            try:
+                paths = datastore.run_files(app.data_root, run, first, last)
+            except FileNotFoundError:
+                return self._json(404, {"ok": False, "error": "no such run"})
+            if self._paused():
+                return
+            suffix = "" if first is None and last is None else "_frames-{}-{}".format(
+                "" if first is None else first, "" if last is None else last)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", 'attachment; filename="{}{}.zip"'.format(run, suffix))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Accel-Buffering", "no")  # nginx: send as it is produced, do not buffer to disk
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            sent = [0]
+
+            def write(data):
+                sent[0] += len(data)
+                self.wfile.write(data)
+
+            try:
+                downloads.stream_zip(write, run, paths)
+                app.log("download of {} ({} files, {:.1f} MB sent) to {}".format(
+                    run, len(paths), sent[0] / 1e6, self.address_string()))
+            except (BrokenPipeError, ConnectionResetError):
+                app.log("download of {} to {} stopped by the client after {:.1f} MB".format(
+                    run, self.address_string(), sent[0] / 1e6))
+
+        def _send_file(self, rest):
+            run, _, name = rest.partition("/")
+            try:
+                path = datastore.run_file(app.data_root, run, name)
+            except FileNotFoundError:
+                return self._json(404, {"ok": False, "error": "no such file"})
+            if self._paused():
+                return
+            size = path.stat().st_size
+            rng = downloads.parse_range(self.headers.get("Range"), size)
+            if rng == "invalid":
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */{}".format(size))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            start, end = rng if rng else (0, size - 1)
+            self.send_response(206 if rng else 200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8" if name == datastore.EVENTS_NAME
+                             else "image/tiff")
+            self.send_header("Content-Length", str(end - start + 1 if size else 0))
+            self.send_header("Accept-Ranges", "bytes")
+            if rng:
+                self.send_header("Content-Range", "bytes {}-{}/{}".format(start, end, size))
+            self.send_header("Content-Disposition", 'attachment; filename="{}"'.format(name))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                if size:
+                    downloads.send_range(self.wfile.write, path, start, end)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
         def _set_clock(self, body):
             try:
                 unix_time = json.loads(body.decode("utf-8"))["unix_time"]
@@ -156,7 +256,7 @@ def build_app(args):
 
     sensors = None if args.no_sensors else SensorReader(args.i2c_bus)
     return WebApp(StatusCollector(sensor_reader=sensors), FrameGrabber(sensor_reader=sensors),
-                  Branding(args.branding_dir))
+                  Branding(args.branding_dir), data_root=args.data_root)
 
 
 def main():
@@ -165,6 +265,8 @@ def main():
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--i2c-bus", default="/dev/i2c-2")
     ap.add_argument("--no-sensors", action="store_true", help="do not read the sensors")
+    ap.add_argument("--data-root", default=None,
+                    help="the data store listed and served for download (default {})".format(datastore.DATA_ROOT))
     ap.add_argument("--branding-dir", default="/etc/canary/branding",
                     help="directory with this build's own logo.svg, favicon.svg and brand.conf")
     args = ap.parse_args()

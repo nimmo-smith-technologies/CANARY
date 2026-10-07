@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=10
+STEPS=11
 n=0
 
 step() {
@@ -58,6 +58,9 @@ step "System services and shutdown timeout (src/system)"
 
 step "Web interface (src/web)"
 "$DIR/web/install.sh"
+
+step "Data store and read-only SFTP account (src/data)"
+"$DIR/data/install.sh"
 
 echo
 echo "Provisioning complete. Reboot to apply the overlays: sudo reboot"
