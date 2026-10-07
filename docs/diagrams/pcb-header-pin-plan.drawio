@@ -25,7 +25,7 @@
                     <mxGeometry height="50" width="320" x="60" y="320" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="P2 header" vertex="1">
-                    <mxGeometry height="600" width="360" x="460" y="40" as="geometry"/>
+                    <mxGeometry height="660" width="360" x="460" y="40" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-vbat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VBAT (battery +)&#xa;P2.14" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="80" as="geometry"/>
@@ -42,11 +42,14 @@
                 <mxCell id="p2-3v3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VDD_3V3 (RTC + sensor supply)&#xa;P2.23" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="320" as="geometry"/>
                 </mxCell>
-                <mxCell id="p2-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser TTL (PRU0 GPO8)&#xa;P2.02" vertex="1">
+                <mxCell id="p2-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser driver PLUS (pulse input, PRU0 GPO8)&#xa;P2.02, with pull-down to GND (value TBD)" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="380" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Camera FSIN (PRU0 GPO9)&#xa;P2.04" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="440" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-laserboost" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Laser driver 9 V boost enable (U3V40F9 EN)&#xa;P2.08, with pull-down to GND (under 3k: EN has a 30k pull-up)" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="620" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P2.15" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="500" as="geometry"/>
@@ -55,7 +58,7 @@
                     <mxGeometry height="50" width="320" x="480" y="560" as="geometry"/>
                 </mxCell>
                 <mxCell id="legend" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;" value="Colour = signal category: power (amber), USB data (blue), I2C (coral), PRU trigger (green), control GPIO (purple), ground (grey)" vertex="1">
-                    <mxGeometry height="30" width="780" x="40" y="660" as="geometry"/>
+                    <mxGeometry height="30" width="780" x="40" y="720" as="geometry"/>
                 </mxCell>
             </root>
         </mxGraphModel>
