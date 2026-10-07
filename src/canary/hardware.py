@@ -91,6 +91,8 @@ class Pru:
 
     def start(self):
         fw = Path(self.firmware) if self.firmware else self.default_firmware
+        if not fw.is_file():
+            raise FileNotFoundError("PRU firmware {} not found; build it with 'make' in {}".format(fw, fw.parent))
         subprocess.run(["bash", str(self._load_sh), str(fw), self.remoteproc],
                        check=True, capture_output=True)
 

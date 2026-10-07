@@ -12,4 +12,7 @@ BOARD="${CANARY_BOARD:-canary@192.168.7.2}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="~/canary-src/"
 
-rsync -avz --delete --exclude scripts/ "$SRC_DIR/" "$BOARD:$DEST"
+# Build products made on the board (firmware, overlays) are protected from --delete.
+rsync -avz --delete --exclude scripts/ \
+	--filter='P *.out' --filter='P *.obj' --filter='P *.dtbo' \
+	"$SRC_DIR/" "$BOARD:$DEST"

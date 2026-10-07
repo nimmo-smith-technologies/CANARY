@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=8
+STEPS=9
 n=0
 
 step() {
@@ -30,6 +30,14 @@ step "Pin-mux overlays (src/pru/overlays, src/power)"
 for dtso in "$DIR"/pru/overlays/*.dtso "$DIR"/power/*.dtso; do
 	"$DIR/pru/overlays/build.sh" "$dtso"
 	python3 "$DIR/pru/overlays/install.py" "${dtso%.dtso}.dtbo"
+done
+
+step "PRU trigger firmware (src/pru)"
+owner="$(stat -c %U "$DIR")"
+for fw in camera_trigger laser_trigger offset_trigger; do
+	echo "  - building $fw"
+	runuser -u "$owner" -- make -C "$DIR/pru/$fw" clean >/dev/null
+	runuser -u "$owner" -- make -C "$DIR/pru/$fw" >/dev/null
 done
 
 step "DS3231 RTC (src/rtc)"
