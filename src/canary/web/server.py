@@ -15,6 +15,8 @@ Endpoints:
     GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
     GET  /download/<run>.zip     a run as a zip, compressed while it is sent; ?from=N&to=M limits the frames
     GET  /files/<run>/<name>     one frame or events.log, with Range support (resumable)
+    DELETE /api/runs/<run>       delete a run (frames and events log only; needs X-CANARY: 1;
+                                 409 while the camera is in use, 409 if the folder holds anything else)
                                  (both downloads answer 409 while the camera is in use, so frames are not dropped)
     GET  /logo.svg, /favicon.svg the logo and icon (see branding.py; 404 if there are none)
     GET  /api/status             JSON: system, battery, sensors, acquisition, WiFi
@@ -31,6 +33,7 @@ may do anything that cannot be undone from the page.
 import argparse
 import json
 import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -50,10 +53,23 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 
+_IP_RE = re.compile(r"^[0-9a-fA-F:.]{2,45}$")
+
+
 def make_handler(app, static_dir=STATIC_DIR, quiet=False):
     class Handler(BaseHTTPRequestHandler):
         server_version = "CANARY"
         protocol_version = "HTTP/1.1"
+
+        def address_string(self):
+            """The client's address. Behind nginx every connection comes from 127.0.0.1, so the address
+            nginx passes in X-Forwarded-For is used, but only when the connection is from this machine
+            (anyone else could write that header) and only if it looks like an address."""
+            peer = self.client_address[0]
+            fwd = self.headers.get("X-Forwarded-For", "").split(",")[0].strip() if self.headers else ""
+            if peer in ("127.0.0.1", "::1") and _IP_RE.match(fwd):
+                return fwd
+            return peer
 
         def log_message(self, fmt, *args):
             if not quiet:
@@ -117,6 +133,25 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                     return self._send(200, cap.png, "image/png")
                 return self._json(200, cap.meta)
             return self._json(404, {"ok": False, "error": "not found"})
+
+        def do_DELETE(self):
+            path = urlsplit(self.path).path
+            if not path.startswith("/api/runs/"):
+                return self._json(404, {"ok": False, "error": "not found"})
+            if self.headers.get("X-CANARY") != "1":
+                return self._json(403, {"ok": False, "error": "missing X-CANARY header"})
+            run = unquote(path[len("/api/runs/"):])
+            try:
+                result = app.delete_run(run, source=self.address_string())
+            except FileNotFoundError:
+                return self._json(404, {"ok": False, "error": "no such run"})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except datastore.NotDataError as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "delete failed: {}".format(exc)})
+            return self._json(200, {"ok": True, "deleted": result})
 
         def do_POST(self):
             path = urlsplit(self.path).path

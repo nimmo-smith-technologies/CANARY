@@ -103,6 +103,17 @@ class WebApp:
         return {"root": str(root), "runs": self._index.runs(active=self.active_run()),
                 "paused": busy, "sftp_user": sftp}
 
+    def delete_run(self, run, source="unknown"):
+        """Delete a run from the data store. Refused while the camera is in use (the run being
+        written could be the one asked for). Raises CameraBusy, FileNotFoundError, datastore.NotDataError."""
+        busy = self.acquiring()
+        if busy:
+            raise CameraBusy("data cannot be deleted while the camera is in use by {}".format(busy))
+        result = datastore.delete_run(self.data_root, run)
+        self.log("deleted run {} ({} frames, {:.1f} MB) at the request of {}".format(
+            run, result["frames"], result["bytes"] / 1e6, source))
+        return result
+
     def latest(self):
         """The latest Capture, or None."""
         return self._latest

@@ -57,6 +57,8 @@ button.linkbtn:hover:not(:disabled) { background: none; opacity: 0.8; }
 figure { margin: 12px 0 0; }
 img.shot, #img { display: block; width: 100%; height: auto; background: #000; border-radius: 6px; }
 figcaption { margin-top: 6px; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+#datamsg { margin: 0 0 8px; }
+button.linkbtn.danger { color: var(--bad); margin-left: 4px; }
 #datanote, #sftpnote { margin: 0 0 8px; color: var(--muted); font-size: 0.9rem; }
 #sftpnote { margin: 10px 0 0; }
 .run { padding: 10px 0; border-top: 1px solid var(--line); }

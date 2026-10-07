@@ -115,7 +115,10 @@ Data is fetched over WiFi, two ways:
   so it saves roughly 15-30% of the bytes sent, not more. Single files are at
   `/files/<run>/<name>` with Range support. Downloads answer 409 while the camera is in
   use, so reading the card cannot cost frames. Only `frame_*.tiff` and `events.log`
-  are ever listed or served, and symbolic links never are.
+  are ever listed or served, and symbolic links never are. Each run has a **Delete** button
+  with a confirmation (`DELETE /api/runs/<run>`): it removes only frames and the events log, refuses
+  a folder holding anything else, and is refused while the camera is in use. Each deletion is logged
+  with the client's address, passed on by nginx in `X-Forwarded-For` (trusted only from this machine).
 - **SFTP**, for bulk transfers: the account `canary-data`, which has no shell, is read-only
   and sees only `/srv/canary` (the data is in `/data`). `data/install.sh` creates it and sets its
   password to a documented default, the same as the WiFi default, because the data is not

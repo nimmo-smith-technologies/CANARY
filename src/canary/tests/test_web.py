@@ -394,7 +394,7 @@ class AppAndServerTests(unittest.TestCase):
         self._btmp.cleanup()
 
     def req(self, path, method="GET", headers=None, data=None):
-        hdrs = {"X-CANARY": "1"} if method == "POST" and headers is None else (headers or {})
+        hdrs = {"X-CANARY": "1"} if method in ("POST", "DELETE") and headers is None else (headers or {})
         r = urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, path), method=method,
                                    data=(b"" if data is None else data) if method == "POST" else None, headers=hdrs)
         try:
@@ -556,6 +556,54 @@ class AppAndServerTests(unittest.TestCase):
         import io
         import zipfile
         return zipfile.ZipFile(io.BytesIO(body))
+
+    def test_the_client_address_comes_from_the_proxy_header_only_for_local_connections(self):
+        self.make_run(n=1)
+        self.req("/api/runs/" + self.RUN, "DELETE", headers={"X-CANARY": "1", "X-Forwarded-For": "192.168.4.121"})
+        self.assertTrue(any("at the request of 192.168.4.121" in l for l in self.logs), self.logs)
+        self.logs.clear()
+        self.make_run(n=1)
+        self.req("/api/runs/" + self.RUN, "DELETE", headers={"X-CANARY": "1", "X-Forwarded-For": "not an address; rm -rf"})
+        self.assertTrue(any("at the request of 127.0.0.1" in l for l in self.logs), self.logs)  # junk is ignored
+
+    def test_a_run_can_be_deleted_and_is_logged(self):
+        d = self.make_run(n=4)
+        keep = self.make_run(n=1, name="20261007T190000")
+        code, _, body = self.req("/api/runs/" + self.RUN, "DELETE")
+        self.assertEqual(code, 200)
+        out = json.loads(body)
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["deleted"]["frames"], 4)
+        self.assertFalse(d.exists())
+        self.assertTrue(keep.exists())
+        self.assertTrue(any("deleted run %s (4 frames" % self.RUN in l for l in self.logs), self.logs)
+        names = [r["name"] for r in json.loads(self.req("/api/runs")[2])["runs"]]
+        self.assertEqual(names, ["20261007T190000"])
+
+    def test_a_delete_without_the_header_is_refused_and_deletes_nothing(self):
+        d = self.make_run()
+        code, _, body = self.req("/api/runs/" + self.RUN, "DELETE", headers={})
+        self.assertEqual(code, 403)
+        self.assertTrue(d.exists())
+
+    def test_deleting_is_refused_while_the_camera_is_in_use(self):
+        d = self.make_run()
+        with camera_lock.CameraLock("acquisition (pid 9)", self.lock):
+            code, _, body = self.req("/api/runs/" + self.RUN, "DELETE")
+        self.assertEqual(code, 409)
+        self.assertIn("camera is in use", json.loads(body)["error"])
+        self.assertTrue(d.exists())
+
+    def test_deleting_an_unknown_or_invalid_run_is_404_and_a_folder_with_other_files_is_409(self):
+        d = self.make_run()
+        for run in ("nothere", "..%2F..", "a%2Fb"):
+            self.assertEqual(self.req("/api/runs/" + run, "DELETE")[0], 404, run)
+        (d / "notes.txt").write_text("not data")
+        code, _, body = self.req("/api/runs/" + self.RUN, "DELETE")
+        self.assertEqual(code, 409)
+        self.assertIn("not acquisition data", json.loads(body)["error"])
+        self.assertEqual(len(list(d.iterdir())), 8)  # nothing was deleted
+        self.assertEqual(self.req("/api/status", "DELETE")[0], 404)  # DELETE is only for runs
 
     def test_the_runs_are_listed_with_their_sizes(self):
         self.make_run(n=6)

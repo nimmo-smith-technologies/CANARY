@@ -100,6 +100,45 @@ class DatastoreTests(unittest.TestCase):
         finally:
             outside.unlink(missing_ok=True)
 
+    def test_a_run_is_deleted_with_its_directory_and_the_count_is_reported(self):
+        d = self.make_run("r1", n=4, size=100)
+        other = self.make_run("r2", n=1)
+        out = datastore.delete_run(self.root, "r1")
+        self.assertEqual(out, {"frames": 4, "bytes": 400 + len("start\n")})
+        self.assertFalse(d.exists())
+        self.assertTrue(other.exists())  # nothing else is touched
+
+    def test_a_run_holding_anything_else_is_refused_and_nothing_is_deleted(self):
+        d = self.make_run("r1", n=3)
+        (d / "notes.txt").write_text("not data")
+        with self.assertRaises(datastore.NotDataError):
+            datastore.delete_run(self.root, "r1")
+        self.assertEqual(len(list(d.iterdir())), 5)  # every file is still there
+
+    def test_a_subdirectory_or_a_symlink_inside_a_run_is_refused(self):
+        d = self.make_run("r1", n=2)
+        (d / "sub").mkdir()
+        with self.assertRaises(datastore.NotDataError):
+            datastore.delete_run(self.root, "r1")
+        (d / "sub").rmdir()
+        outside = self.root.parent / "outside-keep.txt"
+        outside.write_text("keep")
+        try:
+            (d / frame(9, ms=900)).symlink_to(outside)
+            with self.assertRaises(datastore.NotDataError):
+                datastore.delete_run(self.root, "r1")
+            self.assertEqual(outside.read_text(), "keep")  # the link's target is never touched
+        finally:
+            outside.unlink(missing_ok=True)
+
+    def test_deleting_an_invalid_missing_or_linked_run_is_not_found(self):
+        d = self.make_run("r1", n=1)
+        (self.root / "linked").symlink_to(d)
+        for run in ("nope", "../r1", "a/b", "", "linked"):
+            with self.assertRaises(FileNotFoundError, msg=run):
+                datastore.delete_run(self.root, run)
+        self.assertTrue(d.exists())
+
     def test_the_index_lists_runs_newest_first_and_marks_the_active_one(self):
         self.make_run("20261007T100000", n=2)
         self.make_run("20261007T180000", n=3)

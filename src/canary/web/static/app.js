@@ -207,6 +207,15 @@ function showRuns(d) {
       if (det && open.has(run.name)) det.open = true;
       row.append(links);
     }
+    if (!d.paused && !run.active) {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "linkbtn danger";
+      del.textContent = "Delete…";
+      del.setAttribute("aria-label", `Delete the run ${runLabel(run.name)}`);
+      del.addEventListener("click", () => deleteRun(run));
+      row.append(del);
+    }
     box.append(row);
   }
   const sftp = $("sftpnote");
@@ -217,6 +226,23 @@ function showRuns(d) {
     code.textContent = `sftp ${d.sftp_user}@${location.hostname}`;
     sftp.append(code);
   }
+}
+
+async function deleteRun(run) {
+  const msg = $("datamsg");
+  if (!confirm(`Delete the run ${runLabel(run.name)}?\n\n${run.frames.toLocaleString()} frames, ${fmtBytes(run.bytes)}.\n\n` +
+               "This removes its frames and events log from the instrument and cannot be undone. Download it first if you need it.")) return;
+  msg.hidden = false;
+  msg.textContent = "Deleting…";
+  try {
+    const r = await fetch(`/api/runs/${encodeURIComponent(run.name)}`, { method: "DELETE", headers: { "X-CANARY": "1" } });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    msg.textContent = `Deleted ${runLabel(run.name)} (${body.deleted.frames.toLocaleString()} frames, ${fmtBytes(body.deleted.bytes)}).`;
+  } catch (e) {
+    msg.textContent = `Could not delete: ${e.message}`;
+  }
+  loadRuns();
 }
 
 async function loadRuns() {

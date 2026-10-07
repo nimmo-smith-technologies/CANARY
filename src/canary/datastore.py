@@ -99,6 +99,31 @@ def run_file(root, run, name):
     return path
 
 
+class NotDataError(Exception):
+    """A run directory holds something that is not acquisition data, so it is not deleted."""
+
+
+def delete_run(root, run):
+    """Delete a run: its frames and events log, then the directory. Nothing is deleted unless every
+    entry is a regular file with an acquisition data name (symbolic links and anything else make it
+    refuse: NotDataError). Returns {"frames", "bytes"}. FileNotFoundError for an invalid or missing run."""
+    if not valid_run(run):
+        raise FileNotFoundError(run)
+    base = Path(root) / run
+    if base.is_symlink() or not base.is_dir():
+        raise FileNotFoundError(run)
+    entries = list(os.scandir(base))
+    for e in entries:
+        if e.is_symlink() or not e.is_file(follow_symlinks=False) or not valid_file(e.name):
+            raise NotDataError("{} holds files that are not acquisition data ({}); it was left alone".format(run, e.name))
+    frames = sum(1 for e in entries if FRAME_RE.match(e.name))
+    size = sum(e.stat(follow_symlinks=False).st_size for e in entries)
+    for e in entries:
+        os.unlink(e.path)
+    os.rmdir(base)
+    return {"frames": frames, "bytes": size}
+
+
 class RunIndex:
     """The runs under a data root, cached: a finished run is rescanned only when its directory
     changes, the run being written at most every ACTIVE_RESCAN_S."""
