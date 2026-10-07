@@ -40,7 +40,35 @@ power-up has left `systemd` unresponsive: the console stays dead and a tap
 on P2.12 does not power the board off. To recover, hold P2.12 to GND for
 about 9 s to force the power off, then tap it for about 1 s to boot.
 
-Wait about a minute after power-up before typing on the console.
+Wait about a minute after power-up before typing on the console. Whether
+these stalls have the same cause as the one below has not been tested.
+
+## Reboot or shutdown stalls until a terminal opens the serial port
+
+A reboot or shutdown can stall for minutes, with the heartbeat LEDs still
+running and no network, and carry on as soon as a terminal opens the serial
+port. Bench observations:
+
+- The debug UART's tty honours software flow control (`ixon`). After an XOFF
+  byte (0x13) was sent to a running board, an 8 KB write to `ttyS2` blocked,
+  and a reboot then did not begin (the network stayed up for 270 s) until an
+  XON byte (0x11) was sent, which released it within 2 s. Opening the port
+  alone did not release it. That `systemd` is blocked writing its status
+  messages to the console is inferred, not observed directly.
+- With a long uptime and the port closed, two reboots stalled for 291 s and
+  155 s (reboot command to the journal stopping), ending when a terminal
+  opened the port. Two reboots after uptimes of 2 and 3.5 minutes (one with
+  the port opened briefly beforehand) did not stall. What first sends the
+  XOFF in the unattended cases has not been established.
+
+`console/install.sh` installs `/etc/profile.d/canary-console-noflow.sh`, which
+turns off `ixon` and `ixoff` on `ttyS2` in the autologin shell, from about 15 s
+after power-up. With them off, the same XOFF, 8 KB write and reboot
+completed in 5–6 s.
+
+To release a stalled board by hand, open the port: this ended the stalls
+that occurred unattended. If that does not release it, send an XON byte
+(0x11).
 
 ## Serial console text arrives late
 
