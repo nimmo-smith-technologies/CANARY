@@ -4,18 +4,22 @@ SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 Hardware access for the acquisition loop (issue #32): the U1V11F5 boost
-enable that powers the camera and laser (P2.06, GPIO line "P2.06"), the PRU0
-trigger firmware, and the USB camera stream. None of it needs root: the
+enable that powers the camera (P2.06, GPIO line "P2.06"), the enable of the
+9 V boost that powers the laser driver (P2.08, line "P2.08"; bench tool only,
+the acquisition loop does not switch it), the PRU0 trigger firmware, and the
+USB camera stream. None of it needs root: the
 `canary` user is in the `gpio` group, which owns the GPIO chips and the PRU
 remoteproc files.
 
-The boost's SHDN line holds the last value written to it after the process
-that set it exits (observed on the bench), so a crash or SIGKILL leaves the
-boost, and so the laser supply, in whatever state it was in. The acquisition
-loop switches it off on every normal exit path; for any other case the same
-module is a command-line tool:
+A boost's enable line holds the last value written to it after the process
+that set it exits (observed on the bench for the camera boost), so a crash or
+SIGKILL leaves the boost in whatever state it was in. The acquisition loop
+switches the camera boost off on every normal exit path; for any other case
+the same module is a command-line tool. `laser-boost on` stays on after the
+command returns, until `laser-boost off`:
 
     python3 hardware.py boost on|off|status
+    python3 hardware.py laser-boost on|off|status
     python3 hardware.py pru stop|status
 """
 import os
@@ -30,13 +34,14 @@ HEIGHT = 800
 RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 
 BOOST_LINE_NAME = "P2.06"
+LASER_BOOST_LINE_NAME = "P2.08"
 BOOST_CHIP = "/dev/gpiochip2"
 BOOST_OFF_SETTLE_S = 3.0  # time with the boost off before switching it on again
 REMOTEPROC_DIR = Path("/sys/class/remoteproc")
 
 
 class Boost:
-    """Enable line of the 5 V boost (camera and laser supply)."""
+    """Enable line of a boost regulator: by default the 5 V camera boost."""
 
     def __init__(self, chip=BOOST_CHIP, line_name=BOOST_LINE_NAME):
         self._chip = chip
@@ -269,17 +274,21 @@ class Hardware:
         return self.camera.wait_present(30)
 
 
+BOOSTS = {"boost": BOOST_LINE_NAME, "laser-boost": LASER_BOOST_LINE_NAME}
+
+
 def _cli(argv):
-    if len(argv) >= 2 and argv[0] == "boost" and argv[1] in ("on", "off", "status"):
-        b = Boost()
+    if len(argv) >= 2 and argv[0] in BOOSTS and argv[1] in ("on", "off", "status"):
+        name, line = argv[0], BOOSTS[argv[0]]
         if argv[1] == "status":
-            print("boost line:", subprocess.run(
+            print("{} line:".format(name), subprocess.run(
                 ["gpioinfo", "-c", "gpiochip2"], capture_output=True, text=True).stdout.split(
-                    '"P2.06"')[-1].split("\n")[0].strip())
+                    '"{}"'.format(line))[-1].split("\n")[0].strip())
             return 0
+        b = Boost(line_name=line)
         (b.on if argv[1] == "on" else b.off)()
         b.close()
-        print("boost", argv[1])
+        print(name, argv[1])
         return 0
     if len(argv) >= 2 and argv[0] == "pru" and argv[1] in ("stop", "status"):
         p = Pru()

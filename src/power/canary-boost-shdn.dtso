@@ -2,13 +2,16 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
- * P2.06 (W25, VOUT0_DATA2, GPIO0_47) as a GPIO output: enable for the
- * U1V11F5 boost that powers the camera and laser (issue #32). The pad is
- * unclaimed in the board's default device tree, so without this the GPIO
- * controller's output never reaches the pin.
+ * Two GPIO outputs, each the enable of a boost regulator:
+ *   P2.06 (W25, VOUT0_DATA2, GPIO0_47): U1V11F5 boost that powers the
+ *         camera (issue #32).
+ *   P2.08 (W24, VOUT0_DATA3, GPIO0_48): U3V40F9 9 V boost that powers the
+ *         laser driver, switched separately from the camera (issue #16).
+ * The pads are unclaimed in the board's default device tree, so without this
+ * the GPIO controller's output never reaches the pins.
  *
- * Until a program requests the line as an output the pin is high-impedance,
- * and the 4.7k pull-down to GND on SHDN keeps the boost off.
+ * Until a program requests a line as an output the pin is high-impedance,
+ * and the pull-down to GND on each enable keeps its boost off.
  *
  * Pad value (AM62X_IOPAD offset/mode) is TI/BeagleBoard's own, from the
  * board's published pinmux catalogue
@@ -33,9 +36,15 @@
 			AM62X_IOPAD(0x00C0, PIN_OUTPUT, 7) /* (W25) VOUT0_DATA2.GPIO0_47 */
 		>;
 	};
+
+	P2_08_laser_boost_en: P2-08-laser-boost-en-pins {
+		pinctrl-single,pins = <
+			AM62X_IOPAD(0x00C4, PIN_OUTPUT, 7) /* (W24) VOUT0_DATA3.GPIO0_48 */
+		>;
+	};
 };
 
 &main_gpio0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&P2_06_boost_shdn>;
+	pinctrl-0 = <&P2_06_boost_shdn &P2_08_laser_boost_en>;
 };

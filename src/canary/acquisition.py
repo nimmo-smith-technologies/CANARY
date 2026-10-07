@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 Acquisition loop (issues #15, #32): triggered camera capture to frames safely
 on the microSD card, with the camera and trigger supply managed.
 
-Switches the 5 V boost on (it powers the camera and the laser), loads the
+Switches the 5 V boost on (it powers the camera), loads the
 PRU0 camera trigger firmware, then captures frames over USB1 and writes each
 one as an individual uncompressed 8-bit grayscale TIFF with a metadata
 trailer in the ImageDescription tag (timestamp, sequence number, absolute
@@ -25,7 +25,7 @@ consecutive recoveries that produce no frame, the run aborts. Every such
 event goes to events.log in the output directory.
 
 On every exit path the triggers are stopped and the boost is switched off
-(the laser supply), unless --keep-triggers is given. A hard kill (SIGKILL,
+(the camera supply), unless --keep-triggers is given. A hard kill (SIGKILL,
 power loss) cannot do that: see hardware.py for the command-line tool.
 
 5 Hz is the decided default rate (issues #10/#15); the loaded firmware sets
