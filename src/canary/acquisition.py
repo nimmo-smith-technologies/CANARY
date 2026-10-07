@@ -3,25 +3,35 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
-Minimal acquisition loop (issue #15): the end-to-end pipeline from
-triggered camera capture to frames safely on the microSD card, ahead of
-any web interface or reconstruction integration.
+Acquisition loop (issues #15, #32): triggered camera capture to frames safely
+on the microSD card, with the camera and trigger supply managed.
 
-Loads the PRU0 camera trigger firmware (camera-only -- laser integration
-is a separate step, see offset_trigger/ and the laser-safety note in
-issue #11), then captures frames over USB1 and writes each one as an
-individual uncompressed 8-bit grayscale TIFF with a metadata trailer in
-the ImageDescription tag (timestamp, sequence number; pressure/
-temperature placeholders until those sensors exist). Individual files
-by design, not a single stream: each frame is a complete, independent
-file as soon as it's written, so a power loss mid-run only risks the
-one frame being captured, not the whole run (see issues #10/#15).
+Switches the 5 V boost on (it powers the camera and the laser), loads the
+PRU0 camera trigger firmware, then captures frames over USB1 and writes each
+one as an individual uncompressed 8-bit grayscale TIFF with a metadata
+trailer in the ImageDescription tag (timestamp, sequence number;
+pressure/temperature placeholders until those sensors exist). Individual
+files by design: each frame is a complete, independent file as soon as it is
+written, so a power loss mid-run only risks the frame being captured (see
+issues #10/#15).
 
-5Hz is CANARY's decided default rate for this acquisition path (see
-issues #10/#15) -- that's what the loaded firmware produces, this script
-doesn't set the rate itself. A different system/microSD card may need a
-different rate: re-run tools/calibrate_max_framerate.py on it and swap
-in the matching firmware before relying on this.
+While running it prints a progress line (frames written, measured frame
+rate, recoveries). If no frame arrives for max(3 s, 3 frame periods) the
+camera is treated as locked up (issue #32): the stream and triggers stop, the
+boost is power-cycled, the camera is reconfigured, the triggers restart and
+capture resumes with the sequence numbering continuing. After --max-recoveries
+consecutive recoveries that produce no frame, the run aborts. Every such
+event goes to events.log in the output directory.
+
+On every exit path the triggers are stopped and the boost is switched off
+(the laser supply), unless --keep-triggers is given. A hard kill (SIGKILL,
+power loss) cannot do that: see hardware.py for the command-line tool.
+
+5 Hz is the decided default rate (issues #10/#15); the loaded firmware sets
+it, this script only uses --rate to time the stall check.
+
+Exit status: 0 normal, 2 camera never appeared, 3 aborted after repeated
+recoveries, 1 other failure.
 
 Run on the board:
     python3 acquisition.py                      # run until Ctrl-C
@@ -29,22 +39,21 @@ Run on the board:
     python3 acquisition.py --output-dir ~/data   # override where frames land
 """
 import argparse
-import os
+import collections
 import signal
 import struct
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-WIDTH = 1280
-HEIGHT = 800
-RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
+from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
+
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
 
-# Practically-unbounded request to v4l2-ctl when no --count is given;
-# the real stop condition is the signal handler below, not this number.
-UNBOUNDED_STREAM_COUNT = 2**31 - 1
+STALL_MIN_S = 3.0           # no frame for this long (or 3 periods, if longer) is a stall
+STARTUP_GRACE_S = 20.0      # time allowed for the first frame after a (re)start
+CAMERA_WAIT_S = 30.0
+READ_TIMEOUT_S = 0.5
 
 _stop_requested = False
 
@@ -52,41 +61,6 @@ _stop_requested = False
 def _handle_stop_signal(signum, frame):
     global _stop_requested
     _stop_requested = True
-
-
-def default_firmware_path():
-    here = Path(__file__).resolve()
-    return here.parents[1] / "pru" / "camera_trigger" / "camera_trigger.out"
-
-
-def default_load_sh_path():
-    here = Path(__file__).resolve()
-    return here.parents[1] / "pru" / "load.sh"
-
-
-def load_trigger_firmware(fw_path, remoteproc="remoteproc1"):
-    subprocess.run(["bash", str(default_load_sh_path()), str(fw_path), remoteproc], check=True)
-    time.sleep(1)
-
-
-def ensure_device_free(device, retries=5):
-    for _ in range(retries):
-        result = subprocess.run(["fuser", device], capture_output=True)
-        if result.returncode != 0:
-            return True
-        subprocess.run(["pkill", "-9", "-f", f"v4l2-ctl -d {device}"])
-        time.sleep(2)
-    return False
-
-
-def setup_camera(device):
-    for cmd in (
-        ["v4l2-ctl", "-d", device, "--set-fmt-video", f"width={WIDTH},height={HEIGHT},pixelformat=YUYV"],
-        ["v4l2-ctl", "-d", device, "-c", "auto_exposure=1"],
-        ["v4l2-ctl", "-d", device, "-c", "exposure_time_absolute=100"],
-        ["v4l2-ctl", "-d", device, "-c", "exposure_dynamic_framerate=1"],
-    ):
-        subprocess.run(cmd, check=True, capture_output=True)
 
 
 def write_tiff_gray8(path, pixel_bytes, description):
@@ -129,91 +103,183 @@ def write_tiff_gray8(path, pixel_bytes, description):
     path.write_bytes(bytes(out))
 
 
-def run(device, output_dir, count):
-    n_frames = count if count is not None else UNBOUNDED_STREAM_COUNT
-    fifo_path = Path("/tmp/canary_acquisition.fifo")
-    if fifo_path.exists():
-        fifo_path.unlink()
-    os.mkfifo(fifo_path)
-    output_dir.mkdir(parents=True, exist_ok=True)
+class RateMonitor:
+    """Measured frame rate over the most recent frames."""
 
-    v4l2_proc = subprocess.Popen(
-        ["v4l2-ctl", "-d", device, "--stream-mmap", f"--stream-count={n_frames}",
-         f"--stream-to={fifo_path}"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    def __init__(self, window=10):
+        self._times = collections.deque(maxlen=window)
 
-    fifo_fd = os.open(fifo_path, os.O_RDONLY)
-    written = 0
-    try:
-        while not _stop_requested and (count is None or written < count):
-            buf = bytearray()
-            while len(buf) < RAW_FRAME_BYTES:
-                chunk = os.read(fifo_fd, RAW_FRAME_BYTES - len(buf))
-                if not chunk:
-                    print("Camera stream ended unexpectedly", file=sys.stderr)
-                    return written
-                buf += chunk
-            t_frame = time.time()
-            y_plane = bytes(buf[0::2])
-            ms = int((t_frame % 1) * 1000)
-            fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
-                time.strftime("%Y%m%dT%H%M%S", time.gmtime(t_frame)), ms, written
-            )
-            desc = "seq={};unix_ts={:.6f};pressure_dbar=NA;temperature_c=NA".format(written, t_frame)
-            write_tiff_gray8(output_dir / fname, y_plane, desc)
-            written += 1
-    finally:
-        os.close(fifo_fd)
-        v4l2_proc.terminate()
+    def add(self, t):
+        self._times.append(t)
+
+    def rate(self):
+        if len(self._times) < 2 or self._times[-1] == self._times[0]:
+            return 0.0
+        return (len(self._times) - 1) / (self._times[-1] - self._times[0])
+
+    def reset(self):
+        self._times.clear()
+
+
+class Acquisition:
+    def __init__(self, hw, output_dir, count=None, rate_hz=5.0, max_recoveries=3,
+                 keep_triggers=False, progress_interval=10.0, clock=time.time,
+                 write_frame=write_tiff_gray8, out=print, should_stop=None):
+        self.hw = hw
+        self.output_dir = Path(output_dir)
+        self.count = count
+        self.stall_s = max(STALL_MIN_S, 3.0 / rate_hz)
+        self.target_hz = rate_hz
+        self.max_recoveries = max_recoveries
+        self.keep_triggers = keep_triggers
+        self.progress_interval = progress_interval
+        self.clock = clock
+        self.write_frame = write_frame
+        self.out = out
+        self.should_stop = should_stop or (lambda: _stop_requested)
+        self.written = 0
+        self.recoveries = 0
+        self.consecutive = 0  # recoveries since the last frame
+        self.rate = RateMonitor()
+        self._events = None
+
+    def event(self, text):
+        line = "{} {}".format(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock())), text)
+        if self._events is not None:
+            self._events.write(line + "\n")
+            self._events.flush()
+        self.out(line)
+
+    def _start_capture(self):
+        self.hw.camera_setup()
+        self.hw.triggers_start()
+        self.hw.start_stream()
+        self.rate.reset()
+
+    def _recover(self, silent_for):
+        self.recoveries += 1
+        self.consecutive += 1
+        self.event("stall: no frame for {:.1f} s after {} frames; recovery {} ({} in a row)".format(
+            silent_for, self.written, self.recoveries, self.consecutive))
+        self.hw.stop_stream()
+        self.hw.triggers_stop()
+        back = self.hw.power_cycle_camera()
+        self.event("camera power cycled; camera {}".format("is back" if back else "did not come back"))
+        if back:
+            self._start_capture()
+        return back
+
+    def run(self):
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        self._events = open(self.output_dir / "events.log", "a")
+        code = 1
         try:
-            v4l2_proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            v4l2_proc.kill()
-        fifo_path.unlink(missing_ok=True)
+            code = self._run()
+        except Exception as exc:  # report, then fall through to the safe shutdown
+            self.event("failure: {!r}".format(exc))
+            code = 1
+        finally:
+            self._shutdown()
+            self.event("finished: {} frames, {} recoveries, exit status {}".format(
+                self.written, self.recoveries, code))
+            self._events.close()
+        return code
 
-    return written
+    def _run(self):
+        self.event("start: target {:.2f} Hz, stall timeout {:.1f} s".format(self.target_hz, self.stall_s))
+        self.hw.boost_on()
+        if not self.hw.wait_camera(CAMERA_WAIT_S):
+            self.event("the camera did not appear after the boost was enabled")
+            return 2
+        self._start_capture()
+        t_start = self.clock()
+        last_frame = t_start
+        got_frame_since_start = False
+        next_progress = t_start + self.progress_interval
+
+        while not self.should_stop() and (self.count is None or self.written < self.count):
+            frame = self.hw.read_frame(READ_TIMEOUT_S)
+            now = self.clock()
+            if frame is not None:
+                y_plane = bytes(frame[0::2])
+                ms = int((now % 1) * 1000)
+                fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
+                    time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
+                desc = "seq={};unix_ts={:.6f};pressure_dbar=NA;temperature_c=NA".format(self.written, now)
+                self.write_frame(self.output_dir / fname, y_plane, desc)
+                self.written += 1
+                self.rate.add(now)
+                last_frame = now
+                got_frame_since_start = True
+                self.consecutive = 0
+            else:
+                limit = self.stall_s if got_frame_since_start else STARTUP_GRACE_S
+                if now - last_frame > limit:
+                    if self.consecutive >= self.max_recoveries:
+                        self.event("aborting: {} recoveries in a row produced no frame".format(self.consecutive))
+                        return 3
+                    self._recover(now - last_frame)
+                    last_frame = self.clock()
+                    got_frame_since_start = False
+            if now >= next_progress:
+                self.out("{:6.0f} s  frames {:6d}  rate {:5.2f} Hz (target {:.2f})  recoveries {}".format(
+                    now - t_start, self.written, self.rate.rate(), self.target_hz, self.recoveries))
+                next_progress = now + self.progress_interval
+        return 0
+
+    def _shutdown(self):
+        for step in (self.hw.stop_stream,
+                     (lambda: None) if self.keep_triggers else self.hw.triggers_stop,
+                     (lambda: None) if self.keep_triggers else self.hw.boost_off):
+            try:
+                step()
+            except Exception as exc:
+                self.out("shutdown step failed: {!r}".format(exc))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", default="/dev/video0")
     parser.add_argument("--output-dir", default=None,
-                         help="default: ~/canary-data/<run start time>/")
+                        help="default: ~/canary-data/<run start time>/")
     parser.add_argument("--count", type=int, default=None,
-                         help="stop after this many frames (default: run until Ctrl-C/SIGTERM)")
+                        help="stop after this many frames (default: run until Ctrl-C/SIGTERM)")
     parser.add_argument("--firmware", default=None,
-                         help=f"PRU trigger firmware to load (default: {default_firmware_path()})")
+                        help="PRU trigger firmware to load (default: pru/camera_trigger/camera_trigger.out)")
     parser.add_argument("--remoteproc", default="remoteproc1")
     parser.add_argument("--no-load-firmware", action="store_true",
-                         help="skip loading PRU firmware (assume it's already running)")
+                        help="skip loading PRU firmware (assume it is already running)")
+    parser.add_argument("--rate", type=float, default=5.0,
+                        help="expected frame rate in Hz, used for the stall timeout (default 5)")
+    parser.add_argument("--max-recoveries", type=int, default=3,
+                        help="abort after this many consecutive recoveries without a frame (default 3)")
+    parser.add_argument("--no-boost", action="store_true",
+                        help="do not control the boost (camera supply always on)")
+    parser.add_argument("--keep-triggers", action="store_true",
+                        help="leave the PRU triggers running and the boost on at exit")
+    parser.add_argument("--progress-interval", type=float, default=None,
+                        help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
 
     signal.signal(signal.SIGINT, _handle_stop_signal)
     signal.signal(signal.SIGTERM, _handle_stop_signal)
 
     output_dir = Path(args.output_dir) if args.output_dir else (
-        Path.home() / "canary-data" / time.strftime("%Y%m%dT%H%M%S")
-    )
+        Path.home() / "canary-data" / time.strftime("%Y%m%dT%H%M%S"))
+    interval = args.progress_interval if args.progress_interval else (2.0 if sys.stdout.isatty() else 10.0)
 
-    if not args.no_load_firmware:
-        fw_path = Path(args.firmware) if args.firmware else default_firmware_path()
-        print(f"Loading {fw_path} onto {args.remoteproc}...")
-        load_trigger_firmware(fw_path, args.remoteproc)
-
-    if not ensure_device_free(args.device):
-        print(f"FATAL: {args.device} busy, could not clear", file=sys.stderr)
-        sys.exit(1)
-    setup_camera(args.device)
-
+    hw = Hardware(device=args.device, remoteproc=args.remoteproc, firmware=args.firmware,
+                  use_boost=not args.no_boost, load_firmware=not args.no_load_firmware)
     print(f"Writing frames to {output_dir}")
     if args.count is None:
         print("Running until interrupted (Ctrl-C)...")
     t0 = time.time()
-    written = run(args.device, output_dir, args.count)
-    elapsed = time.time() - t0
-
-    print(f"Captured {written} frames in {elapsed:.1f}s to {output_dir}")
+    acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
+                      max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
+                      progress_interval=interval)
+    code = acq.run()
+    print(f"Captured {acq.written} frames in {time.time() - t0:.1f}s to {output_dir}")
+    sys.exit(code)
 
 
 if __name__ == "__main__":

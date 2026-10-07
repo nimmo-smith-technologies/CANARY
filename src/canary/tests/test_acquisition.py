@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+"""Tests for the acquisition loop's stall, recovery and shutdown logic (issue #32),
+using simulated hardware and a fake clock. Run from src/canary:
+    python3 -m unittest discover -s tests -v
+"""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import acquisition  # noqa: E402
+from hardware import RAW_FRAME_BYTES  # noqa: E402
+
+FRAME = bytes(RAW_FRAME_BYTES)
+
+
+class FakeClock:
+    def __init__(self):
+        self.t = 1_700_000_000.0
+
+    def __call__(self):
+        return self.t
+
+
+class FakeHardware:
+    """Streams scripted sessions. Each session is a dict: frames (how many frames it
+    delivers before going silent) and optionally camera_back (result of the power
+    cycle that precedes it)."""
+
+    def __init__(self, clock, sessions, camera_appears=True, interval=0.2, fail_setup=False):
+        self.clock = clock
+        self.sessions = sessions
+        self.camera_appears = camera_appears
+        self.interval = interval
+        self.fail_setup = fail_setup
+        self.calls = []
+        self.session = -1
+        self.left = 0
+        self.stream_up = False
+        self.cycle_results = []
+
+    def boost_on(self): self.calls.append("boost_on")
+    def boost_off(self): self.calls.append("boost_off")
+
+    def wait_camera(self, timeout):
+        self.calls.append("wait_camera")
+        return self.camera_appears
+
+    def camera_setup(self):
+        self.calls.append("camera_setup")
+        if self.fail_setup:
+            raise RuntimeError("camera busy")
+
+    def triggers_start(self): self.calls.append("triggers_start")
+    def triggers_stop(self): self.calls.append("triggers_stop")
+
+    def start_stream(self):
+        self.calls.append("start_stream")
+        self.session += 1
+        s = self.sessions[self.session] if self.session < len(self.sessions) else {"frames": 0}
+        self.left = s["frames"]
+        self.stream_up = True
+
+    def stop_stream(self):
+        self.calls.append("stop_stream")
+        self.stream_up = False
+
+    def power_cycle_camera(self):
+        self.calls.append("power_cycle")
+        idx = self.session + 1
+        s = self.sessions[idx] if idx < len(self.sessions) else {}
+        return s.get("camera_back", True)
+
+    def read_frame(self, timeout):
+        if self.stream_up and self.left > 0:
+            self.left -= 1
+            self.clock.t += self.interval
+            return FRAME
+        self.clock.t += timeout
+        return None
+
+
+def run_acq(sessions, tmp, count=None, stop_after=None, **hwkw):
+    clock = FakeClock()
+    hw = FakeHardware(clock, sessions, **hwkw)
+    lines = []
+    acq_kwargs = {}
+    holder = {}
+
+    def should_stop():
+        return stop_after is not None and holder["a"].written >= stop_after
+
+    acq = acquisition.Acquisition(
+        hw, tmp, count=count, clock=clock, out=lines.append, progress_interval=2.0,
+        write_frame=lambda path, y, desc: path.write_bytes(desc.encode()),
+        should_stop=should_stop, **acq_kwargs)
+    holder["a"] = acq
+    return acq, hw, acq.run(), lines
+
+
+class AcquisitionTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_normal_run_and_safe_shutdown(self):
+        acq, hw, code, lines = run_acq([{"frames": 100}], self.tmp, count=10)
+        self.assertEqual(code, 0)
+        self.assertEqual(acq.written, 10)
+        self.assertEqual(acq.recoveries, 0)
+        self.assertEqual(hw.calls[0], "boost_on")
+        self.assertEqual(hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])
+        self.assertTrue(any("rate" in l and "target" in l for l in lines), "progress lines are printed")
+        names = sorted(p.name for p in self.tmp.glob("frame_*.tiff"))
+        self.assertEqual([n.rsplit("_", 1)[1] for n in names], ["%06d.tiff" % i for i in range(10)])
+
+    def test_stall_is_recovered_and_numbering_continues(self):
+        acq, hw, code, lines = run_acq([{"frames": 5}, {"frames": 100}], self.tmp, count=12)
+        self.assertEqual(code, 0)
+        self.assertEqual(acq.written, 12)
+        self.assertEqual(acq.recoveries, 1)
+        i = hw.calls.index("power_cycle")
+        self.assertEqual(hw.calls[i - 2:i], ["stop_stream", "triggers_stop"])
+        self.assertEqual(hw.calls[i + 1:i + 4], ["camera_setup", "triggers_start", "start_stream"])
+        seqs = sorted(int(p.name.rsplit("_", 1)[1].split(".")[0]) for p in self.tmp.glob("frame_*.tiff"))
+        self.assertEqual(seqs, list(range(12)))
+        log = (self.tmp / "events.log").read_text()
+        self.assertIn("stall:", log)
+        self.assertIn("camera power cycled; camera is back", log)
+
+    def test_persistent_stall_aborts_with_boost_off(self):
+        sessions = [{"frames": 3}] + [{"frames": 0}] * 6
+        acq, hw, code, lines = run_acq(sessions, self.tmp, count=50)
+        self.assertEqual(code, 3)
+        self.assertEqual(acq.recoveries, 3)
+        self.assertEqual(hw.calls[-1], "boost_off")
+        self.assertIn("triggers_stop", hw.calls[-3:])
+        self.assertIn("aborting", (self.tmp / "events.log").read_text())
+
+    def test_recovery_that_loses_the_camera_aborts(self):
+        sessions = [{"frames": 3}, {"camera_back": False, "frames": 0}, {"camera_back": False, "frames": 0},
+                    {"camera_back": False, "frames": 0}, {"camera_back": False, "frames": 0}]
+        acq, hw, code, lines = run_acq(sessions, self.tmp, count=50)
+        self.assertEqual(code, 3)
+        self.assertEqual(hw.calls[-1], "boost_off")
+
+    def test_camera_never_appears(self):
+        acq, hw, code, lines = run_acq([{"frames": 10}], self.tmp, count=5, camera_appears=False)
+        self.assertEqual(code, 2)
+        self.assertNotIn("triggers_start", hw.calls)
+        self.assertEqual(hw.calls[-1], "boost_off")
+
+    def test_stop_request_shuts_down_cleanly(self):
+        acq, hw, code, lines = run_acq([{"frames": 100}], self.tmp, stop_after=3)
+        self.assertEqual(code, 0)
+        self.assertEqual(acq.written, 3)
+        self.assertEqual(hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])
+
+    def test_hardware_exception_still_switches_everything_off(self):
+        acq, hw, code, lines = run_acq([{"frames": 10}], self.tmp, count=5, fail_setup=True)
+        self.assertEqual(code, 1)
+        self.assertEqual(hw.calls[-1], "boost_off")
+        self.assertIn("failure", (self.tmp / "events.log").read_text())
+
+    def test_keep_triggers_leaves_triggers_and_boost(self):
+        clock = FakeClock()
+        hw = FakeHardware(clock, [{"frames": 10}])
+        acq = acquisition.Acquisition(hw, self.tmp, count=3, clock=clock, out=lambda s: None,
+                                      keep_triggers=True, write_frame=lambda p, y, d: p.write_bytes(b"x"))
+        self.assertEqual(acq.run(), 0)
+        self.assertNotIn("triggers_stop", hw.calls)
+        self.assertNotIn("boost_off", hw.calls)
+
+    def test_stall_timeout_scales_with_the_period(self):
+        clock = FakeClock()
+        slow = acquisition.Acquisition(FakeHardware(clock, []), self.tmp, rate_hz=0.1, clock=clock)
+        fast = acquisition.Acquisition(FakeHardware(clock, []), self.tmp, rate_hz=5.0, clock=clock)
+        self.assertEqual(slow.stall_s, 30.0)
+        self.assertEqual(fast.stall_s, 3.0)
+
+
+class RateMonitorTests(unittest.TestCase):
+    def test_measures_five_hertz(self):
+        m = acquisition.RateMonitor()
+        for i in range(12):
+            m.add(100 + 0.2 * i)
+        self.assertAlmostEqual(m.rate(), 5.0, places=6)
+
+    def test_no_rate_without_two_frames(self):
+        m = acquisition.RateMonitor()
+        self.assertEqual(m.rate(), 0.0)
+        m.add(1.0)
+        self.assertEqual(m.rate(), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
