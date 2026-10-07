@@ -65,9 +65,12 @@ with a logged warning if the file is missing.
 The hostname is `canary-` plus the last four digits of the ID (for example
 `canary-22e5`), the same suffix as the WiFi network name.
 
-A `.local` name resolved from a Linux laptop and an iPhone but not from an
-Android phone (2026-10-07), where the IP address worked. Android clients
-need the address 192.168.4.1.
+Clients reach the unit by name, `canary-22e5.local` (with its own suffix),
+with the IP address, 192.168.4.1, as the fallback. The name resolved from a
+Linux laptop, an iPhone, a Mac and a Windows 11 Pro machine (first time, after
+a reboot; an earlier failure on that machine was not explained). It did not
+resolve from an Android phone (Chrome), where only the IP address works
+(2026-10-07).
 
 ## Base image
 
