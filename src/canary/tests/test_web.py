@@ -279,6 +279,36 @@ class StatusTests(unittest.TestCase):
         c.collect()
         self.assertEqual(self.sensor_calls, 2)
 
+    def test_idle_capacity_uses_the_defaults_and_the_real_free_space(self):
+        import storage
+        st = self.collector().collect()
+        c = st["capacity"]
+        free = st["disk"]["free_bytes"]
+        self.assertEqual(c["free_bytes"], free)
+        self.assertEqual(c["reserve_bytes"], storage.DEFAULT_RESERVE_BYTES)
+        self.assertEqual(c["frames"], max(0, free - storage.DEFAULT_RESERVE_BYTES) // storage.FRAME_BYTES_ESTIMATE)
+        self.assertEqual(c["rate_hz"], storage.DEFAULT_RATE_HZ)
+        self.assertFalse(c["running"])
+        self.assertEqual([r["hz"] for r in c["rates"]], [5.0, 1.0, 0.5, 0.1])
+
+    def test_capacity_while_acquiring_uses_the_runs_own_figures(self):
+        self.state.write_text(json.dumps({
+            "running": True, "updated_unix": self.now - 1.0, "frames": 10, "rate_hz": 1.0, "target_hz": 1.0,
+            "free_bytes": 3_000_000_000, "reserve_bytes": 1_000_000_000, "frame_bytes": 1_000_000,
+            "frames_remaining": 2000, "seconds_remaining": 2000.0}))
+        with camera_lock.CameraLock("acquisition", self.lock):
+            c = self.collector().collect()["capacity"]
+        self.assertTrue(c["running"])
+        self.assertEqual((c["frames"], c["seconds"], c["rate_hz"]), (2000, 2000.0, 1.0))
+        self.assertEqual(c["frame_bytes"], 1_000_000)
+
+    def test_there_is_no_capacity_when_the_disk_cannot_be_read(self):
+        c = self.collector()
+        c.data_dir = Path(self._tmp.name) / "no" / "such" / "dir"
+        st = c.collect()
+        self.assertIsNone(st["disk"])
+        self.assertIsNone(st["capacity"])
+
     def test_a_failing_sensor_read_is_reported_not_raised(self):
         c = self.collector()
         c.sensor_reader = type("S", (), {"read": lambda self: (_ for _ in ()).throw(OSError("bus busy"))})()

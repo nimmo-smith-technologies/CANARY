@@ -37,8 +37,17 @@ interface's capture button cannot take over the camera, and it writes its state
 (frames, rate, sensor values) to /dev/shm/canary-acquisition.json every 2 s for
 the web interface to show.
 
+Storage guard: a frame is about 1 MB, so 5 Hz fills the card at about 18 GB an hour.
+The run does not start, and stops cleanly, when the free space reaches the reserve
+(--min-free-mb, default 1024), which leaves room for the system's own files; it is
+checked every 2 s and the run stops one check's worth of frames early, so the free
+space does not go below the reserve. A write
+that fails because the disk is full also ends the run this way. The free space and
+what it can hold go into the state file for the web interface.
+
 Exit status: 0 normal, 2 camera never appeared, 3 aborted after repeated
-recoveries, 4 the camera is in use by another process, 1 other failure.
+recoveries, 4 the camera is in use by another process, 5 the free space is at the
+reserve (not started, or stopped), 1 other failure.
 
 Run on the board:
     python3 acquisition.py                      # run until Ctrl-C
@@ -54,9 +63,12 @@ import threading
 import time
 from pathlib import Path
 
+import errno
 import json
 import os
+import shutil
 
+import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
 from identity import SYSTEM_ID_FILE, read_system_id
@@ -64,6 +76,8 @@ from sensors import format_fields, make_sampler
 
 STATUS_FILE = "/dev/shm/canary-acquisition.json"
 EXIT_CAMERA_BUSY = 4
+EXIT_STORAGE = 5  # not started, or stopped, because the free space is at the reserve
+STORAGE_CHECK_S = 2.0
 
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
 
@@ -73,6 +87,11 @@ CAMERA_WAIT_S = 30.0
 READ_TIMEOUT_S = 0.5
 
 _stop_requested = False
+
+
+def _disk_free(path):
+    """Bytes free to this user on the filesystem holding `path`."""
+    return shutil.disk_usage(path).free
 
 
 def _handle_stop_signal(signum, frame):
@@ -142,7 +161,8 @@ class Acquisition:
     def __init__(self, hw, output_dir, count=None, rate_hz=5.0, max_recoveries=3,
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
-                 system_id=None, status_file=None, status_interval=2.0):
+                 system_id=None, status_file=None, status_interval=2.0,
+                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None):
         self.hw = hw
         self.output_dir = Path(output_dir)
         self.count = count
@@ -159,6 +179,10 @@ class Acquisition:
         self.system_id = system_id
         self.status_file = status_file
         self.status_interval = status_interval
+        self.min_free_bytes = min_free_bytes
+        self.disk_free = disk_free or _disk_free
+        self.frame_bytes = storage.FRAME_BYTES_ESTIMATE  # replaced by the size of the last frame written
+        self._free_bytes = None
         self._started_unix = None
         self._event_lock = threading.Lock()
         self.written = 0
@@ -171,8 +195,11 @@ class Acquisition:
         line = "{} {}".format(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock())), text)
         with self._event_lock:
             if self._events is not None:
-                self._events.write(line + "\n")
-                self._events.flush()
+                try:
+                    self._events.write(line + "\n")
+                    self._events.flush()
+                except OSError:
+                    pass  # a full disk must not stop the run from reporting and shutting down
             self.out(line)
 
     def _start_capture(self):
@@ -192,6 +219,11 @@ class Acquisition:
                  "updated_unix": now, "frames": self.written, "rate_hz": round(self.rate.rate(), 3),
                  "target_hz": self.target_hz, "recoveries": self.recoveries,
                  "pressure_dbar": p, "temperature_c": t, "sensor_age_s": age}
+        if self._free_bytes is not None:
+            cap = storage.capacity(self._free_bytes, self.min_free_bytes, self.frame_bytes, self.target_hz)
+            state.update({"free_bytes": cap["free_bytes"], "reserve_bytes": cap["reserve_bytes"],
+                          "frame_bytes": cap["frame_bytes"], "frames_remaining": cap["frames"],
+                          "seconds_remaining": cap["seconds"]})
         tmp = "{}.{}.tmp".format(self.status_file, os.getpid())
         try:
             with open(tmp, "w") as f:
@@ -227,6 +259,13 @@ class Acquisition:
         code = 1
         try:
             code = self._run()
+        except OSError as exc:
+            if exc.errno == errno.ENOSPC:
+                self.event("storage: the disk is full (a write failed after {} frames); stopping".format(self.written))
+                code = EXIT_STORAGE
+            else:
+                self.event("failure: {!r}".format(exc))
+                code = 1
         except Exception as exc:  # report, then fall through to the safe shutdown
             self.event("failure: {!r}".format(exc))
             code = 1
@@ -244,6 +283,13 @@ class Acquisition:
             self.event("system ID: {}".format(self.system_id))
         else:
             self.event("system ID unavailable: frames will carry system_id=NA")
+        self._free_bytes = self.disk_free(self.output_dir)
+        cap = storage.capacity(self._free_bytes, self.min_free_bytes, self.frame_bytes, self.target_hz)
+        self.event("storage: {:.1f} GB free, {:.1f} GB kept in reserve: room for about {} images, {:.0f} min at {:.2f} Hz".format(
+            self._free_bytes / 1e9, self.min_free_bytes / 1e9, cap["frames"], cap["seconds"] / 60, self.target_hz))
+        if cap["frames"] < 1:
+            self.event("not starting: the free space is at or below the reserve")
+            return EXIT_STORAGE
         if self.sensors is not None:
             self.sensors.on_event = self.event
             self.sensors.start()
@@ -259,6 +305,7 @@ class Acquisition:
         self._started_unix = t_start
         self._publish_state(t_start)
         next_status = t_start + self.status_interval
+        next_storage = t_start + STORAGE_CHECK_S
         last_frame = t_start
         got_frame_since_start = False
         next_progress = t_start + self.progress_interval
@@ -275,6 +322,10 @@ class Acquisition:
                 desc = "seq={};unix_ts={:.6f};{};system_id={}".format(
                     self.written, now, format_fields(p, t, age), self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, y_plane, desc)
+                try:
+                    self.frame_bytes = os.path.getsize(self.output_dir / fname)
+                except OSError:
+                    pass
                 self.written += 1
                 self.rate.add(now)
                 last_frame = now
@@ -289,6 +340,16 @@ class Acquisition:
                     self._recover(now - last_frame)
                     last_frame = self.clock()
                     got_frame_since_start = False
+            if now >= next_storage:
+                next_storage = now + STORAGE_CHECK_S
+                self._free_bytes = self.disk_free(self.output_dir)
+                # stop one check interval early, so the free space never goes below the reserve
+                lookahead = int(self.frame_bytes * self.target_hz * STORAGE_CHECK_S)
+                if self._free_bytes - lookahead <= self.min_free_bytes:
+                    self.event("storage: {:.0f} MB free is within {:.0f} MB of the {:.0f} MB reserve after {} frames; "
+                               "stopping".format(self._free_bytes / 2**20, lookahead / 2**20,
+                                                 self.min_free_bytes / 2**20, self.written))
+                    return EXIT_STORAGE
             if self.status_file and now >= next_status:
                 self._publish_state(now)
                 next_status = now + self.status_interval
@@ -336,6 +397,9 @@ def main():
                         help="seconds between sensor readings (default 0.2)")
     parser.add_argument("--system-id-file", default=SYSTEM_ID_FILE,
                         help="file holding the instrument's system ID (default {})".format(SYSTEM_ID_FILE))
+    parser.add_argument("--min-free-mb", type=float, default=storage.DEFAULT_RESERVE_BYTES / 2**20,
+                        help="stop (or do not start) when the free space reaches this many MB, so the system "
+                             "keeps room for its own files (default {:.0f})".format(storage.DEFAULT_RESERVE_BYTES / 2**20))
     parser.add_argument("--status-file", default=STATUS_FILE,
                         help="file the run's state is written to for the web interface (default {})".format(STATUS_FILE))
     parser.add_argument("--progress-interval", type=float, default=None,
@@ -373,7 +437,7 @@ def main():
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
                       progress_interval=interval, sensors=sampler, system_id=system_id,
-                      status_file=args.status_file)
+                      status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20))
     code = acq.run()
     if bus is not None:
         bus.close()

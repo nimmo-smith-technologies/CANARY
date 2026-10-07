@@ -97,6 +97,22 @@ the acquisition's own state, which it publishes to
 camera trigger only; the laser's 9 V boost is not enabled, so the image is not
 laser-illuminated.
 
+## Storage guard
+
+A frame is an uncompressed TIFF of about 1.02 MB, so 5 Hz fills the card at about
+5 MB/s (18 GB an hour). `canary/acquisition.py` keeps a reserve of free space for the
+rest of the system (logs, the journal, deploys): `--min-free-mb`, default 1024. It does
+not start when less than one frame fits above the reserve, and it stops cleanly one
+check (2 s of frames) before the free space would go below it, with exit status 5 and a
+`storage:` line in `events.log`. A write that fails with "no space left on device" ends
+the run the same way. The check uses the size of the frames actually written.
+
+The web page shows what the free space holds: the number of images, the run time at
+5 Hz, and the run time at the other planned rates (5, 1, 0.5 and 0.1 Hz, issue #31). While
+acquiring it shows the run's own figures and the time left. The arithmetic is in
+`canary/storage.py`, shared by the guard and the page. Until the sampling rate is
+selectable (#31) the page uses 5 Hz as the selected rate when nothing is running.
+
 ## System identity
 
 Each unit has a system ID: `canary-` plus the 12 hex digits of the WiFi

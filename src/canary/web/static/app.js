@@ -27,7 +27,18 @@ function rows(st) {
   out.push(["Running for", fmtDuration(st.uptime_s)]);
   if (st.battery_mv == null) out.push(["Battery", `not available${st.battery_error ? " (" + st.battery_error + ")" : ""}`, true]);
   else out.push(["Battery", `${(st.battery_mv / 1000).toFixed(2)} V`, st.battery_mv < 3500]);
-  if (st.disk) out.push(["Storage free", `${(st.disk.free_mb / 1024).toFixed(1)} of ${(st.disk.total_mb / 1024).toFixed(1)} GB`]);
+  if (st.disk) out.push(["Storage free", `${(st.disk.free_bytes / 1e9).toFixed(1)} of ${(st.disk.total_bytes / 1e9).toFixed(1)} GB`]);
+  const c = st.capacity;
+  if (c) {
+    const hz = (v) => `${v} Hz`;
+    out.push(["Images that fit", c.frames > 0
+      ? `about ${c.frames.toLocaleString()} (${(c.frame_bytes / 1e6).toFixed(2)} MB each; ${(c.reserve_bytes / 1e9).toFixed(1)} GB is kept free)`
+      : "none: the free space is at the reserve", c.frames === 0]);
+    out.push([c.running ? `Time left at ${hz(c.rate_hz)}` : `Run time at ${hz(c.rate_hz)}`,
+              c.frames > 0 ? fmtDuration(c.seconds) : "none", c.seconds < 900]);
+    const others = c.rates.filter((r) => r.hz !== c.rate_hz);
+    if (!c.running && others.length) out.push(["Other rates", others.map((r) => `${hz(r.hz)}: ${r.seconds > 0 ? fmtDuration(r.seconds) : "none"}`).join(" · ")]);
+  }
   const s = st.sensors || {};
   const src = s.source === "acquisition" ? " (from the running acquisition)" : "";
   out.push(["Pressure", fmtNum(s.pressure_dbar, 2, "dbar") + src, s.pressure_dbar == null]);

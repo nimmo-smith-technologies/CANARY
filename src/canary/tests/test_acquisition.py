@@ -13,9 +13,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import acquisition  # noqa: E402
+import storage  # noqa: E402
 from hardware import RAW_FRAME_BYTES  # noqa: E402
 
 FRAME = bytes(RAW_FRAME_BYTES)
+
+# the tests must not depend on how full the machine running them is
+acquisition._disk_free = lambda path: 10 ** 13
 
 
 class FakeClock:
@@ -289,6 +293,132 @@ class StatePublishingTests(unittest.TestCase):
                                       status_file=str(self.tmp / "no-such-dir" / "s.json"))
         self.assertEqual(acq.run(), 0)
         self.assertTrue(any("could not write the status file" in l for l in lines))
+
+
+class StorageGuardTests(unittest.TestCase):
+    RESERVE = storage.DEFAULT_RESERVE_BYTES
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def acq(self, disk_free, frames=500, **kw):
+        clock = FakeClock()
+        self.hw = FakeHardware(clock, [{"frames": frames}])
+        self.lines = []
+        kw.setdefault("write_frame", lambda p, y, d: p.write_bytes(d.encode()))
+        return acquisition.Acquisition(self.hw, self.tmp / "run", clock=clock, out=self.lines.append,
+                                       disk_free=disk_free, **kw)
+
+    def events(self):
+        return (self.tmp / "run" / "events.log").read_text()
+
+    def test_it_does_not_start_when_the_free_space_is_at_the_reserve(self):
+        a = self.acq(lambda path: self.RESERVE)
+        self.assertEqual(a.run(), acquisition.EXIT_STORAGE)
+        self.assertEqual(a.written, 0)
+        self.assertNotIn("boost_on", self.hw.calls)  # the camera was never powered
+        self.assertNotIn("start_stream", self.hw.calls)
+        self.assertIn("not starting: the free space is at or below the reserve", self.events())
+
+    def test_it_does_not_start_when_less_than_one_frame_fits_above_the_reserve(self):
+        a = self.acq(lambda path: self.RESERVE + storage.FRAME_BYTES_ESTIMATE - 1)
+        self.assertEqual(a.run(), acquisition.EXIT_STORAGE)
+
+    def test_it_logs_what_the_free_space_can_hold_at_the_start(self):
+        a = self.acq(lambda path: self.RESERVE + 1000 * storage.FRAME_BYTES_ESTIMATE, count=3)
+        self.assertEqual(a.run(), 0)
+        self.assertIn("room for about 1000 images, 3 min at 5.00 Hz", self.events())
+
+    def test_it_stops_cleanly_when_the_free_space_falls_to_the_reserve(self):
+        reads = []
+
+        def disk_free(path):
+            reads.append(1)
+            return 5 * 10 ** 9 if len(reads) < 4 else self.RESERVE  # the start and two checks, then full
+
+        a = self.acq(disk_free)
+        self.assertEqual(a.run(), acquisition.EXIT_STORAGE)
+        self.assertGreater(a.written, 10)
+        self.assertLess(a.written, 100)  # stopped about 6 s in, not at the end of the 500-frame session
+        self.assertIn("of the 1024 MB reserve after {} frames; stopping".format(a.written), self.events())
+        self.assertEqual(self.hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])
+        self.assertIn("finished:", self.events())
+
+    def test_it_stops_one_check_early_so_the_free_space_never_goes_below_the_reserve(self):
+        big = lambda p, y, d: p.write_bytes(b"x" * 1_000_000)  # 1 MB frames: 2 s at 5 Hz is about 10 MB
+        a = self.acq(lambda path: self.RESERVE + 5 * 10 ** 6, write_frame=big)  # only 5 MB above the reserve
+        self.assertEqual(a.run(), acquisition.EXIT_STORAGE)
+        self.assertLess(a.written, 15)  # at the first check, about 2 s in
+        self.assertIn("within 10 MB of the 1024 MB reserve", self.events())
+
+    def test_it_keeps_going_while_the_free_space_is_well_above_the_reserve(self):
+        big = lambda p, y, d: p.write_bytes(b"x" * 1_000_000)
+        a = self.acq(lambda path: self.RESERVE + 500 * 10 ** 6, write_frame=big, count=40)
+        self.assertEqual(a.run(), 0)
+        self.assertEqual(a.written, 40)
+
+    def test_a_write_that_fails_because_the_disk_is_full_ends_the_run_the_same_way(self):
+        import errno
+
+        def write(path, y, desc):
+            if a.written >= 7:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            path.write_bytes(desc.encode())
+
+        a = self.acq(lambda path: 10 ** 13, write_frame=write)
+        self.assertEqual(a.run(), acquisition.EXIT_STORAGE)
+        self.assertEqual(a.written, 7)
+        self.assertIn("the disk is full (a write failed after 7 frames)", self.events())
+        self.assertEqual(self.hw.calls[-1], "boost_off")
+
+    def test_other_write_errors_are_still_plain_failures(self):
+        import errno
+
+        def write(path, y, desc):
+            raise OSError(errno.EIO, "Input/output error")
+
+        a = self.acq(lambda path: 10 ** 13, write_frame=write)
+        self.assertEqual(a.run(), 1)
+        self.assertIn("failure:", self.events())
+
+    def test_the_state_file_carries_the_capacity_from_the_last_frame_size(self):
+        import json
+        status = self.tmp / "state.json"
+        seen = []
+
+        def write(path, y, desc):
+            path.write_bytes(b"x" * 1000)  # 1000-byte frames
+            if status.exists():
+                seen.append(json.loads(status.read_text()))
+
+        room = 600 * storage.FRAME_BYTES_ESTIMATE  # space above the reserve, sized for the start-up estimate
+        a = self.acq(lambda path: self.RESERVE + room, write_frame=write, status_file=str(status),
+                     status_interval=0.5)
+        a.run()
+        last = seen[-1]
+        self.assertEqual(last["reserve_bytes"], self.RESERVE)
+        self.assertEqual(last["free_bytes"], self.RESERVE + room)
+        self.assertEqual(last["frame_bytes"], 1000)  # the size of the frames actually written
+        self.assertEqual(last["frames_remaining"], room // 1000)
+        self.assertAlmostEqual(last["seconds_remaining"], (room // 1000) / 5.0)
+
+    def test_a_log_write_failure_does_not_stop_reporting(self):
+        a = self.acq(lambda path: 10 ** 13)
+
+        class Broken:
+            def write(self, text):
+                raise OSError(28, "No space left on device")
+
+            def flush(self):
+                pass
+
+        a._events = Broken()
+        a.event("still reported")  # must not raise
+        self.assertTrue(any("still reported" in l for l in self.lines))
 
 
 class RateMonitorTests(unittest.TestCase):

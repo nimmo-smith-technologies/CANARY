@@ -17,6 +17,7 @@ from pathlib import Path
 
 import battery
 import camera_lock
+import storage
 from identity import read_system_id
 
 STATE_STALE_S = 15.0  # a state file older than this, with the lock held, is flagged
@@ -116,7 +117,8 @@ class StatusCollector:
         usage = None
         try:
             u = shutil.disk_usage(self.data_dir)
-            usage = {"free_mb": u.free // 2**20, "total_mb": u.total // 2**20}
+            usage = {"free_mb": u.free // 2**20, "total_mb": u.total // 2**20,
+                     "free_bytes": u.free, "total_bytes": u.total}
         except OSError:
             pass
 
@@ -133,6 +135,19 @@ class StatusCollector:
                 sensors.update(pressure_dbar=cached[0], temperature_c=cached[1], source="live")
             except Exception as exc:
                 sensors["error"] = str(exc)
+
+        # What the free space can hold. While acquiring, use the run's own figures (its reserve,
+        # the real frame size, its rate); otherwise the defaults, at the default sampling rate.
+        running = state is not None and bool(state.get("running"))
+        capacity = None
+        if running and state.get("free_bytes") is not None:
+            capacity = storage.capacity(state["free_bytes"], state["reserve_bytes"], state["frame_bytes"],
+                                        state.get("target_hz") or storage.DEFAULT_RATE_HZ)
+        elif usage is not None:
+            capacity = storage.capacity(usage["free_bytes"], storage.DEFAULT_RESERVE_BYTES,
+                                        storage.FRAME_BYTES_ESTIMATE, storage.DEFAULT_RATE_HZ)
+        if capacity is not None:
+            capacity["running"] = running
 
         acquisition = {"running": False, "holder": None}
         if held:
@@ -151,6 +166,7 @@ class StatusCollector:
             "system_id": sid, "system_id_problem": sid_problem,
             "battery_mv": None if mv is None else round(mv), "battery_error": mv_err,
             "disk": usage,
+            "capacity": capacity,
             "sensors": sensors,
             "camera_busy": held,
             "acquisition": acquisition,
