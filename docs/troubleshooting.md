@@ -41,3 +41,10 @@ on P2.12 does not power the board off. To recover, hold P2.12 to GND for
 about 9 s to force the power off, then tap it for about 1 s to boot.
 
 Wait about a minute after power-up before typing on the console.
+
+## Serial console text arrives late
+
+Text the board prints while the port is closed can arrive in a burst when the
+port is next opened. Timestamps taken at read time are not the time of the
+event; use the board's own timestamps (the `[seconds]` prefix on kernel and
+`systemd` messages, or the journal).
