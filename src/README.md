@@ -123,6 +123,18 @@ Data is fetched over WiFi, two ways:
   and sees only `/srv/canary` (the data is in `/data`). `data/install.sh` creates it and sets its
   password to a documented default, the same as the WiFi default, because the data is not
   confidential; set `CANARY_DATA_PASSWORD` when first running the installer to use another.
+
+**Frame integrity.** Each frame carries its own metadata and SHA-256 in the TIFF
+`ImageDescription` tag, so a file stays checkable wherever it is copied:
+`seq=..;unix_ts=..;pressure_dbar=..;temperature_c=..;sensor_age_s=..;system_id=..;sha256=<hex>`
+(time, pressure, temperature and the system ID, `NA` where unavailable). The hash covers the pixels followed by the text
+before `;sha256=`, so damage to any of them is detected. Baseline TIFF has no checksum of its own and readers ignore the
+extra text. `canary/tools/verify_frames.py` (standard library only) checks run folders, downloaded zips and single files, and
+reports gaps in the sequence numbers:
+
+```
+python3 canary/tools/verify_frames.py [-v] <run folder | run.zip | frame.tiff> ...
+```
   `rsync` and `scp` over SSH as the canary user also work.
 
 ## Storage guard

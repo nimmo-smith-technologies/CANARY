@@ -11,8 +11,10 @@ PRU0 camera trigger firmware, then captures frames over USB1 and writes each
 one as an individual uncompressed 8-bit grayscale TIFF with a metadata
 trailer in the ImageDescription tag (timestamp, sequence number, absolute
 pressure in dbar from the Bar30, temperature from the Celsius sensor, the
-age of those readings, and the instrument's system ID from
-/etc/canary/system-id; NA when a sensor or the ID is missing). Individual
+age of those readings, the instrument's system ID from
+/etc/canary/system-id; NA when a sensor or the ID is missing, and a SHA-256
+of the pixels and of that text, so each file can be checked for damage on its
+own: see tools/verify_frames.py). Individual
 files by design: each frame is a complete, independent file as soon as it is
 written, so a power loss mid-run only risks the frame being captured (see
 issues #10/#15).
@@ -56,6 +58,7 @@ Run on the board:
 """
 import argparse
 import collections
+import hashlib
 import signal
 import struct
 import sys
@@ -100,9 +103,22 @@ def _handle_stop_signal(signum, frame):
     _stop_requested = True
 
 
+HASH_FIELD = ";sha256="
+
+
+def frame_digest(pixel_bytes, description):
+    """SHA-256 (hex) of the pixels followed by the metadata text before the hash field."""
+    h = hashlib.sha256(pixel_bytes)
+    h.update(description.encode("ascii"))
+    return h.hexdigest()
+
+
 def write_tiff_gray8(path, pixel_bytes, description):
     """Minimal uncompressed 8-bit grayscale TIFF, metadata trailer in
-    ImageDescription -- same format validated in the issue #10/#15 testing."""
+    ImageDescription -- same format validated in the issue #10/#15 testing. The
+    trailer ends with ";sha256=<hex>" covering the pixels and the rest of the
+    trailer, so the time, pressure, temperature and system ID are protected too."""
+    description = description + HASH_FIELD + frame_digest(pixel_bytes, description)
     desc_bytes = description.encode("ascii") + b"\x00"
     pixel_offset = 8
     ifd_offset = pixel_offset + len(pixel_bytes)

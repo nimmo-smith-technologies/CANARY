@@ -11,7 +11,7 @@ deploys); the instrument stops writing frames when the free space reaches it.
 from hardware import HEIGHT, WIDTH
 
 DEFAULT_RESERVE_BYTES = 1024 ** 3  # kept free for the system: about 3 minutes of frames at 5 Hz
-FRAME_BYTES_ESTIMATE = WIDTH * HEIGHT + 512  # the pixels, plus the TIFF header and metadata (about 270 bytes)
+FRAME_BYTES_ESTIMATE = WIDTH * HEIGHT + 512  # the pixels, plus the TIFF header and metadata (about 380 bytes, including the SHA-256, measured)
 SUPPORTED_RATES_HZ = (5.0, 1.0, 0.5, 0.1)  # the sampling rates planned in issue #31
 DEFAULT_RATE_HZ = 5.0
 
