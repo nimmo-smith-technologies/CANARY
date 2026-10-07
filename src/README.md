@@ -64,9 +64,9 @@ login: the WiFi passphrase is the only protection.
 
 `canary/web/server.py` uses only the Python standard library; the page is plain
 HTML, CSS and JavaScript. `web/install.sh` installs the `canary-web` service
-(listening on 127.0.0.1:8080, run from the deployed tree: restart it with
-`sudo systemctl restart canary-web` after `deploy.sh`) and an nginx site that
-passes port 80 to it. To run it by hand during development:
+(listening on 127.0.0.1:8080, run from the deployed tree: `deploy.sh` restarts it,
+which the `canary` user may do without a password through a polkit rule that
+`web/install.sh` installs) and an nginx site that passes port 80 to it. To run it by hand during development:
 
 ```bash
 python3 canary/web/server.py --port 8080      # then http://192.168.4.1:8080/

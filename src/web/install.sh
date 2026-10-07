@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 #
-# One-time setup of the web interface (issue #27): the canary-web service, and
-# nginx passing port 80 to it in place of the stock default page. The stock site
+# One-time setup of the web interface (issue #27): the canary-web service, a
+# polkit rule that lets the canary user restart it without a password (so
+# deploy.sh can), and nginx passing port 80 to it in place of the stock default
+# page. The stock site
 # is kept as /etc/nginx/sites-available/default.canary-orig. Idempotent. Run on
 # the board itself, as root:
 #     sudo ./install.sh
@@ -14,7 +16,8 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SITES=/etc/nginx/sites-available
 ENABLED=/etc/nginx/sites-enabled
 
-echo "  - installing the canary-web service"
+echo "  - installing the canary-web service and the polkit rule that lets the canary user restart it"
+install -m 0644 "$DIR/49-canary-services.rules" /etc/polkit-1/rules.d/49-canary-services.rules
 install -m 0644 "$DIR/canary-web.service" /etc/systemd/system/canary-web.service
 systemctl daemon-reload
 systemctl enable canary-web.service
