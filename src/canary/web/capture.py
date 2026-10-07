@@ -1,0 +1,88 @@
+"""
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+
+The web interface's "capture an image" button (issue #27): take the camera lock,
+power the camera, start the PRU trigger, read one triggered frame, and put
+everything back as it was.
+
+Only the camera supply (the 5 V boost) and the camera FSIN trigger are used. The
+laser's 9 V boost is never enabled here, so the image is not illuminated by the
+laser; that stays held until the laser safety precautions are in place (#11).
+"""
+import time
+
+from camera_lock import LOCK_FILE, CameraLock
+from hardware import BOOST_OFF_SETTLE_S, HEIGHT, WIDTH, Hardware
+from identity import read_system_id
+from web.png import encode_gray8
+
+CAMERA_WAIT_S = 30
+FRAME_TIMEOUT_S = 10
+
+
+class CaptureError(Exception):
+    """The capture failed after the camera was obtained."""
+
+
+class Capture:
+    def __init__(self, png, meta):
+        self.png = png
+        self.meta = meta
+
+
+class FrameGrabber:
+    def __init__(self, hw_factory=Hardware, sensor_reader=None, system_id_reader=read_system_id,
+                 lock_path=LOCK_FILE, clock=time.time, sleep=time.sleep, discard=1):
+        self.hw_factory = hw_factory
+        self.sensor_reader = sensor_reader
+        self.system_id_reader = system_id_reader
+        self.lock_path = lock_path
+        self.clock = clock
+        self.sleep = sleep
+        self.discard = discard  # frames dropped after the stream starts, in case the first is stale
+        self._last_boost_off = None
+
+    def grab(self):
+        """A Capture, or raises camera_lock.CameraBusy / CaptureError."""
+        with CameraLock("web capture", self.lock_path):
+            hw = self.hw_factory()
+            frame = None
+            try:
+                if self._last_boost_off is not None:
+                    wait = BOOST_OFF_SETTLE_S - (self.clock() - self._last_boost_off)
+                    if wait > 0:
+                        self.sleep(wait)
+                hw.boost_on()
+                if not hw.wait_camera(CAMERA_WAIT_S):
+                    raise CaptureError("the camera did not appear after its supply was enabled")
+                hw.camera_setup()
+                hw.triggers_start()
+                hw.start_stream()
+                for _ in range(self.discard + 1):
+                    frame = hw.read_frame(FRAME_TIMEOUT_S)
+                    if frame is None:
+                        raise CaptureError("no frame arrived within {} s".format(FRAME_TIMEOUT_S))
+            finally:
+                for step in (hw.stop_stream, hw.triggers_stop, hw.boost_off):
+                    try:
+                        step()
+                    except Exception:
+                        pass
+                self._last_boost_off = self.clock()
+            taken = self.clock()
+            p = t = None
+            if self.sensor_reader is not None:
+                try:
+                    p, t = self.sensor_reader.read()
+                except Exception:
+                    pass
+        sid, _ = self.system_id_reader()
+        fmt = lambda v, f: "NA" if v is None else f % v
+        description = "unix_ts={:.6f};pressure_dbar={};temperature_c={};system_id={};source=web_capture".format(
+            taken, fmt(p, "%.3f"), fmt(t, "%.3f"), sid or "NA")
+        meta = {"captured_unix": taken,
+                "captured_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(taken)),
+                "system_id": sid, "pressure_dbar": p, "temperature_c": t,
+                "width": WIDTH, "height": HEIGHT, "laser": "not enabled"}
+        return Capture(encode_gray8(WIDTH, HEIGHT, bytes(frame[0::2]), description=description), meta)

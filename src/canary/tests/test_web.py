@@ -1,0 +1,432 @@
+"""
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+"""
+import json
+import os
+import struct
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zlib
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import camera_lock  # noqa: E402
+from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH  # noqa: E402
+from web import capture, png, server, status  # noqa: E402
+from web.app import CaptureInProgress, WebApp  # noqa: E402
+
+
+def decode_png(data):
+    """(width, height, pixels, text chunks) of an 8-bit grayscale PNG; checks every CRC."""
+    assert data[:8] == png.SIGNATURE
+    pos, chunks = 8, {}
+    while pos < len(data):
+        n, tag = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        crc = struct.unpack(">I", data[pos + 8 + n:pos + 12 + n])[0]
+        assert crc == zlib.crc32(tag + body) & 0xFFFFFFFF, tag
+        chunks.setdefault(tag, []).append(body)
+        pos += 12 + n
+    w, h, depth, ctype = struct.unpack(">IIBB", chunks[b"IHDR"][0][:10])
+    assert (depth, ctype) == (8, 0)
+    raw = zlib.decompress(b"".join(chunks[b"IDAT"]))
+    rows = []
+    for y in range(h):
+        line = raw[y * (w + 1):(y + 1) * (w + 1)]
+        assert line[0] == 0
+        rows.append(line[1:])
+    return w, h, b"".join(rows), chunks.get(b"tEXt", [])
+
+
+class PngTests(unittest.TestCase):
+    def test_round_trip(self):
+        pixels = bytes((x * 3 + y * 5) % 256 for y in range(7) for x in range(11))
+        w, h, back, _ = decode_png(png.encode_gray8(11, 7, pixels))
+        self.assertEqual((w, h, back), (11, 7, pixels))
+
+    def test_description_is_stored(self):
+        _, _, _, text = decode_png(png.encode_gray8(2, 2, bytes(4), description="system_id=canary-22e5"))
+        self.assertEqual(text, [b"Description\x00system_id=canary-22e5"])
+
+    def test_wrong_pixel_count_is_refused(self):
+        with self.assertRaises(ValueError):
+            png.encode_gray8(4, 4, bytes(15))
+
+
+class FakeHw:
+    def __init__(self, frames=2, camera=True, fail_at=None):
+        self.calls = []
+        self.frames = frames
+        self.camera = camera
+        self.fail_at = fail_at
+        y = bytes((i * 7) % 256 for i in range(WIDTH * HEIGHT))
+        frame = bytearray(RAW_FRAME_BYTES)
+        frame[0::2] = y
+        frame[1::2] = b"\x80" * (WIDTH * HEIGHT)
+        self.y = y
+        self.frame = bytes(frame)
+
+    def _call(self, name):
+        self.calls.append(name)
+        if self.fail_at == name:
+            raise RuntimeError(name + " failed")
+
+    def boost_on(self): self._call("boost_on")
+    def camera_setup(self): self._call("camera_setup")
+    def triggers_start(self): self._call("triggers_start")
+    def start_stream(self): self._call("start_stream")
+    def stop_stream(self): self._call("stop_stream")
+    def triggers_stop(self): self._call("triggers_stop")
+    def boost_off(self): self._call("boost_off")
+
+    def wait_camera(self, timeout):
+        self.calls.append("wait_camera")
+        return self.camera
+
+    def read_frame(self, timeout):
+        self.calls.append("read_frame")
+        if self.frames <= 0:
+            return None
+        self.frames -= 1
+        return self.frame
+
+
+class FakeSensors:
+    def read(self):
+        return 10.132, 19.7
+
+
+class GrabberTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.lock = Path(self._tmp.name) / "camera.lock"
+        self.now = [1_800_000_000.0]
+        self.slept = []
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def grabber(self, hw, **kw):
+        def sleep(s):
+            self.slept.append(s)
+            self.now[0] += s
+        return capture.FrameGrabber(hw_factory=lambda: hw, sensor_reader=FakeSensors(),
+                                    system_id_reader=lambda: ("canary-98038e9f22e5", None),
+                                    lock_path=self.lock, clock=lambda: self.now[0], sleep=sleep, **kw)
+
+    def test_a_grab_runs_the_camera_sequence_and_puts_everything_back(self):
+        hw = FakeHw()
+        cap = self.grabber(hw).grab()
+        self.assertEqual(hw.calls, ["boost_on", "wait_camera", "camera_setup", "triggers_start", "start_stream",
+                                    "read_frame", "read_frame", "stop_stream", "triggers_stop", "boost_off"])
+        self.assertFalse(camera_lock.is_held(self.lock))
+        self.assertEqual(cap.meta["system_id"], "canary-98038e9f22e5")
+        self.assertEqual(cap.meta["laser"], "not enabled")
+
+    def test_the_image_is_the_y_plane_and_carries_its_metadata(self):
+        hw = FakeHw()
+        cap = self.grabber(hw).grab()
+        w, h, pixels, text = decode_png(cap.png)
+        self.assertEqual((w, h), (WIDTH, HEIGHT))
+        self.assertEqual(pixels, hw.y)
+        desc = text[0].decode()
+        self.assertIn("system_id=canary-98038e9f22e5", desc)
+        self.assertIn("pressure_dbar=10.132", desc)
+        self.assertIn("temperature_c=19.700", desc)
+        self.assertIn("source=web_capture", desc)
+
+    def test_everything_is_put_back_when_the_stream_fails(self):
+        hw = FakeHw(fail_at="start_stream")
+        with self.assertRaises(RuntimeError):
+            self.grabber(hw).grab()
+        self.assertEqual(hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])
+        self.assertFalse(camera_lock.is_held(self.lock))
+
+    def test_a_camera_that_does_not_appear_is_reported_and_the_boost_switched_off(self):
+        hw = FakeHw(camera=False)
+        with self.assertRaises(capture.CaptureError) as ctx:
+            self.grabber(hw).grab()
+        self.assertIn("did not appear", str(ctx.exception))
+        self.assertEqual(hw.calls[-1], "boost_off")
+
+    def test_no_frame_is_reported(self):
+        hw = FakeHw(frames=0)
+        with self.assertRaises(capture.CaptureError) as ctx:
+            self.grabber(hw).grab()
+        self.assertIn("no frame", str(ctx.exception))
+
+    def test_a_busy_camera_is_refused_without_touching_the_hardware(self):
+        hw = FakeHw()
+        with camera_lock.CameraLock("acquisition", self.lock):
+            with self.assertRaises(camera_lock.CameraBusy) as ctx:
+                self.grabber(hw).grab()
+        self.assertIn("acquisition", str(ctx.exception))
+        self.assertEqual(hw.calls, [])
+
+    def test_a_second_grab_waits_for_the_camera_supply_to_settle(self):
+        g = self.grabber(FakeHw())
+        g.grab()
+        g.hw_factory = lambda: FakeHw()
+        self.now[0] += 1.0  # only 1 s since the supply was switched off
+        g.grab()
+        self.assertEqual(len(self.slept), 1)
+        self.assertAlmostEqual(self.slept[0], 2.0, places=1)
+
+
+class StatusTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        d = Path(self._tmp.name)
+        self.lock, self.state, self.sid = d / "lock", d / "state.json", d / "system-id"
+        self.sid.write_text("canary-22e5\n")
+        self.now = 1_800_000_000.0
+        self.sensor_calls = 0
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def collector(self, battery=(4100.0, None), wifi=None):
+        outer = self
+
+        class Sensors:
+            def read(self_):
+                outer.sensor_calls += 1
+                return 10.1, 20.5
+
+        class Battery:
+            def read(self_):
+                return battery
+
+        return status.StatusCollector(sensor_reader=Sensors(), battery_reader=Battery(), lock_path=self.lock,
+                                      state_path=self.state, data_dir=self._tmp.name,
+                                      system_id_file=self.sid, clock=lambda: self.now,
+                                      wifi_reader=lambda: wifi, hostname="canary-22e5")
+
+    def test_idle_reads_the_sensors_live(self):
+        st = self.collector(wifi={"ssid": "CANARY-22E5", "clients": 2}).collect()
+        self.assertEqual(st["system_id"], "canary-22e5")
+        self.assertEqual(st["battery_mv"], 4100)
+        self.assertEqual(st["sensors"]["source"], "live")
+        self.assertEqual(st["sensors"]["pressure_dbar"], 10.1)
+        self.assertFalse(st["camera_busy"])
+        self.assertFalse(st["acquisition"]["running"])
+        self.assertEqual(st["wifi"]["clients"], 2)
+        self.assertEqual(st["time_utc"], "2027-01-15T08:00:00Z")
+        self.assertGreater(st["disk"]["total_mb"], 0)
+
+    def test_while_acquiring_the_sensors_come_from_the_state_file_not_the_bus(self):
+        self.state.write_text(json.dumps({"running": True, "frames": 40, "rate_hz": 5.0, "target_hz": 5.0,
+                                          "recoveries": 0, "pressure_dbar": 9.9, "temperature_c": 18.2,
+                                          "updated_unix": self.now - 1.0, "output_dir": "/x", "started_unix": 1}))
+        with camera_lock.CameraLock("acquisition (pid 1)", self.lock):
+            st = self.collector().collect()
+        self.assertEqual(self.sensor_calls, 0)
+        self.assertEqual(st["sensors"]["source"], "acquisition")
+        self.assertEqual(st["sensors"]["pressure_dbar"], 9.9)
+        self.assertTrue(st["camera_busy"])
+        self.assertTrue(st["acquisition"]["running"])
+        self.assertEqual(st["acquisition"]["frames"], 40)
+        self.assertFalse(st["acquisition"]["stale"])
+
+    def test_an_old_state_file_is_flagged_stale(self):
+        self.state.write_text(json.dumps({"running": True, "updated_unix": self.now - 60.0}))
+        with camera_lock.CameraLock("acquisition", self.lock):
+            st = self.collector().collect()
+        self.assertTrue(st["acquisition"]["stale"])
+
+    def test_a_held_lock_without_a_state_file_shows_the_holder_and_skips_the_sensors(self):
+        with camera_lock.CameraLock("web capture", self.lock):
+            st = self.collector().collect()
+        self.assertEqual(self.sensor_calls, 0)
+        self.assertTrue(st["camera_busy"])
+        self.assertIn("web capture", st["acquisition"]["holder"])
+        self.assertIsNone(st["sensors"]["pressure_dbar"])
+
+    def test_a_stale_state_file_is_ignored_when_nothing_holds_the_lock(self):
+        self.state.write_text(json.dumps({"running": True, "pressure_dbar": 1.0, "updated_unix": self.now}))
+        st = self.collector().collect()
+        self.assertFalse(st["acquisition"]["running"])
+        self.assertEqual(st["sensors"]["source"], "live")
+
+    def test_a_corrupt_state_file_is_ignored(self):
+        self.state.write_text("{not json")
+        with camera_lock.CameraLock("acquisition", self.lock):
+            st = self.collector().collect()
+        self.assertFalse(st["acquisition"]["running"])
+
+    def test_a_failing_battery_and_a_missing_id_do_not_break_the_page(self):
+        self.sid.unlink()
+        st = self.collector(battery=(None, "ADC not found")).collect()
+        self.assertIsNone(st["battery_mv"])
+        self.assertEqual(st["battery_error"], "ADC not found")
+        self.assertIsNone(st["system_id"])
+        self.assertIn("cannot be read", st["system_id_problem"])
+
+    def test_the_live_sensor_reading_is_cached_for_a_couple_of_seconds(self):
+        c = self.collector()
+        c.collect()
+        c.collect()
+        self.assertEqual(self.sensor_calls, 1)
+        self.now += 2.5
+        c.collect()
+        self.assertEqual(self.sensor_calls, 2)
+
+    def test_a_failing_sensor_read_is_reported_not_raised(self):
+        c = self.collector()
+        c.sensor_reader = type("S", (), {"read": lambda self: (_ for _ in ()).throw(OSError("bus busy"))})()
+        st = c.collect()
+        self.assertEqual(st["sensors"]["error"], "bus busy")
+
+    def test_wifi_is_parsed_from_iw_output(self):
+        outputs = {"info": "Interface wlan0\n\tssid CANARY-22E5\n\ttype AP\n",
+                   "station": "Station aa:bb (on wlan0)\nStation cc:dd (on wlan0)\n"}
+
+        def runner(cmd, **kw):
+            return type("R", (), {"stdout": outputs["station" if "station" in cmd else "info"]})()
+
+        self.assertEqual(status.read_wifi(runner, iw="iw"), {"ssid": "CANARY-22E5", "clients": 2})
+        self.assertIsNone(status.read_wifi(lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError()), iw="iw"))
+
+    def test_the_battery_reader_reports_a_missing_adc_and_caches(self):
+        now = [100.0]
+        r = status.BatteryReader(conf=str(Path(self._tmp.name) / "none.conf"), clock=lambda: now[0])
+        mv, err = r.read()
+        self.assertIsNone(mv)
+        self.assertIn("not found", err)
+        r._cache = (now[0], 4000.0, None)
+        self.assertEqual(r.read(), (4000.0, None))
+
+
+class FakeGrabber:
+    def __init__(self):
+        self.error = None
+        self.gate = None
+        self.count = 0
+
+    def grab(self):
+        if self.gate:
+            self.gate.wait(5)
+        if self.error:
+            raise self.error
+        self.count += 1
+        return capture.Capture(png.encode_gray8(2, 2, bytes(4)), {"captured_unix": 1.0, "n": self.count})
+
+
+class FakeCollector:
+    def collect(self):
+        return {"system_id": "canary-22e5", "time_unix": 1.0}
+
+
+class AppAndServerTests(unittest.TestCase):
+    def setUp(self):
+        self.grabber = FakeGrabber()
+        self.app = WebApp(FakeCollector(), self.grabber)
+        self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
+        self.port = self.httpd.server_address[1]
+        self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+    def req(self, path, method="GET", headers=None):
+        hdrs = {"X-CANARY": "1"} if method == "POST" and headers is None else (headers or {})
+        r = urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, path), method=method,
+                                   data=b"" if method == "POST" else None, headers=hdrs)
+        try:
+            with urllib.request.urlopen(r, timeout=10) as resp:
+                return resp.status, resp.headers, resp.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers, e.read()
+
+    def test_the_page_and_its_files_are_served(self):
+        for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css"),
+                            ("/logo.svg", "image/svg+xml"), ("/favicon.svg", "image/svg+xml")):
+            code, headers, body = self.req(path)
+            self.assertEqual(code, 200, path)
+            self.assertTrue(headers["Content-Type"].startswith(ctype), path)
+            self.assertGreater(len(body), 100)
+
+    def test_the_branding_files_are_well_formed_and_the_logo_matches_the_original(self):
+        import xml.etree.ElementTree as ET
+        for path in ("/logo.svg", "/favicon.svg"):
+            root = ET.fromstring(self.req(path)[2])
+            self.assertTrue(root.tag.endswith("svg"), path)
+        original = Path(__file__).resolve().parents[3] / "docs" / "branding" / "canary-logo.svg"
+        if not original.exists():  # only src/ is deployed to the board
+            self.skipTest("docs/branding is not present")
+        def artwork(text):
+            return text.split("-->", 1)[1].strip()
+
+        self.assertEqual(artwork(self.req("/logo.svg")[2].decode()), artwork(original.read_text()))
+
+    def test_the_page_points_at_the_logo_and_names_the_trademark(self):
+        page = self.req("/")[2].decode()
+        self.assertIn('src="/logo.svg"', page)
+        self.assertIn('href="/favicon.svg"', page)
+        self.assertNotIn('id="ident"', page)
+        self.assertIn("CANARY® is a registered trademark of Nimmo Smith Technologies Limited", page)
+
+    def test_status_is_json(self):
+        code, _, body = self.req("/api/status")
+        self.assertEqual((code, json.loads(body)["system_id"]), (200, "canary-22e5"))
+
+    def test_capture_then_fetch_the_image_and_its_metadata(self):
+        self.assertEqual(self.req("/api/capture/latest.png")[0], 404)
+        code, _, body = self.req("/api/capture", "POST")
+        self.assertEqual(code, 200)
+        self.assertTrue(json.loads(body)["ok"])
+        code, headers, body = self.req("/api/capture/latest.png")
+        self.assertEqual((code, headers["Content-Type"]), (200, "image/png"))
+        self.assertEqual(body[:8], png.SIGNATURE)
+        self.assertEqual(json.loads(self.req("/api/capture/latest.json")[2])["n"], 1)
+
+    def test_a_busy_camera_gives_409_and_a_failed_capture_503(self):
+        self.grabber.error = camera_lock.CameraBusy("the camera is in use by acquisition (pid 5)")
+        code, _, body = self.req("/api/capture", "POST")
+        self.assertEqual(code, 409)
+        self.assertIn("acquisition", json.loads(body)["error"])
+        self.grabber.error = capture.CaptureError("no frame arrived")
+        self.assertEqual(self.req("/api/capture", "POST")[0], 503)
+        self.grabber.error = RuntimeError("boom")
+        self.assertEqual(self.req("/api/capture", "POST")[0], 500)
+
+    def test_a_second_capture_while_one_runs_is_refused(self):
+        self.grabber.gate = threading.Event()
+        results = []
+        t = threading.Thread(target=lambda: results.append(self.req("/api/capture", "POST")[0]))
+        t.start()
+        for _ in range(100):
+            if not self.app._capture_lock.acquire(blocking=False):
+                break
+            self.app._capture_lock.release()
+            threading.Event().wait(0.02)
+        self.assertEqual(self.req("/api/capture", "POST")[0], 409)
+        self.grabber.gate.set()
+        t.join(10)
+        self.assertEqual(results, [200])
+
+    def test_a_post_without_the_header_is_refused_and_does_not_touch_the_camera(self):
+        code, _, body = self.req("/api/capture", "POST", headers={})
+        self.assertEqual(code, 403)
+        self.assertIn("X-CANARY", json.loads(body)["error"])
+        self.assertEqual(self.grabber.count, 0)
+
+    def test_unknown_paths_and_traversal_are_404(self):
+        for path in ("/nothing", "/../server.py", "/static/index.html", "/api/capture"):
+            self.assertEqual(self.req(path)[0], 404, path)
+        self.assertEqual(self.req("/api/status", "POST")[0], 404)
+
+    def test_capture_in_progress_is_a_camera_busy(self):
+        self.assertTrue(issubclass(CaptureInProgress, camera_lock.CameraBusy))
+
+
+if __name__ == "__main__":
+    unittest.main()

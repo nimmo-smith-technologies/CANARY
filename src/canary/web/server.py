@@ -1,0 +1,144 @@
+"""
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+
+The CANARY web interface (issue #27): status, and a button that takes one
+triggered image and shows it. Python standard library only (the board has no
+internet to install anything from); the page is plain HTML, CSS and JavaScript.
+
+    python3 server.py                 # listens on 0.0.0.0:8080
+    python3 server.py --port 8000
+
+Endpoints:
+    GET  /                       the page (and /app.js, /style.css, /logo.svg, /favicon.svg)
+    GET  /api/status             JSON: system, battery, sensors, acquisition, WiFi
+    POST /api/capture            take an image; JSON metadata (409 if the camera is in use);
+                                 needs the header X-CANARY: 1 (keeps other sites from triggering it)
+    GET  /api/capture/latest.png the most recent captured image
+    GET  /api/capture/latest.json  its metadata
+
+There is no login: the WiFi passphrase is the only protection, so nothing here
+may do anything that cannot be undone from the page.
+"""
+import argparse
+import json
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from camera_lock import CameraBusy  # noqa: E402
+from web.capture import CaptureError  # noqa: E402
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
+          "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+          "/style.css": ("style.css", "text/css; charset=utf-8"),
+          "/logo.svg": ("logo.svg", "image/svg+xml"),
+          "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+
+
+def make_handler(app, static_dir=STATIC_DIR, quiet=False):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "CANARY"
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *args):
+            if not quiet:
+                sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+        def _send(self, code, body, ctype, cache="no-store"):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", cache)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, code, obj):
+            self._send(code, json.dumps(obj).encode(), "application/json")
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path in STATIC:
+                name, ctype = STATIC[path]
+                try:
+                    body = (Path(static_dir) / name).read_bytes()
+                except OSError:
+                    return self._json(404, {"ok": False, "error": "not found"})
+                return self._send(200, body, ctype, cache="no-cache")
+            if path == "/api/status":
+                try:
+                    return self._json(200, app.status())
+                except Exception as exc:
+                    return self._json(500, {"ok": False, "error": str(exc)})
+            if path in ("/api/capture/latest.png", "/api/capture/latest.json"):
+                cap = app.latest()
+                if cap is None:
+                    return self._json(404, {"ok": False, "error": "no image has been captured yet"})
+                if path.endswith(".png"):
+                    return self._send(200, cap.png, "image/png")
+                return self._json(200, cap.meta)
+            return self._json(404, {"ok": False, "error": "not found"})
+
+        def do_POST(self):
+            path = urlsplit(self.path).path
+            length = int(self.headers.get("Content-Length") or 0)
+            if length:
+                self.rfile.read(min(length, 65536))  # the body is not used
+            if path != "/api/capture":
+                return self._json(404, {"ok": False, "error": "not found"})
+            if self.headers.get("X-CANARY") != "1":
+                # a page on another site cannot add this header without a CORS preflight, which is refused
+                return self._json(403, {"ok": False, "error": "missing X-CANARY header"})
+            try:
+                meta = app.capture()
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except CaptureError as exc:
+                return self._json(503, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "capture failed: {}".format(exc)})
+            return self._json(200, {"ok": True, "meta": meta})
+
+    return Handler
+
+
+def make_server(app, host="0.0.0.0", port=8080, static_dir=STATIC_DIR, quiet=False):
+    server = ThreadingHTTPServer((host, port), make_handler(app, static_dir, quiet))
+    server.daemon_threads = True
+    return server
+
+
+def build_app(args):
+    from web.app import WebApp
+    from web.capture import FrameGrabber
+    from web.sensor_reader import SensorReader
+    from web.status import StatusCollector
+
+    sensors = None if args.no_sensors else SensorReader(args.i2c_bus)
+    return WebApp(StatusCollector(sensor_reader=sensors), FrameGrabber(sensor_reader=sensors))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--i2c-bus", default="/dev/i2c-2")
+    ap.add_argument("--no-sensors", action="store_true", help="do not read the sensors")
+    args = ap.parse_args()
+    server = make_server(build_app(args), args.host, args.port)
+    print("CANARY web interface on http://{}:{}/".format(args.host, args.port), flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

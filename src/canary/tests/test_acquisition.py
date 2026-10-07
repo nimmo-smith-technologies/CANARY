@@ -4,6 +4,7 @@
 using simulated hardware and a fake clock. Run from src/canary:
     python3 -m unittest discover -s tests -v
 """
+import os
 import sys
 import tempfile
 import unittest
@@ -239,6 +240,55 @@ class SensorMetadataTests(unittest.TestCase):
         files = self.run_with(FakeSensors())
         self.assertTrue(files[0].read_text().endswith(";system_id=NA"))
         self.assertIn("system ID unavailable", (self.tmp / "events.log").read_text())
+
+
+class StatePublishingTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.status = self.tmp / "status.json"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_the_state_is_published_while_running_and_removed_at_the_end(self):
+        import json
+        seen = []
+        clock = FakeClock()
+        hw = FakeHardware(clock, [{"frames": 20}])
+
+        def write(path, y, desc):
+            path.write_bytes(desc.encode())
+            if self.status.exists():
+                seen.append(json.loads(self.status.read_text()))
+
+        acq = acquisition.Acquisition(hw, self.tmp / "run", count=12, clock=clock, out=lambda s: None,
+                                      write_frame=write, system_id="canary-22e5", sensors=FakeSensors(),
+                                      status_file=str(self.status), status_interval=1.0)
+        self.assertEqual(acq.run(), 0)
+        self.assertTrue(seen, "no state was published during the run")
+        last = seen[-1]
+        self.assertTrue(last["running"])
+        self.assertEqual(last["system_id"], "canary-22e5")
+        self.assertEqual(last["pressure_dbar"], 10.132)
+        self.assertEqual(last["temperature_c"], 19.7)
+        self.assertGreater(last["frames"], 0)
+        self.assertEqual(last["pid"], os.getpid())
+        self.assertFalse(self.status.exists())
+
+    def test_no_state_file_is_written_without_a_path(self):
+        run_acq([{"frames": 5}], self.tmp, count=3)
+        self.assertEqual([p.name for p in self.tmp.glob("*.json")], [])
+
+    def test_an_unwritable_status_path_does_not_stop_the_run(self):
+        clock = FakeClock()
+        hw = FakeHardware(clock, [{"frames": 10}])
+        lines = []
+        acq = acquisition.Acquisition(hw, self.tmp / "run", count=3, clock=clock, out=lines.append,
+                                      write_frame=lambda p, y, d: p.write_bytes(d.encode()),
+                                      status_file=str(self.tmp / "no-such-dir" / "s.json"))
+        self.assertEqual(acq.run(), 0)
+        self.assertTrue(any("could not write the status file" in l for l in lines))
 
 
 class RateMonitorTests(unittest.TestCase):

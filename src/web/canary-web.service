@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# The CANARY web interface (issue #27). It listens on 127.0.0.1:8080 only;
+# nginx (nginx-canary.conf) serves it on port 80. It runs as the canary user,
+# which is in the gpio, i2c and video groups, so no root is needed. The code is
+# run from the deployed tree, as the acquisition loop is: after deploy.sh,
+# `sudo systemctl restart canary-web` picks up the new files.
+
+[Unit]
+Description=CANARY web interface
+After=network.target
+
+[Service]
+User=canary
+WorkingDirectory=/home/canary/canary-src/canary
+ExecStart=/usr/bin/python3 /home/canary/canary-src/canary/web/server.py --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

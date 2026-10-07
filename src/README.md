@@ -49,8 +49,37 @@ access point service (settings in `/etc/canary/wifi.conf`), and
 the low-battery monitor with its power-off permission (settings and ADC
 calibration in `/etc/canary/battery.conf`), and system settings (10 s
 service stop timeout, unused stock services disabled, PMIC power-off hook, the
-system ID and hostname service).
+system ID and hostname service, the web interface service with nginx in front of
+it on port 80).
 It is safe to re-run.
+
+## Web interface
+
+The instrument's web page (issue #27) is at `http://canary-22e5.local/` (with
+the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve.
+It shows the system ID, time, battery, storage, pressure, temperature,
+acquisition state and WiFi, and has a button that takes one triggered image and
+shows it. The image is a PNG with the frame metadata embedded. There is no
+login: the WiFi passphrase is the only protection.
+
+`canary/web/server.py` uses only the Python standard library; the page is plain
+HTML, CSS and JavaScript. `web/install.sh` installs the `canary-web` service
+(listening on 127.0.0.1:8080, run from the deployed tree: restart it with
+`sudo systemctl restart canary-web` after `deploy.sh`) and an nginx site that
+passes port 80 to it. To run it by hand during development:
+
+```bash
+python3 canary/web/server.py --port 8080      # then http://192.168.4.1:8080/
+```
+
+The camera, the PRU triggers and the camera boost have one owner at a time: a
+lock in `/run/lock` is held by the acquisition loop or by a capture. A capture
+requested during an acquisition is refused (HTTP 409), and an acquisition
+started during a capture exits with status 4. While acquiring, the page shows
+the acquisition's own state, which it publishes to
+`/dev/shm/canary-acquisition.json`. A capture uses the camera supply and the
+camera trigger only; the laser's 9 V boost is not enabled, so the image is not
+laser-illuminated.
 
 ## System identity
 

@@ -32,8 +32,13 @@ power loss) cannot do that: see hardware.py for the command-line tool.
 5 Hz is the decided default rate (issues #10/#15); the loaded firmware sets
 it, this script only uses --rate to time the stall check.
 
+While it runs it holds the camera lock (camera_lock.py), so the web
+interface's capture button cannot take over the camera, and it writes its state
+(frames, rate, sensor values) to /dev/shm/canary-acquisition.json every 2 s for
+the web interface to show.
+
 Exit status: 0 normal, 2 camera never appeared, 3 aborted after repeated
-recoveries, 1 other failure.
+recoveries, 4 the camera is in use by another process, 1 other failure.
 
 Run on the board:
     python3 acquisition.py                      # run until Ctrl-C
@@ -49,9 +54,16 @@ import threading
 import time
 from pathlib import Path
 
+import json
+import os
+
+from camera_lock import CameraBusy, CameraLock, describe_holder
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
+
+STATUS_FILE = "/dev/shm/canary-acquisition.json"
+EXIT_CAMERA_BUSY = 4
 
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
 
@@ -130,7 +142,7 @@ class Acquisition:
     def __init__(self, hw, output_dir, count=None, rate_hz=5.0, max_recoveries=3,
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
-                 system_id=None):
+                 system_id=None, status_file=None, status_interval=2.0):
         self.hw = hw
         self.output_dir = Path(output_dir)
         self.count = count
@@ -145,6 +157,9 @@ class Acquisition:
         self.should_stop = should_stop or (lambda: _stop_requested)
         self.sensors = sensors
         self.system_id = system_id
+        self.status_file = status_file
+        self.status_interval = status_interval
+        self._started_unix = None
         self._event_lock = threading.Lock()
         self.written = 0
         self.recoveries = 0
@@ -165,6 +180,33 @@ class Acquisition:
         self.hw.triggers_start()
         self.hw.start_stream()
         self.rate.reset()
+
+    def _publish_state(self, now=None):
+        """Write the run's state for the web interface (atomically); a failure is not fatal."""
+        if not self.status_file:
+            return
+        now = self.clock() if now is None else now
+        p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
+        state = {"running": True, "pid": os.getpid(), "system_id": self.system_id,
+                 "output_dir": str(self.output_dir), "started_unix": self._started_unix,
+                 "updated_unix": now, "frames": self.written, "rate_hz": round(self.rate.rate(), 3),
+                 "target_hz": self.target_hz, "recoveries": self.recoveries,
+                 "pressure_dbar": p, "temperature_c": t, "sensor_age_s": age}
+        tmp = "{}.{}.tmp".format(self.status_file, os.getpid())
+        try:
+            with open(tmp, "w") as f:
+                json.dump(state, f)
+            os.replace(tmp, self.status_file)
+        except OSError as exc:
+            self.out("could not write the status file {}: {!r}".format(self.status_file, exc))
+            self.status_file = None
+
+    def _clear_state(self):
+        if self.status_file:
+            try:
+                os.unlink(self.status_file)
+            except OSError:
+                pass
 
     def _recover(self, silent_for):
         self.recoveries += 1
@@ -193,6 +235,7 @@ class Acquisition:
             self.event("finished: {} frames, {} recoveries, exit status {}".format(
                 self.written, self.recoveries, code))
             self._events.close()
+            self._clear_state()
         return code
 
     def _run(self):
@@ -213,6 +256,9 @@ class Acquisition:
             p, t, age = self.sensors.snapshot()
             self.event("sensors at start: {}".format(format_fields(p, t, age)))
         t_start = self.clock()
+        self._started_unix = t_start
+        self._publish_state(t_start)
+        next_status = t_start + self.status_interval
         last_frame = t_start
         got_frame_since_start = False
         next_progress = t_start + self.progress_interval
@@ -243,6 +289,9 @@ class Acquisition:
                     self._recover(now - last_frame)
                     last_frame = self.clock()
                     got_frame_since_start = False
+            if self.status_file and now >= next_status:
+                self._publish_state(now)
+                next_status = now + self.status_interval
             if now >= next_progress:
                 self.out("{:6.0f} s  frames {:6d}  rate {:5.2f} Hz (target {:.2f})  recoveries {}".format(
                     now - t_start, self.written, self.rate.rate(), self.target_hz, self.recoveries))
@@ -287,6 +336,8 @@ def main():
                         help="seconds between sensor readings (default 0.2)")
     parser.add_argument("--system-id-file", default=SYSTEM_ID_FILE,
                         help="file holding the instrument's system ID (default {})".format(SYSTEM_ID_FILE))
+    parser.add_argument("--status-file", default=STATUS_FILE,
+                        help="file the run's state is written to for the web interface (default {})".format(STATUS_FILE))
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
@@ -297,6 +348,12 @@ def main():
     output_dir = Path(args.output_dir) if args.output_dir else (
         Path.home() / "canary-data" / time.strftime("%Y%m%dT%H%M%S"))
     interval = args.progress_interval if args.progress_interval else (2.0 if sys.stdout.isatty() else 10.0)
+
+    try:
+        lock = CameraLock("acquisition").acquire()
+    except CameraBusy as exc:
+        print(f"Cannot start: {exc}.")
+        sys.exit(EXIT_CAMERA_BUSY)
 
     hw = Hardware(device=args.device, remoteproc=args.remoteproc, firmware=args.firmware,
                   use_boost=not args.no_boost, load_firmware=not args.no_load_firmware)
@@ -315,10 +372,12 @@ def main():
         print(f"system ID unavailable ({why}); metadata will show NA")
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
-                      progress_interval=interval, sensors=sampler, system_id=system_id)
+                      progress_interval=interval, sensors=sampler, system_id=system_id,
+                      status_file=args.status_file)
     code = acq.run()
     if bus is not None:
         bus.close()
+    lock.release()
     print(f"Captured {acq.written} frames in {time.time() - t0:.1f}s to {output_dir}")
     sys.exit(code)
 
