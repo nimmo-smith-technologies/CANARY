@@ -185,6 +185,50 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual(fast.stall_s, 3.0)
 
 
+class FakeSensors:
+    on_event = None
+
+    def __init__(self, p=10.132, t=19.7, age=0.1):
+        self.value = (p, t, age)
+        self.started = self.stopped = False
+
+    def start(self): self.started = True
+    def stop(self): self.stopped = True
+    def snapshot(self, now=None): return self.value
+
+
+class SensorMetadataTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_with(self, sensors):
+        clock = FakeClock()
+        hw = FakeHardware(clock, [{"frames": 10}])
+        acq = acquisition.Acquisition(hw, self.tmp, count=2, clock=clock, out=lambda s: None,
+                                      write_frame=lambda p, y, d: p.write_text(d), sensors=sensors)
+        self.assertEqual(acq.run(), 0)
+        return sorted(self.tmp.glob("frame_*.tiff"))
+
+    def test_frames_carry_the_sensor_values(self):
+        s = FakeSensors()
+        files = self.run_with(s)
+        self.assertIn("pressure_dbar=10.132;temperature_c=19.700;sensor_age_s=0.10", files[0].read_text())
+        self.assertTrue(s.started and s.stopped)
+
+    def test_frames_show_na_without_sensors(self):
+        files = self.run_with(None)
+        self.assertIn("pressure_dbar=NA;temperature_c=NA;sensor_age_s=NA", files[0].read_text())
+
+    def test_frames_show_na_when_the_sensors_have_no_reading(self):
+        files = self.run_with(FakeSensors(None, None, None))
+        self.assertIn("pressure_dbar=NA;temperature_c=NA;sensor_age_s=NA", files[0].read_text())
+        self.assertIn("sensors at start", (self.tmp / "events.log").read_text())
+
+
 class RateMonitorTests(unittest.TestCase):
     def test_measures_five_hertz(self):
         m = acquisition.RateMonitor()

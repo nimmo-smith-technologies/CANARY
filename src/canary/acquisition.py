@@ -9,8 +9,9 @@ on the microSD card, with the camera and trigger supply managed.
 Switches the 5 V boost on (it powers the camera and the laser), loads the
 PRU0 camera trigger firmware, then captures frames over USB1 and writes each
 one as an individual uncompressed 8-bit grayscale TIFF with a metadata
-trailer in the ImageDescription tag (timestamp, sequence number;
-pressure/temperature placeholders until those sensors exist). Individual
+trailer in the ImageDescription tag (timestamp, sequence number, absolute
+pressure in dbar from the Bar30, temperature from the Celsius sensor, and the
+age of those readings; NA when a sensor is missing). Individual
 files by design: each frame is a complete, independent file as soon as it is
 written, so a power loss mid-run only risks the frame being captured (see
 issues #10/#15).
@@ -43,10 +44,12 @@ import collections
 import signal
 import struct
 import sys
+import threading
 import time
 from pathlib import Path
 
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
+from sensors import format_fields, make_sampler
 
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
 
@@ -124,7 +127,7 @@ class RateMonitor:
 class Acquisition:
     def __init__(self, hw, output_dir, count=None, rate_hz=5.0, max_recoveries=3,
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
-                 write_frame=write_tiff_gray8, out=print, should_stop=None):
+                 write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None):
         self.hw = hw
         self.output_dir = Path(output_dir)
         self.count = count
@@ -137,6 +140,8 @@ class Acquisition:
         self.write_frame = write_frame
         self.out = out
         self.should_stop = should_stop or (lambda: _stop_requested)
+        self.sensors = sensors
+        self._event_lock = threading.Lock()
         self.written = 0
         self.recoveries = 0
         self.consecutive = 0  # recoveries since the last frame
@@ -145,10 +150,11 @@ class Acquisition:
 
     def event(self, text):
         line = "{} {}".format(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock())), text)
-        if self._events is not None:
-            self._events.write(line + "\n")
-            self._events.flush()
-        self.out(line)
+        with self._event_lock:
+            if self._events is not None:
+                self._events.write(line + "\n")
+                self._events.flush()
+            self.out(line)
 
     def _start_capture(self):
         self.hw.camera_setup()
@@ -187,11 +193,17 @@ class Acquisition:
 
     def _run(self):
         self.event("start: target {:.2f} Hz, stall timeout {:.1f} s".format(self.target_hz, self.stall_s))
+        if self.sensors is not None:
+            self.sensors.on_event = self.event
+            self.sensors.start()
         self.hw.boost_on()
         if not self.hw.wait_camera(CAMERA_WAIT_S):
             self.event("the camera did not appear after the boost was enabled")
             return 2
         self._start_capture()
+        if self.sensors is not None:
+            p, t, age = self.sensors.snapshot()
+            self.event("sensors at start: {}".format(format_fields(p, t, age)))
         t_start = self.clock()
         last_frame = t_start
         got_frame_since_start = False
@@ -205,7 +217,8 @@ class Acquisition:
                 ms = int((now % 1) * 1000)
                 fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
-                desc = "seq={};unix_ts={:.6f};pressure_dbar=NA;temperature_c=NA".format(self.written, now)
+                p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
+                desc = "seq={};unix_ts={:.6f};{}".format(self.written, now, format_fields(p, t, age))
                 self.write_frame(self.output_dir / fname, y_plane, desc)
                 self.written += 1
                 self.rate.add(now)
@@ -228,7 +241,8 @@ class Acquisition:
         return 0
 
     def _shutdown(self):
-        for step in (self.hw.stop_stream,
+        for step in ((self.sensors.stop if self.sensors is not None else (lambda: None)),
+                     self.hw.stop_stream,
                      (lambda: None) if self.keep_triggers else self.hw.triggers_stop,
                      (lambda: None) if self.keep_triggers else self.hw.boost_off):
             try:
@@ -257,6 +271,11 @@ def main():
                         help="do not control the boost (camera supply always on)")
     parser.add_argument("--keep-triggers", action="store_true",
                         help="leave the PRU triggers running and the boost on at exit")
+    parser.add_argument("--no-sensors", action="store_true",
+                        help="do not read the pressure and temperature sensors (metadata shows NA)")
+    parser.add_argument("--i2c-bus", default="/dev/i2c-2", help="I2C bus of the sensors (default /dev/i2c-2)")
+    parser.add_argument("--sensor-interval", type=float, default=0.2,
+                        help="seconds between sensor readings (default 0.2)")
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
@@ -274,10 +293,18 @@ def main():
     if args.count is None:
         print("Running until interrupted (Ctrl-C)...")
     t0 = time.time()
+    sampler = bus = None
+    if not args.no_sensors:
+        try:
+            sampler, bus = make_sampler(args.i2c_bus, args.sensor_interval)
+        except OSError as exc:
+            print(f"sensors unavailable ({exc}); metadata will show NA")
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
-                      progress_interval=interval)
+                      progress_interval=interval, sensors=sampler)
     code = acq.run()
+    if bus is not None:
+        bus.close()
     print(f"Captured {acq.written} frames in {time.time() - t0:.1f}s to {output_dir}")
     sys.exit(code)
 
