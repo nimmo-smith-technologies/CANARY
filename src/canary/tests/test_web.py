@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import camera_lock  # noqa: E402
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH  # noqa: E402
 from web import capture, png, server, status  # noqa: E402
+import clock  # noqa: E402
 from web.app import CaptureInProgress, WebApp  # noqa: E402
 from web.branding import Branding  # noqa: E402
 
@@ -336,7 +337,18 @@ class AppAndServerTests(unittest.TestCase):
         self.override.mkdir()
         self.default.mkdir()
         self.grabber = FakeGrabber()
-        self.app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]))
+        self.clock_calls, self.logs, self.clock_error = [], [], None
+        self.lock = Path(self._btmp.name) / "camera.lock"
+
+        def fake_set_clock(t):
+            if self.clock_error:
+                raise self.clock_error
+            self.clock_calls.append(t)
+            return {"system_before_unix": t - 120.0, "system_after_unix": t, "rtc_unix": t + 1,
+                    "rtc_error": None, "oscillator_flag_cleared": True}
+
+        self.app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]),
+                          clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append)
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True)
@@ -347,10 +359,10 @@ class AppAndServerTests(unittest.TestCase):
         self.httpd.server_close()
         self._btmp.cleanup()
 
-    def req(self, path, method="GET", headers=None):
+    def req(self, path, method="GET", headers=None, data=None):
         hdrs = {"X-CANARY": "1"} if method == "POST" and headers is None else (headers or {})
         r = urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, path), method=method,
-                                   data=b"" if method == "POST" else None, headers=hdrs)
+                                   data=(b"" if data is None else data) if method == "POST" else None, headers=hdrs)
         try:
             with urllib.request.urlopen(r, timeout=10) as resp:
                 return resp.status, resp.headers, resp.read()
@@ -447,6 +459,54 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(code, 403)
         self.assertIn("X-CANARY", json.loads(body)["error"])
         self.assertEqual(self.grabber.count, 0)
+
+    def post_clock(self, value, **kw):
+        return self.req("/api/clock", "POST", data=json.dumps({"unix_time": value}).encode(), **kw)
+
+    def test_the_clock_is_set_from_the_browsers_time(self):
+        code, _, body = self.post_clock(1_790_000_000.5)
+        self.assertEqual(code, 200)
+        self.assertEqual(self.clock_calls, [1_790_000_000.5])
+        out = json.loads(body)
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["result"]["system_after_unix"], 1_790_000_000.5)
+        self.assertTrue(any("clock set from" in l and "2026-09-21 14:13:20" in l for l in self.logs), self.logs)
+
+    def test_a_clock_post_without_the_header_is_refused_and_changes_nothing(self):
+        code, _, _ = self.req("/api/clock", "POST", headers={}, data=b'{"unix_time": 1790000000}')
+        self.assertEqual(code, 403)
+        self.assertEqual(self.clock_calls, [])
+
+    def test_bad_clock_requests_are_400(self):
+        for data in (b"", b"not json", b"[]", b"{}", b'{"unix_time": "now"}', b'{"unix_time": 5}',
+                     b'{"unix_time": true}', b'{"unix_time": 99999999999}', b'{"unix_time": null}'):
+            code, _, body = self.req("/api/clock", "POST", data=data)
+            self.assertEqual(code, 400, data)
+            self.assertFalse(json.loads(body)["ok"])
+        self.assertEqual(self.clock_calls, [])
+
+    def test_the_clock_cannot_be_set_while_the_camera_is_in_use(self):
+        with camera_lock.CameraLock("acquisition (pid 7)", self.lock):
+            code, _, body = self.post_clock(1_790_000_000)
+        self.assertEqual(code, 409)
+        self.assertIn("acquisition", json.loads(body)["error"])
+        self.assertEqual(self.clock_calls, [])
+
+    def test_a_clock_that_cannot_be_set_is_503_and_other_failures_500(self):
+        self.clock_error = clock.ClockError("no permission to set the system clock (the service needs CAP_SYS_TIME)")
+        code, _, body = self.post_clock(1_790_000_000)
+        self.assertEqual(code, 503)
+        self.assertIn("CAP_SYS_TIME", json.loads(body)["error"])
+        self.clock_error = RuntimeError("boom")
+        self.assertEqual(self.post_clock(1_790_000_000)[0], 500)
+
+    def test_an_rtc_failure_is_reported_in_the_log_and_the_result(self):
+        original = self.app.clock_setter
+        self.app.clock_setter = lambda t: dict(original(t), rtc_error="no response", rtc_unix=None)
+        code, _, body = self.post_clock(1_790_000_000)
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["result"]["rtc_error"], "no response")
+        self.assertTrue(any("RTC: no response" in l for l in self.logs))
 
     def test_unknown_paths_and_traversal_are_404(self):
         for path in ("/nothing", "/../server.py", "/static/index.html", "/api/capture"):

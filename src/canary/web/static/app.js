@@ -51,16 +51,39 @@ function showStatus(st) {
     dt.textContent = label;
     dd.textContent = value;
     if (bad) dd.className = "bad";
+    if (label === "Time (UTC)") {
+      // always available, so the clock can be set deliberately (before a deployment, say)
+      const link = document.createElement("button");
+      link.type = "button";
+      link.className = "linkbtn";
+      link.id = "setclock-link";
+      link.textContent = "Set clock…";
+      link.setAttribute("aria-label", "Set the instrument clock from this device");
+      link.disabled = settingClock || st.camera_busy;
+      link.title = st.camera_busy ? "The clock cannot be changed while the camera is in use" : "";
+      link.addEventListener("click", setClock);
+      dd.append(" ", link);
+    }
     dl.append(dt, dd);
   }
+  lastStatus = st;
   const diff = Math.abs(st.time_unix - Date.now() / 1000);
-  const note = $("notice");
-  note.hidden = diff <= CLOCK_WARN_S;
-  if (!note.hidden) note.textContent = `The instrument's clock and this device's clock differ by ${fmtDuration(diff)}. One of them is wrong.`;
+  const showing = diff > CLOCK_WARN_S || Date.now() < clockMsgUntil;
+  $("clockbox").hidden = !showing;
+  if (diff > CLOCK_WARN_S) {
+    $("clocknote").textContent = `The instrument's clock and this device's clock differ by ${fmtDuration(diff)}. One of them is wrong.` +
+      (st.camera_busy ? " The clock cannot be changed while the camera is in use." : "");
+  } else {
+    $("clocknote").textContent = "The instrument's clock and this device's clock agree.";
+  }
+  $("setclock").disabled = settingClock || st.camera_busy;
   $("capture").disabled = busy || st.camera_busy;
 }
 
 let busy = false;
+let settingClock = false;
+let clockMsgUntil = 0;
+let lastStatus = null;
 
 async function poll() {
   if (document.hidden) return;
@@ -146,6 +169,35 @@ async function brand() {
   } catch (e) { /* the page works without branding */ }
 }
 
+const utcText = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+
+async function setClock() {
+  const msg = $("clockmsg"), btn = $("setclock");
+  const instrument = lastStatus ? utcText(lastStatus.time_unix) : "unknown";
+  if (!confirm(`Set the instrument's clock to this device's time?\n\nThis device: ${utcText(Date.now() / 1000)}\nInstrument: ${instrument}`)) return;
+  settingClock = true;
+  btn.disabled = true;
+  msg.textContent = "Setting the clock…";
+  clockMsgUntil = Date.now() + 20000;
+  $("clockbox").hidden = false;
+  try {
+    const r = await fetch("/api/clock", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                           body: JSON.stringify({ unix_time: Date.now() / 1000 }) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    const res = body.result;
+    msg.textContent = res.rtc_error
+      ? `Clock set to ${utcText(res.system_after_unix)}, but the real-time clock chip was not updated: ${res.rtc_error}`
+      : `Clock set to ${utcText(res.system_after_unix)}; the real-time clock chip was updated.`;
+  } catch (e) {
+    msg.textContent = `Could not set the clock: ${e.message}`;
+  } finally {
+    settingClock = false;
+    poll();
+  }
+}
+
+$("setclock").addEventListener("click", setClock);
 $("capture").addEventListener("click", capture);
 brand();
 document.addEventListener("visibilitychange", poll);

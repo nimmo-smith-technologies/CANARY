@@ -16,7 +16,11 @@
 </header>
 <main>
   <p id="conn" class="notice" role="status" hidden>Connection lost; retrying…</p>
-  <p id="notice" class="notice" role="status" hidden></p>
+  <div id="clockbox" class="notice" role="status" hidden>
+    <p id="clocknote"></p>
+    <button id="setclock" type="button" class="secondary">Set the instrument clock from this device</button>
+    <p id="clockmsg"></p>
+  </div>
 
   <section class="card" aria-labelledby="h-status">
     <h2 id="h-status">Status</h2>

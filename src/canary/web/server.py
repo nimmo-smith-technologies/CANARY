@@ -16,6 +16,8 @@ Endpoints:
     GET  /api/status             JSON: system, battery, sensors, acquisition, WiFi
     POST /api/capture            take an image; JSON metadata (409 if the camera is in use);
                                  needs the header X-CANARY: 1 (keeps other sites from triggering it)
+    POST /api/clock              set the system clock and RTC (UTC) from {"unix_time": seconds};
+                                 needs X-CANARY: 1; 409 while the camera is in use
     GET  /api/capture/latest.png the most recent captured image
     GET  /api/capture/latest.json  its metadata
 
@@ -33,6 +35,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from camera_lock import CameraBusy  # noqa: E402
+from clock import ClockError  # noqa: E402
 from web.capture import CaptureError  # noqa: E402
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -97,13 +100,16 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
         def do_POST(self):
             path = urlsplit(self.path).path
             length = int(self.headers.get("Content-Length") or 0)
-            if length:
-                self.rfile.read(min(length, 65536))  # the body is not used
-            if path != "/api/capture":
+            body = self.rfile.read(min(length, 4096)) if length else b""
+            if length > 4096:
+                self.close_connection = True
+            if path not in ("/api/capture", "/api/clock"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
                 # a page on another site cannot add this header without a CORS preflight, which is refused
                 return self._json(403, {"ok": False, "error": "missing X-CANARY header"})
+            if path == "/api/clock":
+                return self._set_clock(body)
             try:
                 meta = app.capture()
             except CameraBusy as exc:
@@ -113,6 +119,23 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except Exception as exc:
                 return self._json(500, {"ok": False, "error": "capture failed: {}".format(exc)})
             return self._json(200, {"ok": True, "meta": meta})
+
+        def _set_clock(self, body):
+            try:
+                unix_time = json.loads(body.decode("utf-8"))["unix_time"]
+            except (ValueError, KeyError, TypeError, AttributeError):
+                return self._json(400, {"ok": False, "error": 'expected JSON like {"unix_time": 1790000000.5}'})
+            try:
+                result = app.set_clock(unix_time, source=self.address_string())
+            except ValueError as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except ClockError as exc:
+                return self._json(503, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "setting the clock failed: {}".format(exc)})
+            return self._json(200, {"ok": True, "result": result})
 
     return Handler
 

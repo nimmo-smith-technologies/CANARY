@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 #
-# One-time system setup: caps service stop timeouts at 10 s, disables the
+# One-time system setup: sets the time zone to UTC (the instrument runs and records UTC
+# throughout), caps service stop timeouts at 10 s, disables the
 # stock-image services CANARY doesn't use (Node-RED, code-server), which
 # were holding up shutdown, and installs the shutdown hook that makes a
 # power-off cut the PMIC's power, and the service that creates the system ID and
@@ -19,6 +20,9 @@ mkdir -p /etc/systemd/system.conf.d
 install -m 0644 "$DIR/90-canary-stop-timeout.conf" /etc/systemd/system.conf.d/90-canary-stop-timeout.conf
 echo "  - re-reading the manager configuration"
 systemctl daemon-reexec
+echo "  - setting the time zone to UTC (the instrument runs and records UTC) and the RTC to UTC"
+timedatectl set-timezone Etc/UTC
+timedatectl set-local-rtc 0
 echo "  - disabling unused services"
 for unit in nodered.service code-server@canary.service; do
 	if systemctl cat "$unit" >/dev/null 2>&1; then

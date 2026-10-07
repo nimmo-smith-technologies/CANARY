@@ -4,8 +4,9 @@
 # The CANARY web interface (issue #27). It listens on 127.0.0.1:8080 only;
 # nginx (nginx-canary.conf) serves it on port 80. It runs as the canary user,
 # which is in the gpio, i2c and video groups, so no root is needed. The code is
-# run from the deployed tree, as the acquisition loop is: after deploy.sh,
-# `sudo systemctl restart canary-web` picks up the new files.
+# run from the deployed tree, as the acquisition loop is: deploy.sh restarts it.
+# CAP_SYS_TIME lets the page set the system clock (canary/clock.py) without root;
+# it is the only capability the service holds.
 
 [Unit]
 Description=CANARY web interface
@@ -13,6 +14,9 @@ After=network.target
 
 [Service]
 User=canary
+AmbientCapabilities=CAP_SYS_TIME
+CapabilityBoundingSet=CAP_SYS_TIME
+NoNewPrivileges=true
 WorkingDirectory=/home/canary/canary-src/canary
 ExecStart=/usr/bin/python3 /home/canary/canary-src/canary/web/server.py --host 127.0.0.1 --port 8080
 Restart=on-failure

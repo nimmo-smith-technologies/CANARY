@@ -79,6 +79,15 @@ name, hostname and system ID, in `/etc/canary/branding/` (see
 [../docs/branding/README.md](../docs/branding/README.md)). No logo or notice text
 is held in `canary/web/`.
 
+The instrument runs and records UTC throughout: the time zone is `Etc/UTC` (set by
+`system/install.sh`), the DS3231 holds UTC, and frame timestamps are UTC epoch
+seconds. When the clock on the page differs from the device's by more than 10 s, the
+page offers to set the instrument's clock from the device. `POST /api/clock` sets the
+system clock, then writes the DS3231 over I2C on a second boundary, clears its
+oscillator-stop flag and reads it back (`canary/clock.py`). The service holds only
+`CAP_SYS_TIME` for this, so no root is needed. It is refused while the camera is in
+use, because a jump in the time would break the frames' timestamps.
+
 The camera, the PRU triggers and the camera boost have one owner at a time: a
 lock in `/run/lock` is held by the acquisition loop or by a capture. A capture
 requested during an acquisition is refused (HTTP 409), and an acquisition

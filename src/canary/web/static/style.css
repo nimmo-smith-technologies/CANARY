@@ -43,6 +43,15 @@ button { min-height: 48px; padding: 0 22px; font: inherit; font-weight: 700; col
 button:hover:not(:disabled) { background: var(--accent-hover); }
 button:focus-visible { outline: 3px solid var(--heading); outline-offset: 2px; }
 button:disabled { opacity: 0.55; cursor: default; }
+button.secondary { min-height: 40px; padding: 0 16px; background: transparent; color: var(--text);
+  border: 1px solid var(--muted); font-weight: 600; }
+button.secondary:hover:not(:disabled) { background: var(--line); }
+button.linkbtn { min-height: 0; padding: 0; margin-left: 6px; background: none; border: 0; color: var(--heading);
+  font-weight: 600; text-decoration: underline; cursor: pointer; }
+button.linkbtn:hover:not(:disabled) { background: none; opacity: 0.8; }
+#clockbox p { margin: 0 0 8px; }
+#clockbox #clockmsg { margin: 8px 0 0; }
+#clockbox #clockmsg:empty { display: none; }
 #capmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #capmsg.bad { color: var(--bad); }
 figure { margin: 12px 0 0; }
