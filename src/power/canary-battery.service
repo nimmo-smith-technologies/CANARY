@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Low-battery monitor (issue #25): powers the board off cleanly when the battery
+# stays below the shutdown voltage. Settings: /etc/canary/battery.conf.
+
+[Unit]
+Description=CANARY low-battery monitor
+
+[Service]
+User=canary
+ExecStart=/usr/bin/python3 /usr/local/lib/canary/battery.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

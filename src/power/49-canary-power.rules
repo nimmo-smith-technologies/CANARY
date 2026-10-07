@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+//
+// Lets the canary user power the board off and reboot it without a password,
+// so the low-battery monitor (issue #25) and later the web interface (#27) can
+// shut the instrument down cleanly without running as root. The 49- prefix
+// sorts before the stock 50-default.rules, which asks for an administrator
+// password.
+
+polkit.addRule(function(action, subject) {
+    if (subject.user == "canary" &&
+        (action.id == "org.freedesktop.login1.power-off" ||
+         action.id == "org.freedesktop.login1.power-off-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.power-off-ignore-inhibit" ||
+         action.id == "org.freedesktop.login1.reboot" ||
+         action.id == "org.freedesktop.login1.reboot-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.reboot-ignore-inhibit")) {
+        return polkit.Result.YES;
+    }
+});

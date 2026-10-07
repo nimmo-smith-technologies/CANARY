@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=7
+STEPS=8
 n=0
 
 step() {
@@ -41,6 +41,9 @@ python3 "$DIR/pru/overlays/install.py" "$DIR/wifi/canary-usb0-host.dtbo" --label
 
 step "WiFi access point service (src/wifi)"
 "$DIR/wifi/install.sh"
+
+step "Low-battery monitor and power permissions (src/power)"
+"$DIR/power/install.sh"
 
 step "System services and shutdown timeout (src/system)"
 "$DIR/system/install.sh"
