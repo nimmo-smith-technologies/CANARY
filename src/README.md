@@ -21,10 +21,15 @@ Code builds on the PocketBeagle 2 itself.
 
 ```bash
 src/scripts/deploy.sh          # rsync src/ to the board
-ssh canary@192.168.7.2
+ssh canary@192.168.4.1
 ```
 
-Override the target: `CANARY_BOARD=canary@<address> src/scripts/deploy.sh`.
+The default address, 192.168.4.1, is the board's WiFi access point, so the
+development machine must be joined to the `CANARY-xxxx` network. A freshly
+flashed board has no access point until it has been provisioned; deploy over
+the USB tether instead, which is at 192.168.7.2 when the board boots its
+`canary` entry:
+`CANARY_BOARD=canary@192.168.7.2 src/scripts/deploy.sh`.
 
 ## Provisioning
 
