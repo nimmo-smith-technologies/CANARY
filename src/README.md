@@ -48,8 +48,26 @@ chosen at the boot menu on the serial console; the WiFi
 access point service (settings in `/etc/canary/wifi.conf`), and
 the low-battery monitor with its power-off permission (settings and ADC
 calibration in `/etc/canary/battery.conf`), and system settings (10 s
-service stop timeout, unused stock services disabled, PMIC power-off hook).
+service stop timeout, unused stock services disabled, PMIC power-off hook, the
+system ID and hostname service).
 It is safe to re-run.
+
+## System identity
+
+Each unit has a system ID: `canary-` plus the 12 hex digits of the WiFi
+dongle's MAC address, in lower case (for example `canary-98038e9f22e5`), kept
+in `/etc/canary/system-id`. `system/canary-identity` creates it the first
+time the dongle appears (or during provisioning, if the dongle is attached)
+and never recomputes it, so replacing the dongle does not change it. The
+acquisition loop writes it into every frame's metadata as `system_id`, or `NA`
+with a logged warning if the file is missing.
+
+The hostname is `canary-` plus the last four digits of the ID (for example
+`canary-22e5`), the same suffix as the WiFi network name.
+
+A `.local` name resolved from a Linux laptop and an iPhone but not from an
+Android phone (2026-10-07), where the IP address worked. Android clients
+need the address 192.168.4.1.
 
 ## Base image
 

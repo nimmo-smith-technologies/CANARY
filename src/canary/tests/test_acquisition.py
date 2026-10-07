@@ -205,11 +205,12 @@ class SensorMetadataTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_with(self, sensors):
+    def run_with(self, sensors, **kwargs):
         clock = FakeClock()
         hw = FakeHardware(clock, [{"frames": 10}])
         acq = acquisition.Acquisition(hw, self.tmp, count=2, clock=clock, out=lambda s: None,
-                                      write_frame=lambda p, y, d: p.write_text(d), sensors=sensors)
+                                      write_frame=lambda p, y, d: p.write_text(d), sensors=sensors,
+                                      **kwargs)
         self.assertEqual(acq.run(), 0)
         return sorted(self.tmp.glob("frame_*.tiff"))
 
@@ -227,6 +228,17 @@ class SensorMetadataTests(unittest.TestCase):
         files = self.run_with(FakeSensors(None, None, None))
         self.assertIn("pressure_dbar=NA;temperature_c=NA;sensor_age_s=NA", files[0].read_text())
         self.assertIn("sensors at start", (self.tmp / "events.log").read_text())
+
+    def test_frames_carry_the_system_id(self):
+        files = self.run_with(FakeSensors(), system_id="canary-22e5")
+        text = files[0].read_text()
+        self.assertTrue(text.endswith(";system_id=canary-22e5"), text)
+        self.assertIn("system ID: canary-22e5", (self.tmp / "events.log").read_text())
+
+    def test_frames_show_na_without_a_system_id(self):
+        files = self.run_with(FakeSensors())
+        self.assertTrue(files[0].read_text().endswith(";system_id=NA"))
+        self.assertIn("system ID unavailable", (self.tmp / "events.log").read_text())
 
 
 class RateMonitorTests(unittest.TestCase):

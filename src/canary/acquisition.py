@@ -10,8 +10,9 @@ Switches the 5 V boost on (it powers the camera), loads the
 PRU0 camera trigger firmware, then captures frames over USB1 and writes each
 one as an individual uncompressed 8-bit grayscale TIFF with a metadata
 trailer in the ImageDescription tag (timestamp, sequence number, absolute
-pressure in dbar from the Bar30, temperature from the Celsius sensor, and the
-age of those readings; NA when a sensor is missing). Individual
+pressure in dbar from the Bar30, temperature from the Celsius sensor, the
+age of those readings, and the instrument's system ID from
+/etc/canary/system-id; NA when a sensor or the ID is missing). Individual
 files by design: each frame is a complete, independent file as soon as it is
 written, so a power loss mid-run only risks the frame being captured (see
 issues #10/#15).
@@ -49,6 +50,7 @@ import time
 from pathlib import Path
 
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
+from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
 
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
@@ -127,7 +129,8 @@ class RateMonitor:
 class Acquisition:
     def __init__(self, hw, output_dir, count=None, rate_hz=5.0, max_recoveries=3,
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
-                 write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None):
+                 write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
+                 system_id=None):
         self.hw = hw
         self.output_dir = Path(output_dir)
         self.count = count
@@ -141,6 +144,7 @@ class Acquisition:
         self.out = out
         self.should_stop = should_stop or (lambda: _stop_requested)
         self.sensors = sensors
+        self.system_id = system_id
         self._event_lock = threading.Lock()
         self.written = 0
         self.recoveries = 0
@@ -193,6 +197,10 @@ class Acquisition:
 
     def _run(self):
         self.event("start: target {:.2f} Hz, stall timeout {:.1f} s".format(self.target_hz, self.stall_s))
+        if self.system_id:
+            self.event("system ID: {}".format(self.system_id))
+        else:
+            self.event("system ID unavailable: frames will carry system_id=NA")
         if self.sensors is not None:
             self.sensors.on_event = self.event
             self.sensors.start()
@@ -218,7 +226,8 @@ class Acquisition:
                 fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
-                desc = "seq={};unix_ts={:.6f};{}".format(self.written, now, format_fields(p, t, age))
+                desc = "seq={};unix_ts={:.6f};{};system_id={}".format(
+                    self.written, now, format_fields(p, t, age), self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, y_plane, desc)
                 self.written += 1
                 self.rate.add(now)
@@ -276,6 +285,8 @@ def main():
     parser.add_argument("--i2c-bus", default="/dev/i2c-2", help="I2C bus of the sensors (default /dev/i2c-2)")
     parser.add_argument("--sensor-interval", type=float, default=0.2,
                         help="seconds between sensor readings (default 0.2)")
+    parser.add_argument("--system-id-file", default=SYSTEM_ID_FILE,
+                        help="file holding the instrument's system ID (default {})".format(SYSTEM_ID_FILE))
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
@@ -299,9 +310,12 @@ def main():
             sampler, bus = make_sampler(args.i2c_bus, args.sensor_interval)
         except OSError as exc:
             print(f"sensors unavailable ({exc}); metadata will show NA")
+    system_id, why = read_system_id(args.system_id_file)
+    if system_id is None:
+        print(f"system ID unavailable ({why}); metadata will show NA")
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
-                      progress_interval=interval, sensors=sampler)
+                      progress_interval=interval, sensors=sampler, system_id=system_id)
     code = acq.run()
     if bus is not None:
         bus.close()

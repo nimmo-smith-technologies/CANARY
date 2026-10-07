@@ -5,7 +5,9 @@
 # One-time system setup: caps service stop timeouts at 10 s, disables the
 # stock-image services CANARY doesn't use (Node-RED, code-server), which
 # were holding up shutdown, and installs the shutdown hook that makes a
-# power-off cut the PMIC's power. Idempotent. Run on the board itself, as root:
+# power-off cut the PMIC's power, and the service that creates the system ID and
+# sets the hostname from the WiFi dongle's MAC address (issue #36). Idempotent.
+# Run on the board itself, as root:
 #     sudo ./install.sh
 
 set -euo pipefail
@@ -28,4 +30,14 @@ done
 echo "  - installing the PMIC power-off shutdown hook"
 mkdir -p /usr/lib/systemd/system-shutdown
 install -m 0755 "$DIR/canary-pmic-off" /usr/lib/systemd/system-shutdown/canary-pmic-off
+echo "  - installing the system ID and hostname service (canary-identity)"
+install -m 0755 "$DIR/canary-identity" /usr/local/sbin/canary-identity
+install -m 0644 "$DIR/canary-identity.service" /etc/systemd/system/canary-identity.service
+systemctl daemon-reload
+systemctl enable canary-identity.service
+if [ -e /sys/class/net/wlan0 ]; then
+	/usr/local/sbin/canary-identity wlan0
+else
+	echo "wlan0 is not present: the system ID and hostname are set when the dongle first appears"
+fi
 echo "stop timeout: $(systemctl show -p DefaultTimeoutStopUSec)"

@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Creates the instrument's system ID and sets its hostname (issue #36).
+# Run as root by canary-identity.service when the WiFi dongle appears, and by
+# system/install.sh; installed to /usr/local/sbin/canary-identity.
+#
+#   canary-identity [interface]            default interface wlan0
+#   canary-identity --dry-run [interface]  say what would change, change nothing
+#
+# The system ID is `canary-` plus the 12 hex digits of the interface's MAC
+# address, in lower case (for example canary-98038e9f22e5), one line in
+# /etc/canary/system-id. The acquisition loop writes it into every frame's
+# metadata. It is created once and never recomputed: an existing ID is kept
+# when the dongle is replaced.
+#
+# The hostname is `canary-` plus the last four digits of the ID (canary-22e5),
+# the same suffix as the WiFi network name. It is set whenever it differs, and
+# only when the ID has the canary-<12 hex digits> form.
+#
+# The CANARY_* variables below override paths and commands, for testing.
+
+set -euo pipefail
+
+DRY=0
+if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
+IFACE="${1:-wlan0}"
+ID_FILE="${CANARY_ID_FILE:-/etc/canary/system-id}"
+NET_DIR="${CANARY_NET_DIR:-/sys/class/net}"
+HOSTS_FILE="${CANARY_HOSTS_FILE:-/etc/hosts}"
+CURRENT_HOSTNAME="${CANARY_CURRENT_HOSTNAME:-$(hostname)}"
+SET_HOSTNAME_CMD="${CANARY_SET_HOSTNAME_CMD:-hostnamectl set-hostname}"
+AVAHI_CMD="${CANARY_AVAHI_CMD:-systemctl try-restart avahi-daemon}"
+ID_RE='^canary-[0-9a-f]{12}$'
+
+say() { echo "canary-identity: $*"; }
+
+if [ -s "$ID_FILE" ]; then
+	ID="$(head -n 1 "$ID_FILE" | tr -d '[:space:]')"
+	say "system ID $ID (kept)"
+else
+	if [ ! -r "$NET_DIR/$IFACE/address" ]; then
+		say "$IFACE not present: the system ID is created when the dongle first appears"
+		exit 0
+	fi
+	mac="$(tr -d ':' < "$NET_DIR/$IFACE/address" | tr 'A-F' 'a-f')"
+	if ! [[ "$mac" =~ ^[0-9a-f]{12}$ ]] || [ "$mac" = 000000000000 ]; then
+		say "$IFACE has no usable MAC address ('$mac'); no system ID created" >&2
+		exit 1
+	fi
+	ID="canary-$mac"
+	if [ "$DRY" = 1 ]; then
+		say "would create $ID_FILE with $ID"
+	else
+		mkdir -p "$(dirname "$ID_FILE")"
+		tmp="$(mktemp "$ID_FILE.XXXXXX")"
+		echo "$ID" > "$tmp"
+		chmod 0644 "$tmp"
+		mv "$tmp" "$ID_FILE"
+		say "created $ID_FILE with $ID"
+	fi
+fi
+
+if ! [[ "$ID" =~ $ID_RE ]]; then
+	say "ID '$ID' is not of the form canary-<12 hex digits>: hostname left alone" >&2
+	exit 0
+fi
+WANT="canary-${ID: -4}"
+if [ "$CURRENT_HOSTNAME" = "$WANT" ]; then
+	say "hostname $WANT (unchanged)"
+	exit 0
+fi
+if [ "$DRY" = 1 ]; then
+	say "would set the hostname $CURRENT_HOSTNAME -> $WANT"
+	exit 0
+fi
+$SET_HOSTNAME_CMD "$WANT"
+# keep the 127.0.1.1 entry in step, so sudo and other tools still resolve the name
+if [ -f "$HOSTS_FILE" ]; then
+	tmp="$(mktemp "$HOSTS_FILE.XXXXXX")"
+	if grep -q '^127\.0\.1\.1[[:space:]]' "$HOSTS_FILE"; then
+		sed "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$WANT/" "$HOSTS_FILE" > "$tmp"
+	else
+		{ cat "$HOSTS_FILE"; printf '127.0.1.1\t%s\n' "$WANT"; } > "$tmp"
+	fi
+	chmod --reference="$HOSTS_FILE" "$tmp"
+	mv "$tmp" "$HOSTS_FILE"
+fi
+$AVAHI_CMD || true
+say "hostname set: $CURRENT_HOSTNAME -> $WANT"
