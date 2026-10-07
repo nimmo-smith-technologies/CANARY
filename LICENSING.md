@@ -49,6 +49,12 @@ any way that implies endorsement by, or origination from, Nimmo Smith
 Technologies Limited. Honest attribution of origin is required; misrepresentation
 of origin is not.
 
+The CANARY logo (`docs/branding/`) is likewise not licensed. The instrument's web
+interface shows the CANARY logo and a trademark notice by default, and the unit
+names its WiFi network, hostname and system ID with the CANARY prefix. A build that
+is not an official CANARY product must replace the logo and notice and set its own
+brand name, as described in [`docs/branding/README.md`](docs/branding/README.md).
+
 ## Contributions
 
 Contributions are welcome, under the licence applicable to the part of the

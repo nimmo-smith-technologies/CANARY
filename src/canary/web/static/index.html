@@ -8,12 +8,11 @@
 <title>CANARY</title>
 <meta name="theme-color" content="#f1f5f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a1420" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="brand">
-  <h1><span class="logo-wrap"><img class="logo" src="/logo.svg" alt="CANARY" width="480" height="112"></span></h1>
+  <h1 id="brand">CANARY</h1>
 </header>
 <main>
   <p id="conn" class="notice" role="status" hidden>Connection lost; retrying…</p>
@@ -38,7 +37,7 @@
   </section>
 </main>
 <footer>
-  <p>CANARY® is a registered trademark of Nimmo Smith Technologies Limited.</p>
+  <p id="notice-text"></p>
 </footer>
 <script src="/app.js"></script>
 </body>

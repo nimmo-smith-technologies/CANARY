@@ -7,6 +7,7 @@ What the web interface does, apart from speaking HTTP (issue #27).
 import threading
 
 from camera_lock import CameraBusy
+from web.branding import Branding
 
 
 class CaptureInProgress(CameraBusy):
@@ -14,9 +15,10 @@ class CaptureInProgress(CameraBusy):
 
 
 class WebApp:
-    def __init__(self, collector, grabber):
+    def __init__(self, collector, grabber, branding=None):
         self.collector = collector
         self.grabber = grabber
+        self.branding = branding or Branding()
         self._capture_lock = threading.Lock()
         self._latest = None
 

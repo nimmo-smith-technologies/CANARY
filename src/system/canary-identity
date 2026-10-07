@@ -9,15 +9,18 @@
 #   canary-identity [interface]            default interface wlan0
 #   canary-identity --dry-run [interface]  say what would change, change nothing
 #
-# The system ID is `canary-` plus the 12 hex digits of the interface's MAC
-# address, in lower case (for example canary-98038e9f22e5), one line in
-# /etc/canary/system-id. The acquisition loop writes it into every frame's
+# The system ID is the brand name (default `canary`), a hyphen, and the 12 hex
+# digits of the interface's MAC address, in lower case (for example
+# canary-98038e9f22e5), one line in /etc/canary/system-id. The brand name is BRAND
+# in /etc/canary/branding/brand.conf; a build that is not an official CANARY
+# product sets its own (see docs/branding/README.md). An existing ID keeps the
+# prefix it was created with. The acquisition loop writes it into every frame's
 # metadata. It is created once and never recomputed: an existing ID is kept
 # when the dongle is replaced.
 #
-# The hostname is `canary-` plus the last four digits of the ID (canary-22e5),
-# the same suffix as the WiFi network name. It is set whenever it differs, and
-# only when the ID has the canary-<12 hex digits> form.
+# The hostname is the brand name plus the last four digits of the ID
+# (canary-22e5), the same suffix as the WiFi network name. It is set whenever it
+# differs, and only when the ID has the <brand>-<12 hex digits> form.
 #
 # The CANARY_* variables below override paths and commands, for testing.
 
@@ -32,9 +35,27 @@ HOSTS_FILE="${CANARY_HOSTS_FILE:-/etc/hosts}"
 CURRENT_HOSTNAME="${CANARY_CURRENT_HOSTNAME:-$(hostname)}"
 SET_HOSTNAME_CMD="${CANARY_SET_HOSTNAME_CMD:-hostnamectl set-hostname}"
 AVAHI_CMD="${CANARY_AVAHI_CMD:-systemctl try-restart avahi-daemon}"
-ID_RE='^canary-[0-9a-f]{12}$'
 
 say() { echo "canary-identity: $*"; }
+
+BRAND_CONF="${CANARY_BRAND_CONF:-/etc/canary/branding/brand.conf}"
+
+# The brand prefix of the names this script creates: BRAND from brand.conf (lower
+# case letters and digits, starting with a letter, at most 16), default canary.
+brand() {
+	local b=""
+	[ -f "$BRAND_CONF" ] && b="$(sed -n 's/^BRAND=//p' "$BRAND_CONF" | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+	b="${b,,}"
+	if [ -z "$b" ]; then echo canary; return; fi
+	if [[ "$b" =~ ^[a-z][a-z0-9]{0,15}$ ]]; then
+		echo "$b"
+	else
+		echo "canary-identity: invalid BRAND '$b' in $BRAND_CONF; using canary" >&2
+		echo canary
+	fi
+}
+PREFIX="$(brand)"
+ID_RE="^$PREFIX-[0-9a-f]{12}\$"
 
 if [ -s "$ID_FILE" ]; then
 	ID="$(head -n 1 "$ID_FILE" | tr -d '[:space:]')"
@@ -49,7 +70,7 @@ else
 		say "$IFACE has no usable MAC address ('$mac'); no system ID created" >&2
 		exit 1
 	fi
-	ID="canary-$mac"
+	ID="$PREFIX-$mac"
 	if [ "$DRY" = 1 ]; then
 		say "would create $ID_FILE with $ID"
 	else
@@ -63,10 +84,10 @@ else
 fi
 
 if ! [[ "$ID" =~ $ID_RE ]]; then
-	say "ID '$ID' is not of the form canary-<12 hex digits>: hostname left alone" >&2
+	say "ID '$ID' is not of the form $PREFIX-<12 hex digits>: hostname left alone" >&2
 	exit 0
 fi
-WANT="canary-${ID: -4}"
+WANT="$PREFIX-${ID: -4}"
 if [ "$CURRENT_HOSTNAME" = "$WANT" ]; then
 	say "hostname $WANT (unchanged)"
 	exit 0

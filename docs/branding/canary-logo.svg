@@ -1,9 +1,10 @@
 <!--
   CANARY(R) logo and wordmark.
-  CANARY is a registered UK trademark (UK00004396204) of Nimmo Smith
-  Technologies Limited. This mark is NOT covered by this repository's
-  CC-BY-SA-4.0 documentation licence (see LICENSING.md, Trademark section)
-  — it is included here solely to identify the project in its own README.
+  CANARY is a trademark of Nimmo Smith Technologies Limited. This mark is NOT
+  covered by any licence in this repository (see LICENSING.md, Trademark section,
+  and docs/branding/README.md). It identifies the project in its own README and is
+  the default logo of the instrument's web interface; builds that are not official
+  CANARY products replace it with their own.
 -->
 <svg width="480" height="112" viewBox="0 0 480 112" xmlns="http://www.w3.org/2000/svg">
   <rect width="480" height="112" fill="#ffffff"/>

@@ -10,17 +10,20 @@
 #
 # Settings live in /etc/canary/wifi.conf, one KEY=value per line (read
 # line by line, never evaluated as shell):
-#   SSID         default CANARY- plus the last four hex digits of the
-#                interface's MAC address; written to the file on first
-#                start so it stays the same if the dongle is replaced
+#   SSID         default the brand name (CANARY unless BRAND is set in
+#                /etc/canary/branding/brand.conf), a hyphen, and the last
+#                four hex digits of the interface's MAC address; written to
+#                the file on first start so it stays the same if the dongle
+#                is replaced
 #   PASSPHRASE   8-63 printable characters, default below
 #   CHANNEL      2.4 GHz channel 1-13, default 6
 #   COUNTRY      two-letter regulatory domain, default GB
 # An invalid value is replaced by its default (logged), so a bad edit
 # cannot leave the instrument without a network.
 #
-# CANARY_WIFI_CONF and CANARY_AP_RUN override the config path and the
-# runtime directory (for testing).
+# CANARY_WIFI_CONF, CANARY_AP_RUN, CANARY_NET_DIR and CANARY_BRAND_CONF override
+# the config path, the runtime directory, /sys/class/net and the brand file (for
+# testing).
 
 set -euo pipefail
 
@@ -33,6 +36,24 @@ DEFAULT_PASSPHRASE='ocean-intelligence-for-everyone'
 
 warn() { echo "canary-ap: $*" >&2; }
 
+BRAND_CONF="${CANARY_BRAND_CONF:-/etc/canary/branding/brand.conf}"
+
+# The brand prefix of the names this script creates: BRAND from brand.conf (lower
+# case letters and digits, starting with a letter, at most 16), default canary.
+brand() {
+	local b=""
+	[ -f "$BRAND_CONF" ] && b="$(sed -n 's/^BRAND=//p' "$BRAND_CONF" | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+	b="${b,,}"
+	if [ -z "$b" ]; then echo canary; return; fi
+	if [[ "$b" =~ ^[a-z][a-z0-9]{0,15}$ ]]; then
+		echo "$b"
+	else
+		echo "canary-ap: invalid BRAND '$b' in $BRAND_CONF; using canary" >&2
+		echo canary
+	fi
+}
+NET_DIR="${CANARY_NET_DIR:-/sys/class/net}"
+
 get() { # value of the last KEY=value line, or empty
 	[ -f "$CONF" ] || return 0
 	sed -n "s/^$1=//p" "$CONF" | tail -n 1
@@ -40,16 +61,18 @@ get() { # value of the last KEY=value line, or empty
 
 mac_suffix() {
 	local mac
-	mac="$(cat "/sys/class/net/$IFACE/address")" || return 1
+	mac="$(cat "$NET_DIR/$IFACE/address")" || return 1
 	echo "${mac//:/}" | tr 'a-f' 'A-F' | tail -c 5
 }
+
+default_ssid() { local b; b="$(brand)"; echo "${b^^}-$(mac_suffix)"; }
 
 # First start: create the file with the defaults, including the generated SSID
 if [ ! -f "$CONF" ]; then
 	mkdir -p "$(dirname "$CONF")"
 	( umask 077
 	  {
-		echo "SSID=CANARY-$(mac_suffix)"
+		echo "SSID=$(default_ssid)"
 		echo "PASSPHRASE=$DEFAULT_PASSPHRASE"
 		echo "CHANNEL=6"
 		echo "COUNTRY=GB"
@@ -59,13 +82,13 @@ fi
 
 SSID="$(get SSID)"
 if [ -z "$SSID" ]; then
-	SSID="CANARY-$(mac_suffix)"
+	SSID="$(default_ssid)"
 	( umask 077; echo "SSID=$SSID" >> "$CONF" )
 	warn "SSID was missing; saved $SSID"
 fi
 if [ "${#SSID}" -gt 32 ] || [[ "$SSID" =~ [[:cntrl:]] ]]; then
 	warn "invalid SSID in $CONF; using the default"
-	SSID="CANARY-$(mac_suffix)"
+	SSID="$(default_ssid)"
 fi
 
 PASSPHRASE="$(get PASSPHRASE)"

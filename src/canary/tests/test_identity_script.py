@@ -126,6 +126,40 @@ class IdentityScriptTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
         self.assertIn("hostname left alone", r.stderr)
 
+    def brand(self, text):
+        conf = self.dir / "brand.conf"
+        conf.write_text(text)
+        self.env["CANARY_BRAND_CONF"] = str(conf)
+
+    def test_a_builds_own_brand_sets_the_id_and_hostname_prefix(self):
+        self.dongle()
+        self.brand("# mine\nBRAND=Acme\n")
+        r = self.run_script()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.id_file.read_text(), "acme-98038e9f22e5\n")
+        self.assertIn("set-hostname acme-22e5", self.calls())
+
+    def test_an_invalid_brand_falls_back_to_canary_with_a_warning(self):
+        for bad in ("9lives", "has space", "way-too-long-a-name-for-this", "under_score"):
+            self.id_file.unlink(missing_ok=True)
+            self.log.unlink(missing_ok=True)
+            self.dongle()
+            self.brand("BRAND=%s\n" % bad)
+            r = self.run_script()
+            self.assertEqual(r.returncode, 0, bad)
+            self.assertEqual(self.id_file.read_text(), ID + "\n", bad)
+            self.assertIn("invalid BRAND", r.stderr)
+
+    def test_an_existing_id_with_another_prefix_keeps_it_and_leaves_the_hostname(self):
+        self.dongle()
+        self.id_file.parent.mkdir(parents=True)
+        self.id_file.write_text(ID + "\n")  # created as canary-...
+        self.brand("BRAND=acme\n")
+        r = self.run_script()
+        self.assertEqual(self.id_file.read_text(), ID + "\n")
+        self.assertEqual(self.calls(), [])
+        self.assertIn("hostname left alone", r.stderr)
+
     def test_dry_run_changes_nothing(self):
         self.dongle()
         r = self.run_script("--dry-run")

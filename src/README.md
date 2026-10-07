@@ -72,6 +72,13 @@ passes port 80 to it. To run it by hand during development:
 python3 canary/web/server.py --port 8080      # then http://192.168.4.1:8080/
 ```
 
+The page shows the CANARY logo and a trademark notice by default, read from
+`~/canary-src/branding/` (copied from `docs/branding` by `deploy.sh`); a build that
+is not an official CANARY product replaces them, and the brand prefix of the WiFi
+name, hostname and system ID, in `/etc/canary/branding/` (see
+[../docs/branding/README.md](../docs/branding/README.md)). No logo or notice text
+is held in `canary/web/`.
+
 The camera, the PRU triggers and the camera boost have one owner at a time: a
 lock in `/run/lock` is held by the acquisition loop or by a capture. A capture
 requested during an acquisition is refused (HTTP 409), and an acquisition

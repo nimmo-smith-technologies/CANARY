@@ -48,7 +48,10 @@ CANARY® is a registered trademark of Nimmo Smith Technologies Limited (UK
 trade mark no. UK00004396204, registered in Class 9). The open licences cover
 the code and design files; they don't grant any right to the CANARY name. You
 may say truthfully that your work is based on CANARY — you may not present it
-as an official CANARY product. See [LICENSING.md](LICENSING.md#trademark).
+as an official CANARY product. The CANARY logo is not licensed either; a build
+that is not official replaces it, as described in
+[docs/branding/README.md](docs/branding/README.md). See
+[LICENSING.md](LICENSING.md#trademark).
 
 ## Acknowledgements
 

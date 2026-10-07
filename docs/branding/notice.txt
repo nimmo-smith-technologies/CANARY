@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# The trademark notice the instrument's web page shows in its footer by default
+# (src/canary/web/branding.py). One sentence; lines starting with # are ignored.
+CANARY is a trademark of Nimmo Smith Technologies Limited.

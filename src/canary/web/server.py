@@ -10,7 +10,9 @@ internet to install anything from); the page is plain HTML, CSS and JavaScript.
     python3 server.py --port 8000
 
 Endpoints:
-    GET  /                       the page (and /app.js, /style.css, /logo.svg, /favicon.svg)
+    GET  /                       the page (and /app.js, /style.css)
+    GET  /api/branding           JSON: title, notice, which logo is in use
+    GET  /logo.svg, /favicon.svg the logo and icon (see branding.py; 404 if there are none)
     GET  /api/status             JSON: system, battery, sensors, acquisition, WiFi
     POST /api/capture            take an image; JSON metadata (409 if the camera is in use);
                                  needs the header X-CANARY: 1 (keeps other sites from triggering it)
@@ -36,9 +38,7 @@ from web.capture import CaptureError  # noqa: E402
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-          "/style.css": ("style.css", "text/css; charset=utf-8"),
-          "/logo.svg": ("logo.svg", "image/svg+xml"),
-          "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+          "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 
 def make_handler(app, static_dir=STATIC_DIR, quiet=False):
@@ -50,11 +50,14 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             if not quiet:
                 sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
 
-        def _send(self, code, body, ctype, cache="no-store"):
+        def _send(self, code, body, ctype, cache="no-store", sandbox=False):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if sandbox:  # a replaceable SVG must not be able to run script if opened directly
+                self.send_header("Content-Security-Policy", "sandbox")
             self.end_headers()
             self.wfile.write(body)
 
@@ -70,6 +73,13 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 except OSError:
                     return self._json(404, {"ok": False, "error": "not found"})
                 return self._send(200, body, ctype, cache="no-cache")
+            if path in ("/logo.svg", "/favicon.svg"):
+                body = app.branding.logo() if path == "/logo.svg" else app.branding.favicon()
+                if body is None:
+                    return self._json(404, {"ok": False, "error": "not found"})
+                return self._send(200, body, "image/svg+xml", cache="no-cache", sandbox=True)
+            if path == "/api/branding":
+                return self._json(200, app.branding.describe())
             if path == "/api/status":
                 try:
                     return self._json(200, app.status())
@@ -119,8 +129,11 @@ def build_app(args):
     from web.sensor_reader import SensorReader
     from web.status import StatusCollector
 
+    from web.branding import Branding
+
     sensors = None if args.no_sensors else SensorReader(args.i2c_bus)
-    return WebApp(StatusCollector(sensor_reader=sensors), FrameGrabber(sensor_reader=sensors))
+    return WebApp(StatusCollector(sensor_reader=sensors), FrameGrabber(sensor_reader=sensors),
+                  Branding(args.branding_dir))
 
 
 def main():
@@ -129,6 +142,8 @@ def main():
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--i2c-bus", default="/dev/i2c-2")
     ap.add_argument("--no-sensors", action="store_true", help="do not read the sensors")
+    ap.add_argument("--branding-dir", default="/etc/canary/branding",
+                    help="directory with this build's own logo.svg, favicon.svg and brand.conf")
     args = ap.parse_args()
     server = make_server(build_app(args), args.host, args.port)
     print("CANARY web interface on http://{}:{}/".format(args.host, args.port), flush=True)

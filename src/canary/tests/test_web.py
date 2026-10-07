@@ -20,6 +20,7 @@ import camera_lock  # noqa: E402
 from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH  # noqa: E402
 from web import capture, png, server, status  # noqa: E402
 from web.app import CaptureInProgress, WebApp  # noqa: E402
+from web.branding import Branding  # noqa: E402
 
 
 def decode_png(data):
@@ -323,10 +324,19 @@ class FakeCollector:
         return {"system_id": "canary-22e5", "time_unix": 1.0}
 
 
+BRAND_LOGO = ('<svg width="480" height="112" xmlns="http://www.w3.org/2000/svg">'
+              '<svg x="30" y="24" width="64" height="64" viewBox="0 0 64 64"><circle r="3"/></svg></svg>')
+
+
 class AppAndServerTests(unittest.TestCase):
     def setUp(self):
+        self._btmp = tempfile.TemporaryDirectory()
+        self.override = Path(self._btmp.name) / "etc"
+        self.default = Path(self._btmp.name) / "branding"
+        self.override.mkdir()
+        self.default.mkdir()
         self.grabber = FakeGrabber()
-        self.app = WebApp(FakeCollector(), self.grabber)
+        self.app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]))
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True)
@@ -335,6 +345,7 @@ class AppAndServerTests(unittest.TestCase):
     def tearDown(self):
         self.httpd.shutdown()
         self.httpd.server_close()
+        self._btmp.cleanup()
 
     def req(self, path, method="GET", headers=None):
         hdrs = {"X-CANARY": "1"} if method == "POST" and headers is None else (headers or {})
@@ -347,32 +358,50 @@ class AppAndServerTests(unittest.TestCase):
             return e.code, e.headers, e.read()
 
     def test_the_page_and_its_files_are_served(self):
-        for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css"),
-                            ("/logo.svg", "image/svg+xml"), ("/favicon.svg", "image/svg+xml")):
+        for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
             code, headers, body = self.req(path)
             self.assertEqual(code, 200, path)
             self.assertTrue(headers["Content-Type"].startswith(ctype), path)
             self.assertGreater(len(body), 100)
 
-    def test_the_branding_files_are_well_formed_and_the_logo_matches_the_original(self):
-        import xml.etree.ElementTree as ET
+    def test_with_no_branding_files_there_is_no_logo_icon_or_notice(self):
+        self.assertEqual(json.loads(self.req("/api/branding")[2]),
+                         {"title": "CANARY", "notice": "", "logo": None, "favicon": False})
+        self.assertEqual(self.req("/logo.svg")[0], 404)
+        self.assertEqual(self.req("/favicon.svg")[0], 404)
+
+    def test_the_default_logo_notice_and_derived_icon_are_served(self):
+        (self.default / "canary-logo.svg").write_text(BRAND_LOGO)
+        (self.default / "notice.txt").write_text("# note\nCANARY is a trademark of Test Ltd.\n")
+        d = json.loads(self.req("/api/branding")[2])
+        self.assertEqual((d["logo"], d["favicon"], d["notice"]), ("default", True, "CANARY is a trademark of Test Ltd."))
         for path in ("/logo.svg", "/favicon.svg"):
-            root = ET.fromstring(self.req(path)[2])
-            self.assertTrue(root.tag.endswith("svg"), path)
-        original = Path(__file__).resolve().parents[3] / "docs" / "branding" / "canary-logo.svg"
-        if not original.exists():  # only src/ is deployed to the board
-            self.skipTest("docs/branding is not present")
-        def artwork(text):
-            return text.split("-->", 1)[1].strip()
+            code, headers, body = self.req(path)
+            self.assertEqual((code, headers["Content-Type"]), (200, "image/svg+xml"), path)
+            self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(headers["Content-Security-Policy"], "sandbox")
+            self.assertIn(b"<svg", body)
+        self.assertEqual(self.req("/logo.svg")[2], BRAND_LOGO.encode())
 
-        self.assertEqual(artwork(self.req("/logo.svg")[2].decode()), artwork(original.read_text()))
+    def test_a_builds_own_files_replace_the_defaults(self):
+        (self.default / "canary-logo.svg").write_text(BRAND_LOGO)
+        (self.default / "notice.txt").write_text("CANARY is a trademark of Test Ltd.\n")
+        (self.override / "logo.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        (self.override / "brand.conf").write_text("TITLE=Acme Sampler\nNOTICE=Acme is a trademark of Acme Ltd.\n")
+        d = json.loads(self.req("/api/branding")[2])
+        self.assertEqual(d, {"title": "Acme Sampler", "notice": "Acme is a trademark of Acme Ltd.",
+                             "logo": "custom", "favicon": False})
+        self.assertEqual(self.req("/logo.svg")[2], b"<svg xmlns='http://www.w3.org/2000/svg'/>")
+        self.assertEqual(self.req("/favicon.svg")[0], 404)  # no CANARY icon for a build with its own logo
 
-    def test_the_page_points_at_the_logo_and_names_the_trademark(self):
+    def test_the_source_tree_holds_no_canary_artwork_or_trademark_wording(self):
+        static = Path(server.STATIC_DIR)
+        self.assertEqual(sorted(p.name for p in static.iterdir()), ["app.js", "index.html", "style.css"])
         page = self.req("/")[2].decode()
-        self.assertIn('src="/logo.svg"', page)
-        self.assertIn('href="/favicon.svg"', page)
+        self.assertIn('id="brand"', page)
+        self.assertNotIn("<svg", page)
+        self.assertNotIn("trademark", page.lower())
         self.assertNotIn('id="ident"', page)
-        self.assertIn("CANARY® is a registered trademark of Nimmo Smith Technologies Limited", page)
 
     def test_status_is_json(self):
         code, _, body = self.req("/api/status")
