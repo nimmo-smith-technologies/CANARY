@@ -1,0 +1,142 @@
+(footprint "Pololu_U1V11x_1x04_P2.54mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Pololu U1V11F5 5 V step-up regulator module, 4 header holes (VIN, GND, SHDN, VOUT in an order read from the module). Board 11.4 x 15.2 mm, 1.02 mm thick, components up to 1.8 mm. Source: Pololu dimension drawing reg12a (30 Nov 2018, https://www.pololu.com/file/0J1674/step-up-voltage-regulator-u1v11x-dimensions.pdf).")
+	(tags "Pololu module step-up regulator header")
+	(property "Reference" "REF**"
+		(at 3.83 -15.43 0)
+		(layer "F.SilkS")
+		(uuid "968ba69f-81d6-48b2-9f77-ef0fcc7da320")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Pololu_U1V11x_1x04_P2.54mm"
+		(at 3.83 3.77 0)
+		(layer "F.Fab")
+		(uuid "6cd5237c-ea55-4d43-a6dc-a32603917594")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "1b0d4c30-e5b2-43dd-aaad-f30b4528cbf1")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a7640a36-dd3a-4b05-b9a6-b32d1e8e6bc9")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -1.87 -13.93)
+		(end 9.53 1.27)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "5360905b-617e-4b58-b899-ccb3fe86b1e0")
+	)
+	(fp_rect
+		(start -2.12 -14.18)
+		(end 9.78 1.52)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "f9270491-fb9f-4076-8a17-7a1646ab298c")
+	)
+	(fp_rect
+		(start -1.87 -13.93)
+		(end 9.53 1.27)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "af96f0fd-19dc-4a8f-a287-e5922609f1a8")
+	)
+	(fp_text user "component side up; pad 1 = leftmost hole, hole row at the bottom"
+		(at 3.83 -11.93 0)
+		(layer "F.Fab")
+		(uuid "386a8a29-fd13-4726-949a-26f188bbed6b")
+		(effects
+			(font
+				(size 0.7 0.7)
+				(thickness 0.1)
+			)
+		)
+	)
+	(fp_text user "U1V11x 11.4 x 15.2 mm"
+		(at 3.83 -10.43 0)
+		(layer "F.Fab")
+		(uuid "af4417fe-7a2c-467c-9903-ff66448e4ead")
+		(effects
+			(font
+				(size 0.7 0.7)
+				(thickness 0.1)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "ec890c71-bac1-426f-9e56-517e71c9623d")
+	)
+	(pad "2" thru_hole circle
+		(at 2.54 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "31382db7-8c7c-42c8-bee6-0e7fb5898139")
+	)
+	(pad "3" thru_hole circle
+		(at 5.08 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a7c8f5ed-213f-4469-bfa8-99f4dc344a11")
+	)
+	(pad "4" thru_hole circle
+		(at 7.62 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7e09a718-8b8b-4e2b-a5a3-bcda8a1d5176")
+	)
+	(embedded_fonts no)
+)
