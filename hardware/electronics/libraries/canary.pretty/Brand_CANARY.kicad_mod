@@ -1,0 +1,93 @@
+(footprint "Brand_CANARY"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "CANARY name, board revision and licence as silkscreen text. The name is a registered trademark (UK00004396204) of Nimmo Smith Technologies Limited: derivative boards should delete or replace this footprint (see docs/branding). The revision text follows the title block revision of the board.")
+	(tags "brand logo silkscreen revision")
+	(property "Reference" "G***"
+		(at 0 -4 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "30737322-81a1-41b7-8e51-b931f62517d3")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Brand_CANARY"
+		(at 0 4 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "4e500b5d-a593-4655-9203-993941dc0a11")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "df9c2fcc-1e9a-4935-ae49-51151c08e049")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "e0e886b2-8f2d-43e1-ab6d-b7252f7cc989")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr board_only exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_text user "CANARY"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(uuid "eb783f2d-4c17-46f5-9434-c38a9ea5f5ac")
+		(effects
+			(font
+				(size 2.5 2.5)
+				(thickness 0.4)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "camera PCB v${REVISION}"
+		(at 0 2.6 0)
+		(layer "F.SilkS")
+		(uuid "f75590a8-ea0c-41e3-9818-0e41293f35e1")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "CERN-OHL-S-2.0"
+		(at 0 4 0)
+		(layer "F.SilkS")
+		(uuid "35c797cd-4a6a-416b-91b2-948f220f498c")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(embedded_fonts no)
+)

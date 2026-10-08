@@ -81,7 +81,7 @@
 			(type solid)
 		)
 		(fill no)
-		(layer "Rescue")
+		(layer "Dwgs.User")
 		(uuid "4af89291-8514-4e95-9482-2a1b26b60817")
 	)
 	(fp_text user "P1"
