@@ -173,6 +173,24 @@ a reboot; an earlier failure on that machine was not explained). It did not
 resolve from an Android phone (Chrome), where only the IP address works
 (2026-10-07).
 
+## Boot log
+
+`canary-bootlog.service` (installed by `system/install.sh`, running `canary/bootlog.py`) appends one record
+per boot to `/var/lib/canary/boot.log`, and a `--- clean shutdown` marker when the board is shut down in an orderly
+way. A boot record not followed by that marker was not shut down cleanly (power loss, brown-out, hang, force-off);
+the next record says so in `previous_shutdown`. A record holds:
+
+- the PMIC (TPS65219): `POWER_UP_STATUS_REG` decoded (power-up source, state, retry count; after two failed
+  power-up retries it stays in INITIALIZE until VSYS is power-cycled, which would show as `retry=3`), the fault
+  flags (`pmic_faults`, with the raw registers 0x2B-0x33) and two configuration registers. The reads clear nothing.
+  The kernel driver handles the PMIC interrupt earlier in the boot and may already have cleared fault flags.
+- the DS3231 oscillator-stop flag and temperature (follows the temperature inside the housing near the board),
+  the battery voltage from the ADC, the SoC thermal zones, the USB devices present (the camera and the WiFi
+  dongle), free space, and counts of kernel Oops/WARNING lines and ext4 journal recoveries.
+
+An item that cannot be read is recorded as `unreadable (...)`. `python3 canary/bootlog.py --print` shows a record
+without writing the file. The log is trimmed to about 100 kB when it passes 200 kB.
+
 ## Base image
 
 Debian 13.3 (trixie), kernel `6.12.57-ti-arm64-r58`. Pinned image, checksum,

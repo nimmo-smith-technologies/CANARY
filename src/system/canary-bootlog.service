@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Records how the board came up (PMIC power-up status and faults, battery voltage, RTC
+# temperature, ...) in /var/lib/canary/boot.log at start, and a clean-shutdown marker
+# at stop, so an unexpected reset can be recognised afterwards (issue #25).
+
+[Unit]
+Description=CANARY boot log (PMIC status, battery, temperatures)
+After=canary-rtc-load.service local-fs.target
+Wants=canary-rtc-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=canary
+StateDirectory=canary
+ExecStart=/usr/bin/python3 /usr/local/lib/canary/bootlog.py start
+ExecStop=/usr/bin/python3 /usr/local/lib/canary/bootlog.py stop
+
+[Install]
+WantedBy=multi-user.target

@@ -7,7 +7,8 @@
 # stock-image services CANARY doesn't use (Node-RED, code-server), which
 # were holding up shutdown, and installs the shutdown hook that makes a
 # power-off cut the PMIC's power, and the service that creates the system ID and
-# sets the hostname from the WiFi dongle's MAC address (issue #36). Idempotent.
+# sets the hostname from the WiFi dongle's MAC address (issue #36), and the boot log service
+# (issue #25). Idempotent.
 # Run on the board itself, as root:
 #     sudo ./install.sh
 
@@ -44,4 +45,14 @@ if [ -e /sys/class/net/wlan0 ]; then
 else
 	echo "wlan0 is not present: the system ID and hostname are set when the dongle first appears"
 fi
+echo "  - installing the boot log service (canary-bootlog)"
+mkdir -p /usr/local/lib/canary
+for f in bootlog.py sensors.py identity.py battery.py; do
+	install -m 0644 "$DIR/../canary/$f" "/usr/local/lib/canary/$f"
+done
+install -m 0644 "$DIR/canary-bootlog.service" /etc/systemd/system/canary-bootlog.service
+systemctl daemon-reload
+systemctl enable canary-bootlog.service
+systemctl restart canary-bootlog.service
+echo "canary-bootlog: $(systemctl is-active canary-bootlog.service); the record is in /var/lib/canary/boot.log"
 echo "stop timeout: $(systemctl show -p DefaultTimeoutStopUSec)"
