@@ -30,7 +30,11 @@ outline as seen from the microSD face; the files are CC-BY-SA-4.0, openbeagle.or
 Pins 3 to 34 are surface-mount pads on the board file (1.90 x 1.02 mm, two rows 5.83 mm apart); the socket contacts
 are assumed to lie on the 2.54 mm grid defined by the through-hole pins (**unverified** against the socket fitted to
 the PB2). Because the PB2 is mounted face-down, its pin pattern appears mirrored when seen from the PCB's top
-face. The choice of mirror axis (which fixes the PB2's orientation along the tube) is **TBD**.
+face. Decision of 2026-10-08: the PB2 is flipped about its long axis, so its x direction is unchanged and the J4 debug
+connector (left end of the PB2 drawing, microSD face) is at the bulkhead end of the PCB; the USB-C port (right end,
+LED face) and the WiFi dongle are at the far end. In the PCB frame (x along the tube axis, origin at the PB2 outline's
+lower-left corner, y up as seen from above) the header rows are: P1 odd pins y = 31.495 mm, P1 even pins y = 28.955 mm,
+P2 odd pins y = 6.095 mm, P2 even pins y = 3.555 mm; x as in the table (pins 1, 2 at 49.115 mm).
 
 ## 2. Header pin assignments
 
@@ -112,7 +116,10 @@ Passives:
 | Tube internal diameter | 49.5 ± 1.5 mm; design to 48.0 mm | Blue Robotics WTE locking tube page |
 | Battery PKCELL LP803860 | 62 x 38.5 x 8.5 mm maximum, 100 mm UL1007 24 AWG leads | Cell datasheet, page 5 |
 | PB2 | 55.05 x 35.05 mm outline, 1.6 mm PCB; maximum height 13.6 (units not stated) | PB2 RevA files; docs.beagleboard.io |
+| Bulkhead (WTE2 flange cap, BR-100276-004; STEP BR-102922-004_RevB) | One solid 63.5 x 58.0 x 21.7 mm, tube axis along Z. Four M10 penetrator holes at (±14.1, 0) and (0, ±14.1) mm; four 2.5 mm holes at (±15.2, ±15.2) mm (square 30.4 mm); eight 2.0 mm holes at about 21.7 mm radius | Blue Robotics STEP, read with FreeCAD |
+| PCB mounting | A 3D-printed holder (to be designed) fixes the PCB to the four 2.5 mm holes; the PCB lies along the tube axis | Decision of 2026-10-08 |
 | Wire connectors | Vertical PH headers need headroom for the wire bend; place along the tube axis, away from the PB2 stack | |
+| Connector ends | Bulkhead end: J_BAR, J_CEL, J_LASER (next to the penetrators), J4 debug cable access with clearance. Far end: J_CAM, the USB-C port and dongle | Decision of 2026-10-08 |
 
 Other placement constraints: the four user LEDs stay visible through the acrylic wall; the reed switch and magnet
 positions need testing through the wall (#25); the receiver coil position (#26) fixes where the receiver connector
@@ -146,6 +153,6 @@ stack fit (PCB, headers, PB2, battery) has not been computed yet; the battery al
 - Bench measurements: laser PLUS characterisation, driver behaviour at the disabled-boost pass-through voltage,
   decoupling at the 1 A pulse (including ground bounce on the shared return with the real cable), off-state current.
 - Choices: the default-off arrangement for the 9 V enable, whether driver EN goes to a GPIO (assumed yes, J_LASER
-  carries it), the divider filter capacitor value, the PB2 mirror axis, J_LASER and other JST part numbers, and #26.
+  carries it), the divider filter capacitor value, J_LASER and other JST part numbers, and #26.
 - Footprints: the Pololu drawings for both boost modules are in hand (pin order along the edge to be read from the
   modules); the DFR0819 header pitch and hole positions need measuring (section 4).

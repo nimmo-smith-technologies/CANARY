@@ -27,8 +27,8 @@ hardware/
 │       ├── stl/
 │       └── step/
 └── electronics/
-    ├── schematics/   schematic source files
-    ├── pcb/          PCB layout source files
+    ├── camera-pcb/   KiCad project: schematic and layout source files
+    ├── libraries/    project symbols and footprints (canary.kicad_sym, canary.pretty)
     └── exports/      generated manufacturing outputs
         ├── gerbers/
         └── bom/

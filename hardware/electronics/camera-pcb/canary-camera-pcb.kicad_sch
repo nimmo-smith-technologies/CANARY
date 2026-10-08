@@ -1,0 +1,22 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73")
+	(paper "A4")
+	(title_block
+		(title "CANARY camera-housing PCB")
+		(date "2026-10-08")
+		(rev "0.1 draft")
+		(company "Nimmo Smith Technologies Limited")
+		(comment 1 "SPDX-License-Identifier: CERN-OHL-S-2.0")
+		(comment 2 "SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited")
+		(comment 3 "Requirements: hardware/electronics/netlist-and-bom-draft.md; issues #16, #17")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)
