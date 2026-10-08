@@ -22,3 +22,4 @@ _autosave-*
 fp-info-cache
 *.kicad_sch-bak
 *.kicad_pcb-bak
+.history/

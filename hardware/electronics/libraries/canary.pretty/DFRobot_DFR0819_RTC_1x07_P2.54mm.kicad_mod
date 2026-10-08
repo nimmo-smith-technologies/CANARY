@@ -1,0 +1,253 @@
+(footprint "DFRobot_DFR0819_RTC_1x07_P2.54mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "DFRobot DFR0819 DS3231 RTC module on a 1x07 male header (VCC, GND, SCL, SDA, INT, RST, 32K), module lying flat with the battery holder on the back, facing away from the PCB so the cell can be replaced. Drawn as seen from above (module back side up): pins along the left edge, VCC at the top. Module outline 22.5 x 21 mm. Measured on the module 2026-10-08: pin pitch 2.54 mm, pin row 1.5 mm from its long edge, VCC and the first mounting hole both 3.0 mm from the end edge; mounting holes 2.5 mm diameter, 15 mm apart, centred 2.2 mm from the edge opposite the pins; overall height 8.5 mm. The 2.7 mm unplated holes take M2.5 standoffs (optional support).")
+	(tags "RTC DS3231 DFR0819 module")
+	(property "Reference" "REF**"
+		(at 10.5 -4 0)
+		(layer "F.SilkS")
+		(uuid "6f1c9e7f-9de2-4c38-a653-8d6136eca2ad")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "DFRobot_DFR0819_RTC_1x07_P2.54mm"
+		(at 8 21.5 0)
+		(layer "F.Fab")
+		(uuid "f12dff55-233f-4b29-be1d-12d84ec6b5c7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0a0b6fb7-3797-4784-94b8-7db25ea7e653")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "5b22ec04-05d3-4d3f-a14b-b25be92a5b4f")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -1.5 -3)
+		(end 21 18)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "454f7da6-1518-4a35-91f6-567e32a48d19")
+	)
+	(fp_rect
+		(start -1.75 -3.25)
+		(end 21.25 18.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "2bb71b39-da69-46c7-abee-4a77fe3fafc7")
+	)
+	(fp_rect
+		(start -1.5 -3)
+		(end 21 18)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "acfd627d-39ef-4c5c-a740-2a8f2b256284")
+	)
+	(fp_text user "VCC"
+		(at 2.2 0 0)
+		(layer "F.Fab")
+		(uuid "b7ddd0b3-6e0f-4628-932f-66791a6ceef4")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "GND"
+		(at 2.2 2.54 0)
+		(layer "F.Fab")
+		(uuid "e32a866a-ac09-4c36-84b3-60ef353d5e3f")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "SCL"
+		(at 2.2 5.08 0)
+		(layer "F.Fab")
+		(uuid "869826d7-f307-45ad-9040-97d9aef6cc8d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "SDA"
+		(at 2.2 7.62 0)
+		(layer "F.Fab")
+		(uuid "a8da424f-f3f3-4379-b94b-85f9b0fefbdc")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "INT"
+		(at 2.2 10.16 0)
+		(layer "F.Fab")
+		(uuid "d5b4757d-1afe-4b0e-9a53-1ab8773a41a6")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "RST"
+		(at 2.2 12.7 0)
+		(layer "F.Fab")
+		(uuid "491592fb-981f-46cf-8aaf-3b71bd51e9e9")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "32K"
+		(at 2.2 15.24 0)
+		(layer "F.Fab")
+		(uuid "42103b09-f909-47fa-adf6-8ca888d397c0")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+			(justify left)
+		)
+	)
+	(fp_text user "module height 8.5 mm, battery side up"
+		(at 5.5 23 0)
+		(layer "F.Fab")
+		(uuid "7b5dfc84-b190-4574-bcd1-6ea7cda57b16")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+		)
+	)
+	(pad "" np_thru_hole circle
+		(at 18.8 0)
+		(size 2.7 2.7)
+		(drill 2.7)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4422b623-8073-4c80-b5ee-b33601c37341")
+	)
+	(pad "" np_thru_hole circle
+		(at 18.8 15)
+		(size 2.7 2.7)
+		(drill 2.7)
+		(layers "*.Cu" "*.Mask")
+		(uuid "5974d125-fe52-4046-8fbb-74fbfd01085a")
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "6f5c9734-c1b4-4c45-b713-0acee6e3a5ee")
+	)
+	(pad "2" thru_hole circle
+		(at 0 2.54)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "8bc2018d-ff0f-4613-9def-2ee147675fc6")
+	)
+	(pad "3" thru_hole circle
+		(at 0 5.08)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "3a812e36-ba8d-45a0-8ef6-7992a7a06956")
+	)
+	(pad "4" thru_hole circle
+		(at 0 7.62)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "44a4e6b5-99df-4eda-b553-d9b9fbf5fd16")
+	)
+	(pad "5" thru_hole circle
+		(at 0 10.16)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "81aa5342-8e78-44df-8776-504e6bde3c37")
+	)
+	(pad "6" thru_hole circle
+		(at 0 12.7)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "861dd9f6-aef4-4dc8-a609-49bde516fc40")
+	)
+	(pad "7" thru_hole circle
+		(at 0 15.24)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "53512642-4e7f-4fd4-ad0b-b4c8a7a8a65d")
+	)
+	(embedded_fonts no)
+)

@@ -240,7 +240,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": ""
+      "sch_revision": "0.1 draft"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -658,13 +658,18 @@
       {
         "filename": "canary-camera-pcb.kicad_sch",
         "name": "canary-camera-pcb",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
       }
     ],
     "used_designators": "",
     "variants": []
   },
-  "sheets": [],
+  "sheets": [
+    [
+      "5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73",
+      "canary-camera-pcb"
+    ]
+  ],
   "text_variables": {},
   "tuning_profiles": {
     "meta": {

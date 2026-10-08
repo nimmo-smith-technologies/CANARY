@@ -2,6 +2,209 @@
 	(version 20251024)
 	(generator "kicad_symbol_editor")
 	(generator_version "10.0")
+	(symbol "DFRobot_DFR0819_RTC"
+		(pin_names
+			(offset 1.016)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "U"
+			(at 0 7.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "DFRobot_DFR0819_RTC"
+			(at 0 -7.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "canary:DFRobot_DFR0819_RTC_1x07_P2.54mm"
+			(at 0 -9.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "DFRobot DFR0819 DS3231 RTC module (I2C 0x68, CR1220 backup, 10k pull-ups on SCL, SDA, INT and 32kHz on the module). Pin order from the DFR0819 schematic V1.0: VCC, GND, SCL, SDA, INT, RST, 32K."
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "DFRobot_DFR0819_RTC_1_1"
+			(rectangle
+				(start -7.62 6.35)
+				(end 7.62 -6.35)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(pin power_in line
+				(at -10.16 3.81 0)
+				(length 2.54)
+				(name "VCC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -10.16 1.27 0)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -10.16 -1.27 0)
+				(length 2.54)
+				(name "SCL"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -10.16 -3.81 0)
+				(length 2.54)
+				(name "SDA"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin open_collector line
+				(at 10.16 3.81 180)
+				(length 2.54)
+				(name "INT"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 1.27 180)
+				(length 2.54)
+				(name "RST"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin open_collector line
+				(at 10.16 -1.27 180)
+				(length 2.54)
+				(name "32K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 	(symbol "PocketBeagle2_Headers"
 		(pin_names
 			(offset 1.016)
@@ -66,8 +269,8 @@
 		)
 		(symbol "PocketBeagle2_Headers_1_1"
 			(rectangle
-				(start -12.7 25.4)
-				(end 12.7 -22.86)
+				(start -20.32 25.4)
+				(end 20.32 -22.86)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -77,7 +280,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 22.86 0)
+				(at -22.86 22.86 0)
 				(length 2.54)
 				(name "VIN_5V"
 					(effects
@@ -95,7 +298,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 22.86 180)
+				(at 22.86 22.86 180)
 				(length 2.54)
 				(name "AA19"
 					(effects
@@ -113,7 +316,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 20.32 0)
+				(at -22.86 20.32 0)
 				(length 2.54)
 				(name "F18"
 					(effects
@@ -131,7 +334,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 20.32 180)
+				(at 22.86 20.32 180)
 				(length 2.54)
 				(name "D20"
 					(effects
@@ -149,7 +352,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 17.78 0)
+				(at -22.86 17.78 0)
 				(length 2.54)
 				(name "AB10"
 					(effects
@@ -167,7 +370,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 17.78 180)
+				(at 22.86 17.78 180)
 				(length 2.54)
 				(name "AD18"
 					(effects
@@ -185,7 +388,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 15.24 0)
+				(at -22.86 15.24 0)
 				(length 2.54)
 				(name "USB_5V"
 					(effects
@@ -203,7 +406,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 15.24 180)
+				(at 22.86 15.24 180)
 				(length 2.54)
 				(name "A20"
 					(effects
@@ -221,7 +424,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 12.7 0)
+				(at -22.86 12.7 0)
 				(length 2.54)
 				(name "USB1_DM"
 					(effects
@@ -239,7 +442,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 12.7 180)
+				(at 22.86 12.7 180)
 				(length 2.54)
 				(name "A18"
 					(effects
@@ -257,7 +460,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 10.16 0)
+				(at -22.86 10.16 0)
 				(length 2.54)
 				(name "USB1_DP"
 					(effects
@@ -275,7 +478,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 10.16 180)
+				(at 22.86 10.16 180)
 				(length 2.54)
 				(name "A19"
 					(effects
@@ -293,7 +496,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 7.62 0)
+				(at -22.86 7.62 0)
 				(length 2.54)
 				(name "N20"
 					(effects
@@ -311,7 +514,7 @@
 				)
 			)
 			(pin power_out line
-				(at 15.24 7.62 180)
+				(at 22.86 7.62 180)
 				(length 2.54)
 				(name "VDD_3V3"
 					(effects
@@ -329,7 +532,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 5.08 0)
+				(at -22.86 5.08 0)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -347,7 +550,7 @@
 				)
 			)
 			(pin power_in line
-				(at 15.24 5.08 180)
+				(at 22.86 5.08 180)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -365,7 +568,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 2.54 0)
+				(at -22.86 2.54 0)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -383,7 +586,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 2.54 180)
+				(at 22.86 2.54 180)
 				(length 2.54)
 				(name "N17752861"
 					(effects
@@ -401,7 +604,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 0 0)
+				(at -22.86 0 0)
 				(length 2.54)
 				(name "AD22"
 					(effects
@@ -419,7 +622,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 0 180)
+				(at 22.86 0 180)
 				(length 2.54)
 				(name "Y24"
 					(effects
@@ -437,7 +640,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -2.54 0)
+				(at -22.86 -2.54 0)
 				(length 2.54)
 				(name "AE22"
 					(effects
@@ -455,7 +658,7 @@
 				)
 			)
 			(pin power_in line
-				(at 15.24 -2.54 180)
+				(at 22.86 -2.54 180)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -473,7 +676,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -5.08 0)
+				(at -22.86 -5.08 0)
 				(length 2.54)
 				(name "AC21"
 					(effects
@@ -491,7 +694,7 @@
 				)
 			)
 			(pin power_out line
-				(at 15.24 -5.08 180)
+				(at 22.86 -5.08 180)
 				(length 2.54)
 				(name "VSYS"
 					(effects
@@ -509,7 +712,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -7.62 0)
+				(at -22.86 -7.62 0)
 				(length 2.54)
 				(name "AB20"
 					(effects
@@ -527,7 +730,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -7.62 180)
+				(at 22.86 -7.62 180)
 				(length 2.54)
 				(name "D6"
 					(effects
@@ -545,7 +748,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -10.16 0)
+				(at -22.86 -10.16 0)
 				(length 2.54)
 				(name "AE23"
 					(effects
@@ -563,7 +766,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -10.16 180)
+				(at 22.86 -10.16 180)
 				(length 2.54)
 				(name "B3"
 					(effects
@@ -581,7 +784,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -12.7 0)
+				(at -22.86 -12.7 0)
 				(length 2.54)
 				(name "Y20"
 					(effects
@@ -599,7 +802,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -12.7 180)
+				(at 22.86 -12.7 180)
 				(length 2.54)
 				(name "E14"
 					(effects
@@ -617,7 +820,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -15.24 0)
+				(at -22.86 -15.24 0)
 				(length 2.54)
 				(name "Y22"
 					(effects
@@ -635,7 +838,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -15.24 180)
+				(at 22.86 -15.24 180)
 				(length 2.54)
 				(name "D14"
 					(effects
@@ -653,7 +856,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -17.78 0)
+				(at -22.86 -17.78 0)
 				(length 2.54)
 				(name "A17"
 					(effects
@@ -671,7 +874,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -17.78 180)
+				(at 22.86 -17.78 180)
 				(length 2.54)
 				(name "AD23"
 					(effects
@@ -689,7 +892,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -20.32 0)
+				(at -22.86 -20.32 0)
 				(length 2.54)
 				(name "AE21"
 					(effects
@@ -707,7 +910,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -20.32 180)
+				(at 22.86 -20.32 180)
 				(length 2.54)
 				(name "B17"
 					(effects
@@ -727,8 +930,8 @@
 		)
 		(symbol "PocketBeagle2_Headers_2_1"
 			(rectangle
-				(start -12.7 25.4)
-				(end 12.7 -22.86)
+				(start -20.32 25.4)
+				(end 20.32 -22.86)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -738,7 +941,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 22.86 0)
+				(at -22.86 22.86 0)
 				(length 2.54)
 				(name "AD24"
 					(effects
@@ -756,7 +959,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 22.86 180)
+				(at 22.86 22.86 180)
 				(length 2.54)
 				(name "U22"
 					(effects
@@ -774,7 +977,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 20.32 0)
+				(at -22.86 20.32 0)
 				(length 2.54)
 				(name "AB22"
 					(effects
@@ -792,7 +995,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 20.32 180)
+				(at 22.86 20.32 180)
 				(length 2.54)
 				(name "V24"
 					(effects
@@ -810,7 +1013,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 17.78 0)
+				(at -22.86 17.78 0)
 				(length 2.54)
 				(name "B5"
 					(effects
@@ -828,7 +1031,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 17.78 180)
+				(at 22.86 17.78 180)
 				(length 2.54)
 				(name "W25"
 					(effects
@@ -846,7 +1049,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 15.24 0)
+				(at -22.86 15.24 0)
 				(length 2.54)
 				(name "A5"
 					(effects
@@ -864,7 +1067,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 15.24 180)
+				(at 22.86 15.24 180)
 				(length 2.54)
 				(name "W24"
 					(effects
@@ -882,7 +1085,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 12.7 0)
+				(at -22.86 12.7 0)
 				(length 2.54)
 				(name "A15"
 					(effects
@@ -900,7 +1103,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 12.7 180)
+				(at 22.86 12.7 180)
 				(length 2.54)
 				(name "AD21"
 					(effects
@@ -918,7 +1121,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 10.16 0)
+				(at -22.86 10.16 0)
 				(length 2.54)
 				(name "B15"
 					(effects
@@ -936,7 +1139,7 @@
 				)
 			)
 			(pin input line
-				(at 15.24 10.16 180)
+				(at 22.86 10.16 180)
 				(length 2.54)
 				(name "PWR_BTN"
 					(effects
@@ -954,7 +1157,7 @@
 				)
 			)
 			(pin power_out line
-				(at -15.24 7.62 0)
+				(at -22.86 7.62 0)
 				(length 2.54)
 				(name "VSYS"
 					(effects
@@ -972,7 +1175,7 @@
 				)
 			)
 			(pin power_in line
-				(at 15.24 7.62 180)
+				(at 22.86 7.62 180)
 				(length 2.54)
 				(name "VBAT"
 					(effects
@@ -990,7 +1193,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 5.08 0)
+				(at -22.86 5.08 0)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -1008,7 +1211,7 @@
 				)
 			)
 			(pin passive line
-				(at 15.24 5.08 180)
+				(at 22.86 5.08 180)
 				(length 2.54)
 				(name "BAT_TS"
 					(effects
@@ -1026,7 +1229,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 2.54 0)
+				(at -22.86 2.54 0)
 				(length 2.54)
 				(name "AC24"
 					(effects
@@ -1044,7 +1247,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 2.54 180)
+				(at 22.86 2.54 180)
 				(length 2.54)
 				(name "V21"
 					(effects
@@ -1062,7 +1265,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 0 0)
+				(at -22.86 0 0)
 				(length 2.54)
 				(name "AC20"
 					(effects
@@ -1080,7 +1283,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 0 180)
+				(at 22.86 0 180)
 				(length 2.54)
 				(name "Y25"
 					(effects
@@ -1098,7 +1301,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 -2.54 0)
+				(at -22.86 -2.54 0)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -1116,7 +1319,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -2.54 180)
+				(at 22.86 -2.54 180)
 				(length 2.54)
 				(name "AC25"
 					(effects
@@ -1134,7 +1337,7 @@
 				)
 			)
 			(pin power_out line
-				(at -15.24 -5.08 0)
+				(at -22.86 -5.08 0)
 				(length 2.54)
 				(name "VDD_3V3"
 					(effects
@@ -1152,7 +1355,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -5.08 180)
+				(at 22.86 -5.08 180)
 				(length 2.54)
 				(name "Y23"
 					(effects
@@ -1170,7 +1373,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -7.62 0)
+				(at -22.86 -7.62 0)
 				(length 2.54)
 				(name "B14"
 					(effects
@@ -1188,7 +1391,7 @@
 				)
 			)
 			(pin input line
-				(at 15.24 -7.62 180)
+				(at 22.86 -7.62 180)
 				(length 2.54)
 				(name "NRESET"
 					(effects
@@ -1206,7 +1409,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -10.16 0)
+				(at -22.86 -10.16 0)
 				(length 2.54)
 				(name "B13"
 					(effects
@@ -1224,7 +1427,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -10.16 180)
+				(at 22.86 -10.16 180)
 				(length 2.54)
 				(name "AB24"
 					(effects
@@ -1242,7 +1445,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -12.7 0)
+				(at -22.86 -12.7 0)
 				(length 2.54)
 				(name "A14"
 					(effects
@@ -1260,7 +1463,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -12.7 180)
+				(at 22.86 -12.7 180)
 				(length 2.54)
 				(name "AA24"
 					(effects
@@ -1278,7 +1481,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -15.24 0)
+				(at -22.86 -15.24 0)
 				(length 2.54)
 				(name "A13"
 					(effects
@@ -1296,7 +1499,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -15.24 180)
+				(at 22.86 -15.24 180)
 				(length 2.54)
 				(name "AB25"
 					(effects
@@ -1314,7 +1517,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -17.78 0)
+				(at -22.86 -17.78 0)
 				(length 2.54)
 				(name "AA25"
 					(effects
@@ -1332,7 +1535,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -17.78 180)
+				(at 22.86 -17.78 180)
 				(length 2.54)
 				(name "AA21"
 					(effects
@@ -1350,7 +1553,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -15.24 -20.32 0)
+				(at -22.86 -20.32 0)
 				(length 2.54)
 				(name "AIN5"
 					(effects
@@ -1368,7 +1571,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 15.24 -20.32 180)
+				(at 22.86 -20.32 180)
 				(length 2.54)
 				(name "AIN7"
 					(effects
