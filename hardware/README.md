@@ -40,12 +40,13 @@ hardware/
 
 | Component        | Tool                          | Version          |
 |------------------|-------------------------------|------------------|
-| Mechanical CAD & Assembly  | FreeCAD                       | 1.1.1            |
-| PCB / schematics | [ KiCad / etc. ]              | [ version ]      |
+| Mechanical CAD & Assembly  | FreeCAD                       | 1.1.4            |
+| PCB / schematics | KiCad                         | 10 (10.0.6)      |
 
 Please use the versions listed above when working on these files — FreeCAD
 files are not always forward or backward compatible, and assembly links are
-sensitive to file format changes between versions.
+sensitive to file format changes between versions. KiCad files saved by a newer
+major version do not open in an older one.
 
 ---
 
