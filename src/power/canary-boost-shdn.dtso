@@ -2,16 +2,21 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
- * Two GPIO outputs, each the enable of a boost regulator:
+ * Three GPIO outputs: the enables of two boost regulators and of the laser driver:
  *   P2.06 (W25, VOUT0_DATA2, GPIO0_47): U1V11F5 boost that powers the
  *         camera (issue #32).
  *   P2.08 (W24, VOUT0_DATA3, GPIO0_48): U3V40F9 9 V boost that powers the
  *         laser driver, switched separately from the camera (issue #16).
- * The pads are unclaimed in the board's default device tree, so without this
- * the GPIO controller's output never reaches the pins.
+ *   P2.10 (AD21, GPIO0_91): the laser driver's EN input, through J_LASER pin 5
+ *         (net LASER_DRV_EN). The driver's EN polarity and pull are not yet
+ *         measured; the board has a pull-down on the line (value TBD).
+ * P2.06 and P2.08 are unclaimed in the board's default device tree, and P2.10
+ * is only an input entry there, so without this the GPIO controller's output
+ * never reaches the pins.
  *
  * Until a program requests a line as an output the pin is high-impedance,
- * and the pull-down to GND on each enable keeps its boost off.
+ * and the pull-down to GND on each enable keeps its boost off (the laser
+ * driver EN line has a pull-down as well).
  *
  * Pad value (AM62X_IOPAD offset/mode) is TI/BeagleBoard's own, from the
  * board's published pinmux catalogue
@@ -42,9 +47,15 @@
 			AM62X_IOPAD(0x00C4, PIN_OUTPUT, 7) /* (W24) VOUT0_DATA3.GPIO0_48 */
 		>;
 	};
+
+	P2_10_laser_drv_en: P2-10-laser-drv-en-pins {
+		pinctrl-single,pins = <
+			AM62X_IOPAD(0x0174, PIN_OUTPUT, 7) /* (AD21) GPIO0_91 */
+		>;
+	};
 };
 
 &main_gpio0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&P2_06_boost_shdn &P2_08_laser_boost_en>;
+	pinctrl-0 = <&P2_06_boost_shdn &P2_08_laser_boost_en &P2_10_laser_drv_en>;
 };

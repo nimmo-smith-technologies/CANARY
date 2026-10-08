@@ -1,0 +1,115 @@
+(footprint "PTC_Bourns_MF-RHT200_P5.1mm_Flat"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Bourns MF-RHT200/32 resettable fuse (PPTC), radial disk, leads bent so the disk lies flat on the board. Pads on the 5.1 mm lead pitch (nominal, +/-0.7 mm), 0.51 mm leads, 0.8 mm holes. The outline is the datasheet envelope (disk up to 9.4 mm wide and 3.0 mm thick, body up to 14.0 mm from the lead exit), lying along +y from the pad row. The same two holes take a bare wire link in place of the fuse. Source: Bourns MF-RHT series datasheet, product dimensions (styles 1-3).")
+	(tags "resettable fuse PPTC radial MF-RHT")
+	(property "Reference" "REF**"
+		(at 2.55 -2.2 0)
+		(layer "F.SilkS")
+		(uuid "6ac1d0f2-7f56-4a49-9d3a-1d4f2a0b7c11")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "MF-RHT200/32"
+		(at 2.55 16.2 0)
+		(layer "F.Fab")
+		(uuid "0e9c6d1b-33a7-4d83-8b36-5a0b5e2d9f42")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b4d2a8e7-5c13-4f0a-9e61-7d3c8a1f2b55")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c91e47a2-0d68-4b3f-a2e5-48f6b7d0c933")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -2.15 1.2)
+		(end 7.25 14)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "1f7b3c52-8e04-4a96-b0d3-6c2e9a5d4e08")
+	)
+	(fp_rect
+		(start -2.4 -1.5)
+		(end 7.5 14.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a6c35d19-47e2-4b70-8f1c-92d8e0b3a741")
+	)
+	(fp_rect
+		(start -2.15 0)
+		(end 7.25 14)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "3d8e0b64-1c9f-4a27-b5e8-0f7a2c6d9b13")
+	)
+	(fp_text user "disk lies flat, leads bent at the pads; max 14.0 x 9.4 x 3.0 mm"
+		(at 2.55 7 90)
+		(layer "F.Fab")
+		(uuid "7e2a9d58-b3c1-4f06-8a4d-5c1e0d7b3a96")
+		(effects
+			(font
+				(size 0.7 0.7)
+				(thickness 0.1)
+			)
+		)
+	)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 1.6 1.6)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "5b0f8e31-a7d4-4c62-9e19-d2c4f6a80b57")
+	)
+	(pad "2" thru_hole circle
+		(at 5.1 0)
+		(size 1.6 1.6)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "e8a4c917-2f3b-4d05-b6a8-1c9d7e0f5324")
+	)
+	(embedded_fonts no)
+)

@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Pololu U1V11F5 5 V step-up regulator module, 4 header holes (VIN, GND, SHDN, VOUT in an order read from the module). Board 11.4 x 15.2 mm, 1.02 mm thick, components up to 1.8 mm. Source: Pololu dimension drawing reg12a (30 Nov 2018, https://www.pololu.com/file/0J1674/step-up-voltage-regulator-u1v11x-dimensions.pdf).")
+	(descr "Pololu U1V11F5 5 V step-up regulator module, 4 header holes (SHDN, VIN, GND, VOUT in the module's order). Fitted with the module's component side toward the PCB (the module turned over), so pad 1 is the hole at the far end of the row from where it would be with the component side up. Board 11.4 x 15.2 mm, 1.02 mm thick, components up to 1.8 mm. Source: Pololu dimension drawing reg12a (30 Nov 2018, https://www.pololu.com/file/0J1674/step-up-voltage-regulator-u1v11x-dimensions.pdf).")
 	(tags "Pololu module step-up regulator header")
 	(property "Reference" "REF**"
 		(at 3.83 -15.43 0)
@@ -84,7 +84,7 @@
 		(layer "F.Fab")
 		(uuid "d547afdf-e91e-4452-828f-be07445249bd")
 	)
-	(fp_text user "component side up; pad 1 = leftmost hole, hole row at the bottom"
+	(fp_text user "component side down (toward the PCB, module turned over); pad 1 = rightmost hole viewed from above, hole row at the bottom"
 		(at 3.83 5.5 0)
 		(layer "F.Fab")
 		(uuid "4eba6b1c-3142-42a4-add7-9989bc1e40ef")
@@ -107,7 +107,7 @@
 		)
 	)
 	(pad "1" thru_hole rect
-		(at 0 0)
+		(at 7.62 0)
 		(size 1.7 1.7)
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
@@ -115,7 +115,7 @@
 		(uuid "37cab356-68fd-42f0-91f6-cdff9495ca61")
 	)
 	(pad "2" thru_hole circle
-		(at 2.54 0)
+		(at 5.08 0)
 		(size 1.7 1.7)
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
@@ -123,7 +123,7 @@
 		(uuid "32fcc82f-a763-42a0-8392-0bd6a6244a28")
 	)
 	(pad "3" thru_hole circle
-		(at 5.08 0)
+		(at 2.54 0)
 		(size 1.7 1.7)
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
@@ -131,7 +131,7 @@
 		(uuid "660f0f83-991b-4edd-bb8a-9225bb2c0f69")
 	)
 	(pad "4" thru_hole circle
-		(at 7.62 0)
+		(at 0 0)
 		(size 1.7 1.7)
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
