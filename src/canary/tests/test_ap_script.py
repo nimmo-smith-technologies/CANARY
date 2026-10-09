@@ -40,8 +40,8 @@ class ApScriptTests(unittest.TestCase):
         self.assertIn("SSID=CANARY-22E5", self.conf.read_text())
 
     def test_a_builds_own_brand_gives_its_own_prefix_in_capitals(self):
-        self.brand.write_text("BRAND=acme\n")
-        self.assertEqual(self.ssid(self.dry_run().stdout), "ACME-22E5")
+        self.brand.write_text("BRAND=yourbrand\n")
+        self.assertEqual(self.ssid(self.dry_run().stdout), "YOURBRAND-22E5")
 
     def test_an_invalid_brand_falls_back_with_a_warning(self):
         self.brand.write_text("BRAND=9bad name\n")
@@ -51,7 +51,7 @@ class ApScriptTests(unittest.TestCase):
 
     def test_a_saved_ssid_is_kept_when_the_brand_changes_later(self):
         self.dry_run()
-        self.brand.write_text("BRAND=acme\n")
+        self.brand.write_text("BRAND=yourbrand\n")
         self.assertEqual(self.ssid(self.dry_run().stdout), "CANARY-22E5")
 
     def test_the_passphrase_is_hidden_in_the_dry_run_output(self):

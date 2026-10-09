@@ -49,9 +49,9 @@ the brand name, so that it does not present itself as CANARY. On the unit, creat
 For example:
 
 ```
-TITLE=Acme Sampler
-NOTICE=Acme is a trademark of Acme Ltd.
-BRAND=acme
+TITLE=YourBrand Sampler
+NOTICE=YourBrand is a trademark of its owner.
+BRAND=yourbrand
 ```
 
 `BRAND` is read when the names are first created. Set it before the first start of

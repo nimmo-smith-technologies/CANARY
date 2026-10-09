@@ -65,9 +65,9 @@ class BrandingTests(unittest.TestCase):
 
     def test_brand_conf_sets_the_title_and_notice(self):
         (self.default / "notice.txt").write_text("CANARY is a trademark of X.\n")
-        (self.override / "brand.conf").write_text("# mine\nTITLE=Acme Sampler\nNOTICE=Acme is a trademark of Acme Ltd.\n")
+        (self.override / "brand.conf").write_text("# mine\nTITLE=YourBrand Sampler\nNOTICE=YourBrand is a trademark of its owner.\n")
         b = self.b()
-        self.assertEqual((b.title(), b.notice()), ("Acme Sampler", "Acme is a trademark of Acme Ltd."))
+        self.assertEqual((b.title(), b.notice()), ("YourBrand Sampler", "YourBrand is a trademark of its owner."))
 
     def test_an_empty_notice_setting_removes_the_default_notice(self):
         (self.default / "notice.txt").write_text("CANARY is a trademark of X.\n")

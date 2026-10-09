@@ -133,11 +133,11 @@ class IdentityScriptTests(unittest.TestCase):
 
     def test_a_builds_own_brand_sets_the_id_and_hostname_prefix(self):
         self.dongle()
-        self.brand("# mine\nBRAND=Acme\n")
+        self.brand("# mine\nBRAND=YourBrand\n")
         r = self.run_script()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.id_file.read_text(), "acme-98038e9f22e5\n")
-        self.assertIn("set-hostname acme-22e5", self.calls())
+        self.assertEqual(self.id_file.read_text(), "yourbrand-98038e9f22e5\n")
+        self.assertIn("set-hostname yourbrand-22e5", self.calls())
 
     def test_an_invalid_brand_falls_back_to_canary_with_a_warning(self):
         for bad in ("9lives", "has space", "way-too-long-a-name-for-this", "under_score"):
@@ -154,7 +154,7 @@ class IdentityScriptTests(unittest.TestCase):
         self.dongle()
         self.id_file.parent.mkdir(parents=True)
         self.id_file.write_text(ID + "\n")  # created as canary-...
-        self.brand("BRAND=acme\n")
+        self.brand("BRAND=yourbrand\n")
         r = self.run_script()
         self.assertEqual(self.id_file.read_text(), ID + "\n")
         self.assertEqual(self.calls(), [])

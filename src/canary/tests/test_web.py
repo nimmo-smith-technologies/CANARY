@@ -433,9 +433,9 @@ class AppAndServerTests(unittest.TestCase):
         (self.default / "canary-logo.svg").write_text(BRAND_LOGO)
         (self.default / "notice.txt").write_text("CANARY is a trademark of Test Ltd.\n")
         (self.override / "logo.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
-        (self.override / "brand.conf").write_text("TITLE=Acme Sampler\nNOTICE=Acme is a trademark of Acme Ltd.\n")
+        (self.override / "brand.conf").write_text("TITLE=YourBrand Sampler\nNOTICE=YourBrand is a trademark of its owner.\n")
         d = json.loads(self.req("/api/branding")[2])
-        self.assertEqual(d, {"title": "Acme Sampler", "notice": "Acme is a trademark of Acme Ltd.",
+        self.assertEqual(d, {"title": "YourBrand Sampler", "notice": "YourBrand is a trademark of its owner.",
                              "logo": "custom", "favicon": False})
         self.assertEqual(self.req("/logo.svg")[2], b"<svg xmlns='http://www.w3.org/2000/svg'/>")
         self.assertEqual(self.req("/favicon.svg")[0], 404)  # no CANARY icon for a build with its own logo
