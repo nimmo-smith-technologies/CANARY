@@ -456,7 +456,8 @@ class LiveServerTests(unittest.TestCase):
         self.grabber = capture.FrameGrabber(hw_factory=lambda: self.hw, lock_path=str(root / "camera.lock"), sleep=lambda s: None)
 
         self.app = WebApp(Collector(), self.grabber, Branding(root / "etc", [root / "branding"]), lock_path=str(root / "camera.lock"),
-                          data_root=str(root / "data"), state_path=str(root / "state.json"), live_hw_factory=lambda: self.hw)
+                          data_root=str(root / "data"), state_path=str(root / "state.json"), live_hw_factory=lambda: self.hw,
+                          power_check=lambda: False)
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
         threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True).start()

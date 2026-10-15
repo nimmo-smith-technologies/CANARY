@@ -5,8 +5,10 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 What the web interface does, apart from speaking HTTP (issue #27).
 """
 import os
+import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,15 +22,44 @@ from web.live import LiveCamera
 from web.preview import PreviewService
 
 
+SHUTDOWN_WORD = "shutdown"      # typed on the page to confirm
+POWEROFF_DELAY_S = 1.5          # lets the answer reach the page before the services stop
+CAN_POWEROFF_CACHE_S = 60.0
+
+
 class CaptureInProgress(CameraBusy):
     """A capture requested from the page is already running."""
+
+
+class ShutdownRefused(Exception):
+    """The instrument is not set up to be powered off by the web service (the polkit rule in src/power)."""
+
+
+class ShutdownInProgress(Exception):
+    """A shutdown has already been requested."""
+
+
+def can_power_off():
+    """Whether the login manager would power the board off for this user without a password (the polkit rule
+    src/power/49-canary-power.rules), asked the way `systemctl poweroff` would be."""
+    try:
+        out = subprocess.run(["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
+                              "org.freedesktop.login1.Manager", "CanPowerOff"],
+                             capture_output=True, text=True, timeout=10).stdout
+        return out.split('"')[1] == "yes"
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return False
+
+
+def power_off():
+    subprocess.run(["systemctl", "--no-ask-password", "poweroff"], check=True, timeout=60)
 
 
 class WebApp:
     def __init__(self, collector, grabber, branding=None, clock_setter=clock.set_clock,
                  lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
                  data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None, live_hw_factory=None,
-                 live_limits=None):
+                 live_limits=None, power_check=can_power_off, poweroff=power_off, poweroff_delay=POWEROFF_DELAY_S):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
@@ -40,13 +71,57 @@ class WebApp:
         self._index = None
         self._capture_lock = threading.Lock()
         self._latest = None
+        self._power_check = power_check
+        self._poweroff = poweroff
+        self._poweroff_delay = poweroff_delay
+        self._can_off = None
+        self._shutting_down = False
+        self._shutdown_lock = threading.Lock()
         self.preview = PreviewService(self, preview_defaults)
         # the live camera shares the camera lock with captures and acquisitions, and the capture's boost settle timing
         self.live = LiveCamera(live_hw_factory or getattr(grabber, "hw_factory", None) or Hardware, lock_path,
                                settle=getattr(grabber, "settle", None), battery=self._battery_mv, **(live_limits or {}))
 
     def status(self):
-        return self.collector.collect()
+        out = dict(self.collector.collect())
+        out["can_shutdown"] = self.can_shutdown()
+        out["shutting_down"] = self._shutting_down
+        return out
+
+    def can_shutdown(self):
+        now = time.monotonic()
+        if self._can_off is None or now - self._can_off[0] > CAN_POWEROFF_CACHE_S:
+            self._can_off = (now, bool(self._power_check()))
+        return self._can_off[1]
+
+    def shutdown(self, confirm, source="unknown"):
+        """Stop the live camera cleanly and power the board off, a moment after this returns. `confirm` must be the
+        typed word. ValueError if it is not, ShutdownRefused if the board may not be powered off from here,
+        ShutdownInProgress if it is already going. Whatever is acquiring is stopped by the shutdown itself (the
+        acquisition loop handles SIGTERM)."""
+        if str(confirm).strip().lower() != SHUTDOWN_WORD:
+            raise ValueError('type "{}" to confirm'.format(SHUTDOWN_WORD))
+        self._can_off = None
+        if not self.can_shutdown():
+            raise ShutdownRefused("this instrument is not set up to be shut down from the page (see src/power/install.sh)")
+        with self._shutdown_lock:
+            if self._shutting_down:
+                raise ShutdownInProgress("the instrument is already shutting down")
+            self._shutting_down = True
+        self.log("shutdown requested by {}".format(source))
+        threading.Thread(target=self._power_off_soon, daemon=True, name="shutdown").start()
+
+    def _power_off_soon(self):
+        time.sleep(self._poweroff_delay)
+        try:
+            self.live.shutdown()          # the camera supply and triggers off first
+        except Exception as exc:
+            self.log("live camera did not stop cleanly before the shutdown: {}".format(exc))
+        try:
+            self._poweroff()
+        except Exception as exc:
+            self.log("power-off failed: {}".format(exc))
+            self._shutting_down = False
 
     def _battery_mv(self):
         try:

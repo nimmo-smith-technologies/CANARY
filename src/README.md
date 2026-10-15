@@ -58,8 +58,9 @@ It is safe to re-run.
 The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (with
 the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve. It
 has three pages, linked under the logo. **Status** shows the system ID, time,
-battery, storage, pressure, temperature, acquisition state and WiFi, and offers to
-set the clock. **Preview** takes a triggered image or shows a recorded frame and
+battery, storage, pressure, temperature (not read while the camera is running),
+acquisition state and WiFi, offers to set the clock, and has a Power section that shuts the
+instrument down (below). **Preview** takes a triggered image or shows a recorded frame and
 reconstructs it one plane at a time (see Preview below); a captured image is a PNG
 with the frame metadata embedded. **Data** lists the recorded runs and downloads or
 deletes them (see Data store and downloads). There is no login: the WiFi passphrase
@@ -141,6 +142,17 @@ settings (pixel size 3 µm for the OV9281, wavelength 565 nm, refractive index 1
 and each browser keeps its own changes. **The offset (the air-equivalent distance from the sensor to the front
 of the sample volume) is a placeholder until it is measured**; the wavelength is the laser's as drawn in
 `docs/diagrams/power-usb-architecture.drawio`.
+
+### Shutdown
+
+The Status page's Power section shuts the instrument down: "Shut down instrument…", a warning of what it does
+(the WiFi goes away and only a magnet tap on the reed switch wakes it), and a field in which the word `shutdown`
+must be typed before "Shut down now" is enabled. `POST /api/shutdown` needs the `X-CANARY` header and the same word,
+and the server checks both. It stops the live camera cleanly (camera supply and triggers off), then runs
+`systemctl poweroff` 1.5 s later so the answer reaches the page; an acquisition that is running is stopped by the
+shutdown itself (it handles SIGTERM). The page shows the section only as usable when the login manager would
+power the board off for the `canary` user (`busctl ... CanPowerOff`, from the polkit rule `src/power/49-canary-power.rules`,
+installed by `src/power/install.sh`); otherwise it says it is not set up. Nothing on the page can undo a shutdown.
 
 ## Data store and downloads
 

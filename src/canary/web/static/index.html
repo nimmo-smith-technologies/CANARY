@@ -29,6 +29,19 @@
     <p id="loading">Loading…</p>
     <dl id="status"></dl>
   </section>
+
+  <section class="card" id="powercard" aria-labelledby="h-power" hidden>
+    <h2 id="h-power">Power</h2>
+    <button id="shutdown" type="button" class="secondary">Shut down instrument…</button>
+    <div id="shutconfirm" hidden>
+      <p id="shutwarn"></p>
+      <p><label for="shuttext">Type <b>shutdown</b> to confirm:</label>
+        <input id="shuttext" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></p>
+      <button id="shutgo" type="button" disabled>Shut down now</button>
+      <button id="shutcancel" type="button" class="secondary">Cancel</button>
+    </div>
+    <p id="shutmsg" role="status" aria-live="polite"></p>
+  </section>
 </main>
 <footer>
   <p id="notice-text"></p>

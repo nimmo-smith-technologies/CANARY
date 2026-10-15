@@ -93,8 +93,10 @@ function showStatus(st) {
     $("clocknote").textContent = "The instrument's clock and this device's clock agree.";
   }
   $("setclock").disabled = settingClock || st.camera_busy;
+  showPower(st);
 }
 
+let shuttingDown = false;
 let settingClock = false;
 let clockMsgUntil = 0;
 let lastStatus = null;
@@ -106,9 +108,67 @@ async function poll() {
     if (!r.ok) throw new Error(`status ${r.status}`);
     showStatus(await r.json());
   } catch (e) {
-    $("conn").hidden = false;
+    if (!shuttingDown) $("conn").hidden = false;   // after a shutdown the loss of the connection is expected
   }
 }
+
+// ---- shutting the instrument down: a typed confirmation, then the instrument stops what it is doing and powers off ----
+const SHUTDOWN_WORD = "shutdown";
+
+function showPower(st) {
+  if (shuttingDown) return;
+  $("powercard").hidden = false;
+  $("shutdown").disabled = !st.can_shutdown;
+  if (!st.can_shutdown) $("shutmsg").textContent = "This instrument is not set up to be shut down from the page (src/power/install.sh).";
+  else if ($("shutmsg").textContent.startsWith("This instrument is not set up")) $("shutmsg").textContent = "";
+}
+
+function openShutdown() {
+  const st = lastStatus || {};
+  const a = st.acquisition || {};
+  $("shutwarn").textContent = "This powers the instrument off. The WiFi goes away, and it can only be woken again with a magnet tap on the reed switch, " +
+    "so only do this if you can reach it." +
+    (a.running ? " The acquisition that is running is stopped cleanly and its frames are kept."
+      : st.camera_busy ? " The camera is in use and is stopped cleanly." : "");
+  $("shutconfirm").hidden = false;
+  $("shutdown").hidden = true;
+  $("shuttext").value = "";
+  $("shutgo").disabled = true;
+  $("shuttext").focus();
+}
+
+function closeShutdown() {
+  $("shutconfirm").hidden = true;
+  $("shutdown").hidden = false;
+  $("shuttext").value = "";
+}
+
+async function shutdown() {
+  const msg = $("shutmsg");
+  $("shutgo").disabled = true;
+  msg.className = "";
+  msg.textContent = "Sending the request…";
+  try {
+    const r = await fetch("/api/shutdown", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                              body: JSON.stringify({ confirm: $("shuttext").value }) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    shuttingDown = true;
+    closeShutdown();
+    $("shutdown").hidden = true;
+    $("conn").hidden = true;
+    msg.textContent = "The instrument is shutting down. This page will lose the connection. Wake it with a magnet tap on the reed switch (about 0.6 s).";
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not shut down: ${e.message}`;
+    $("shutgo").disabled = $("shuttext").value.trim().toLowerCase() !== SHUTDOWN_WORD;
+  }
+}
+
+$("shutdown").addEventListener("click", openShutdown);
+$("shutcancel").addEventListener("click", closeShutdown);
+$("shuttext").addEventListener("input", () => { $("shutgo").disabled = $("shuttext").value.trim().toLowerCase() !== SHUTDOWN_WORD; });
+$("shutgo").addEventListener("click", shutdown);
 
 const utcText = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
 

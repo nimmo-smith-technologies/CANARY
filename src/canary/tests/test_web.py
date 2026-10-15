@@ -8,6 +8,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -384,9 +385,12 @@ class AppAndServerTests(unittest.TestCase):
         self.data = Path(self._btmp.name) / "data"
         self.data.mkdir()
         self.state = Path(self._btmp.name) / "state.json"
+        self.can_off, self.events = True, []
         self.app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]),
                           clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append,
-                          data_root=str(self.data), state_path=str(self.state))
+                          data_root=str(self.data), state_path=str(self.state),
+                          power_check=lambda: self.can_off, poweroff=lambda: self.events.append("poweroff"), poweroff_delay=0.05)
+        self.app.live.shutdown = lambda *a, **k: self.events.append("live stopped")
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True)
@@ -466,6 +470,62 @@ class AppAndServerTests(unittest.TestCase):
         self.assertNotIn('id="runs"', status)          # the runs list is on the data page
         self.assertIn('id="capture"', preview_page)
         self.assertIn('id="runs"', data)
+
+    def post_json(self, path, obj, headers=None):
+        hdrs = {"X-CANARY": "1", "Content-Type": "application/json"} if headers is None else headers
+        return self.req(path, "POST", headers=hdrs, data=json.dumps(obj).encode())
+
+    def wait_for(self, cond, timeout=5.0):
+        end = time.time() + timeout
+        while time.time() < end and not cond():
+            time.sleep(0.01)
+        return cond()
+
+    def test_shutdown_needs_the_header_and_the_typed_word(self):
+        self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"}, headers={})[0], 403)
+        for body in ({}, {"confirm": ""}, {"confirm": "yes"}, {"confirm": "shut down"}):
+            code, _, out = self.post_json("/api/shutdown", body)
+            self.assertEqual(code, 400, body)
+            self.assertIn("shutdown", json.loads(out)["error"])
+        self.assertEqual(self.req("/api/shutdown", "POST", data=b"not json")[0], 400)
+        time.sleep(0.2)
+        self.assertEqual(self.events, [])                       # nothing was stopped or powered off
+
+    def test_a_shutdown_stops_the_camera_then_powers_off_after_answering(self):
+        code, _, out = self.post_json("/api/shutdown", {"confirm": "  Shutdown "})      # case and spaces do not matter
+        self.assertEqual((code, json.loads(out)["ok"]), (200, True))
+        self.assertTrue(self.wait_for(lambda: self.events == ["live stopped", "poweroff"]))
+        self.assertTrue(any("shutdown requested" in m for m in self.logs))
+        self.assertTrue(json.loads(self.req("/api/status")[2])["shutting_down"])
+        code, _, out = self.post_json("/api/shutdown", {"confirm": "shutdown"})          # asking again while it goes
+        self.assertEqual(code, 409)
+        self.assertEqual(self.events.count("poweroff"), 1)
+
+    def test_a_board_that_may_not_be_powered_off_from_the_page_is_refused_and_says_so(self):
+        self.can_off = False
+        self.assertFalse(json.loads(self.req("/api/status")[2])["can_shutdown"])
+        code, _, out = self.post_json("/api/shutdown", {"confirm": "shutdown"})
+        self.assertEqual(code, 503)
+        self.assertIn("install.sh", json.loads(out)["error"])
+        time.sleep(0.2)
+        self.assertEqual(self.events, [])
+        self.can_off = True                                      # the permission is looked at again for the request itself
+        self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"})[0], 200)
+
+    def test_a_failed_power_off_is_logged_and_can_be_tried_again(self):
+        def failing():
+            self.events.append("poweroff")
+            raise RuntimeError("access denied")
+        self.app._poweroff = failing
+        self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"})[0], 200)
+        self.assertTrue(self.wait_for(lambda: any("power-off failed: access denied" in m for m in self.logs)))
+        self.assertFalse(json.loads(self.req("/api/status")[2])["shutting_down"])
+        self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"})[0], 200)
+
+    def test_the_status_page_has_the_power_card(self):
+        page = self.req("/")[2].decode()
+        for ident in ('id="powercard"', 'id="shutdown"', 'id="shuttext"', 'id="shutgo"'):
+            self.assertIn(ident, page)
 
     def test_status_is_json(self):
         code, _, body = self.req("/api/status")

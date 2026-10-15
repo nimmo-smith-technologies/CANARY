@@ -305,7 +305,8 @@ class ServerTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         self.app = WebApp(Fakes.Collector(), Fakes.Grabber(), Branding(self.root / "etc", [self.root / "branding"]),
                           lock_path=str(self.root / "camera.lock"), data_root=str(self.root / "data"),
-                          state_path=str(self.root / "state.json"), preview_defaults={"offset_mm": 12.0})
+                          state_path=str(self.root / "state.json"), preview_defaults={"offset_mm": 12.0},
+                          power_check=lambda: False)
         (self.root / "data").mkdir()
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
