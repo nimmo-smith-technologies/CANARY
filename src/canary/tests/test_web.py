@@ -442,12 +442,14 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_the_source_tree_holds_no_canary_artwork_or_trademark_wording(self):
         static = Path(server.STATIC_DIR)
-        self.assertEqual(sorted(p.name for p in static.iterdir()), ["app.js", "index.html", "style.css"])
-        page = self.req("/")[2].decode()
-        self.assertIn('id="brand"', page)
-        self.assertNotIn("<svg", page)
-        self.assertNotIn("trademark", page.lower())
-        self.assertNotIn('id="ident"', page)
+        self.assertEqual(sorted(p.name for p in static.iterdir()),
+                         ["app.js", "index.html", "preview.css", "preview.html", "preview.js", "style.css"])
+        for path in ("/", "/preview"):
+            page = self.req(path)[2].decode()
+            self.assertIn('id="brand"', page)
+            self.assertNotIn("<svg", page)
+            self.assertNotIn("trademark", page.lower())
+            self.assertNotIn('id="ident"', page)
 
     def test_status_is_json(self):
         code, _, body = self.req("/api/status")

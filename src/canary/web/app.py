@@ -15,6 +15,7 @@ import clock
 import datastore
 from camera_lock import CameraBusy
 from web.branding import Branding
+from web.preview import PreviewService
 
 
 class CaptureInProgress(CameraBusy):
@@ -24,7 +25,7 @@ class CaptureInProgress(CameraBusy):
 class WebApp:
     def __init__(self, collector, grabber, branding=None, clock_setter=clock.set_clock,
                  lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
-                 data_root=None, state_path="/dev/shm/canary-acquisition.json"):
+                 data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
@@ -36,6 +37,7 @@ class WebApp:
         self._index = None
         self._capture_lock = threading.Lock()
         self._latest = None
+        self.preview = PreviewService(self, preview_defaults)
 
     def status(self):
         return self.collector.collect()

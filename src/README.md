@@ -62,7 +62,7 @@ acquisition state and WiFi, and has a button that takes one triggered image and
 shows it. The image is a PNG with the frame metadata embedded. There is no
 login: the WiFi passphrase is the only protection.
 
-`canary/web/server.py` uses only the Python standard library; the page is plain
+`canary/web/server.py` uses only the Python standard library (apart from the preview below); the pages are plain
 HTML, CSS and JavaScript. `web/install.sh` installs the `canary-web` service
 (listening on 127.0.0.1:8080, run from the deployed tree: `deploy.sh` restarts it,
 which the `canary` user may do without a password through a polkit rule that
@@ -96,6 +96,36 @@ the acquisition's own state, which it publishes to
 `/dev/shm/canary-acquisition.json`. A capture uses the camera supply and the
 camera trigger only; the laser's 9 V boost is not enabled, so the image is not
 laser-illuminated.
+
+### Preview
+
+The Preview page (`/preview`, issue #40) reconstructs one plane of a hologram at a time, on request, for
+checking the optical path and looking through recorded data before it is downloaded: the latest captured
+image, or any frame of a recorded run, a depth slider, zoom and pan (wheel, buttons or two-finger pinch),
+contrast (auto with a clip, or locked across planes), gamma, dark-on-light shading, a grid, a scale bar and
+"save view", which saves exactly the view on screen. It is a preview, not a measurement: the values are
+relative (the hologram is divided by its own mean brightness), the depth step is up to the user, and
+standardised processing is done with PyOPIA after download. `web/preview.py` holds the reconstruction
+(angular spectrum, float32, real-input FFTs, tested against a direct implementation); the page is
+`web/static/preview.{html,js,css}`.
+
+It needs numpy and scipy, which are not in the board's image. The web server imports them only when the
+preview is first used, from the system or from `~/canary-pylib`, so the rest of the web interface works
+without them, and the preview page says why it is not available. Install them from the development machine
+(needs internet there, and the board's Python 3.13 on aarch64):
+
+```bash
+src/scripts/install-preview-deps.sh      # downloads the pinned wheels, unpacks them to ~/canary-pylib on the board
+```
+
+Importing them costs about 56 MB of the board's RAM for as long as the web service runs, and a hologram being
+processed another 100 to 130 MB; those are released after three minutes without a request. The preview is
+refused (HTTP 409) while the camera is in use, so it never competes with an acquisition. Its starting
+settings (pixel size 3 µm for the OV9281, wavelength 565 nm, refractive index 1.33, offset 0 mm) can be set with
+`--preview-pixel-um`, `--preview-wavelength-nm`, `--preview-n` and `--preview-offset-mm` on `web/server.py`,
+and each browser keeps its own changes. **The offset (the air-equivalent distance from the sensor to the front
+of the sample volume) is a placeholder until it is measured**; the wavelength is the laser's as drawn in
+`docs/diagrams/power-usb-architecture.drawio`.
 
 ## Data store and downloads
 

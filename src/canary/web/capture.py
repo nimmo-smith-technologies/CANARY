@@ -26,9 +26,10 @@ class CaptureError(Exception):
 
 
 class Capture:
-    def __init__(self, png, meta):
+    def __init__(self, png, meta, pixels=None):
         self.png = png
         self.meta = meta
+        self.pixels = pixels  # the 8-bit frame, WIDTH x HEIGHT bytes (the preview reconstructs from it)
 
 
 class FrameGrabber:
@@ -85,4 +86,5 @@ class FrameGrabber:
                 "captured_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(taken)),
                 "system_id": sid, "pressure_dbar": p, "temperature_c": t,
                 "width": WIDTH, "height": HEIGHT, "laser": "not enabled"}
-        return Capture(encode_gray8(WIDTH, HEIGHT, bytes(frame[0::2]), description=description), meta)
+        pixels = bytes(frame[0::2])
+        return Capture(encode_gray8(WIDTH, HEIGHT, pixels, description=description), meta, pixels)

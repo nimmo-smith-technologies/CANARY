@@ -28,6 +28,12 @@ h1.has-logo { line-height: 0; background: #ffffff; border: 1px solid var(--line)
 .logo-wrap { display: block; --w: min(100vw - 62px, 400px); width: var(--w); height: calc(var(--w) * 0.2122); overflow: hidden; }
 .logo { display: block; width: calc(var(--w) * 1.5434); max-width: none; height: auto;
   margin: calc(var(--w) * -0.0707) 0 0 calc(var(--w) * -0.1479); }
+/* page links under the logo (Status, Preview) */
+nav.tabs { display: flex; gap: 8px; margin: 10px 0 0; }
+nav.tabs a { padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--heading); font-weight: 600;
+  text-decoration: none; background: var(--card); }
+nav.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+nav.tabs a:hover:not([aria-current="page"]) { background: var(--line); }
 main { max-width: 760px; margin: 0 auto; padding: 8px 16px 8px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
   padding: 12px 16px 16px; margin: 12px 0; }

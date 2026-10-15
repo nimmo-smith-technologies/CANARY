@@ -1,0 +1,382 @@
+"""
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+
+The reconstruction preview (issue #40). The tests that reconstruct need numpy and scipy, which the board's
+image does not have; they are skipped where those are missing.
+"""
+import json
+import os
+import struct
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zlib
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import acquisition  # noqa: E402
+from hardware import HEIGHT, WIDTH  # noqa: E402
+from web import capture, png, preview, server  # noqa: E402
+from web.app import WebApp  # noqa: E402
+from web.branding import Branding  # noqa: E402
+
+HAVE_NUMPY = preview.available()
+needs_numpy = unittest.skipUnless(HAVE_NUMPY, "numpy and scipy are not installed")
+
+
+def decode_png(data):
+    """(width, height, pixels, text) of an 8-bit grayscale PNG; checks every CRC."""
+    assert data[:8] == png.SIGNATURE
+    pos, chunks = 8, {}
+    while pos < len(data):
+        n, tag = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        assert struct.unpack(">I", data[pos + 8 + n:pos + 12 + n])[0] == zlib.crc32(tag + body) & 0xFFFFFFFF
+        chunks.setdefault(tag, []).append(body)
+        pos += 12 + n
+    w, h = struct.unpack(">II", chunks[b"IHDR"][0][:8])
+    raw = zlib.decompress(b"".join(chunks[b"IDAT"]))
+    rows = [raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)]
+    return w, h, b"".join(rows), b"".join(chunks.get(b"tEXt", [])).decode("latin-1")
+
+
+def synthetic_frame():
+    """A reproducible hologram-like 8-bit frame (rings and noise)."""
+    import numpy as np
+    yy, xx = np.mgrid[0:HEIGHT, 0:WIDTH]
+    r2 = (xx - 400.0) ** 2 + (yy - 300.0) ** 2
+    rng = np.random.default_rng(5)
+    im = 120 + 60 * np.cos(r2 / 900.0) * np.exp(-r2 / 90000.0) + rng.normal(0, 6, (HEIGHT, WIDTH))
+    return np.clip(im, 1, 254).astype(np.uint8)
+
+
+def reference_plane(frame, pixel_um, wavelength_nm, n, offset_mm, z_mm):
+    """PyOPIA's reconstruction written out directly: complex kernel exp(-j f^2 z / 2k) on the shifted spectrum, the real part squared."""
+    import numpy as np
+    import scipy.fft as fft
+    h, w = frame.shape
+    im = frame.astype(np.float64)
+    im /= im.mean()
+    spectrum = fft.fft2(im)
+    spectrum[:, 0] = 0
+    spectrum[0, :] = 0
+    spectrum = fft.fftshift(spectrum)
+    x = (np.arange(w) - w / 2) / (w / 2)
+    y = ((np.arange(h) - h / 2) / (h / 2)).reshape(h, 1)
+    f = (np.pi / (pixel_um / 1e6)) * (x[None, :] ** 2 + y ** 2) ** 0.5
+    k = 2 * np.pi / (wavelength_nm * 1e-9)
+    zz = z_mm * 1e-3 / n + offset_mm * 1e-3
+    return (fft.ifft2(spectrum * np.exp(-1j * f ** 2 * zz / (2 * k))).real) ** 2
+
+
+def write_frame(path, frame):
+    acquisition.write_tiff_gray8(path, frame.tobytes(), "test")
+
+
+@needs_numpy
+class ReconstructionTests(unittest.TestCase):
+    def test_a_plane_matches_the_direct_reconstruction_at_any_depth(self):
+        import numpy as np
+        frame = synthetic_frame()
+        plan = preview.Plan(frame, 3.0, 565.0, 1.33, 5.0)
+        for z in (0.0, 12.3, 27.77, 49.999):
+            ref = reference_plane(frame, 3.0, 565.0, 1.33, 5.0, z)
+            got = plan.plane(z)
+            self.assertEqual(got.dtype, np.float32)
+            self.assertLess(np.abs(got - ref).max() / ref.max(), 5e-6, z)
+
+    def test_a_binned_hologram_gives_the_half_size_plane_with_double_pixels(self):
+        import numpy as np
+        frame = synthetic_frame()
+        binned = frame.astype(np.float64).reshape(HEIGHT // 2, 2, WIDTH // 2, 2).mean(axis=(1, 3))
+        plan = preview.Plan(binned, 6.0, 565.0, 1.33, 5.0)
+        ref = reference_plane(binned, 6.0, 565.0, 1.33, 5.0, 20.0)
+        got = plan.plane(20.0)
+        self.assertEqual(got.shape, (HEIGHT // 2, WIDTH // 2))
+        self.assertLess(np.abs(got - ref).max() / ref.max(), 5e-6)
+
+    def test_a_black_frame_or_odd_sides_are_refused(self):
+        import numpy as np
+        with self.assertRaises(ValueError):
+            preview.Plan(np.zeros((8, 8), np.uint8), 3.0, 565.0, 1.33, 0.0)
+        with self.assertRaises(ValueError):
+            preview.Plan(np.ones((7, 8), np.uint8), 3.0, 565.0, 1.33, 0.0)
+
+    def test_the_curve_is_monotonic_and_can_be_inverted(self):
+        import numpy as np
+        up, down = preview.curve(0.5, False), preview.curve(0.5, True)
+        self.assertEqual((int(up[0]), int(up[-1])), (0, 255))
+        self.assertTrue((np.diff(up.astype(int)) >= 0).all())
+        self.assertTrue(((up.astype(int) + down.astype(int)) == 255).all())
+        self.assertGreater(int(preview.curve(0.5, False)[100]), int(preview.curve(1.0, False)[100]))  # lower gamma lifts the dim end
+
+    def test_tiff_frames_are_read_and_anything_else_is_refused(self):
+        import numpy as np
+        frame = synthetic_frame()
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d) / "frame_20261009T200612_123ms_000001.tiff"
+            write_frame(good, frame)
+            self.assertTrue(np.array_equal(preview.read_tiff_gray8(good), frame))
+            bad = Path(d) / "x.tiff"
+            bad.write_bytes(b"not a tiff at all")
+            with self.assertRaises(ValueError):
+                preview.read_tiff_gray8(bad)
+            short = Path(d) / "short.tiff"
+            short.write_bytes(good.read_bytes()[:5000])
+            with self.assertRaises(Exception):
+                preview.read_tiff_gray8(short)
+
+    def test_the_png_rows_helper_matches_the_status_page_encoder(self):
+        pixels = bytes((x * 3 + y * 5) % 256 for y in range(7) for x in range(11))
+        raw = b"".join(b"\x00" + pixels[y * 11:(y + 1) * 11] for y in range(7))
+        self.assertEqual(png.encode_raw(11, 7, raw, "d", 3), png.encode_gray8(11, 7, pixels, "d", 3))
+
+
+class FakeApp:
+    def __init__(self, data_root):
+        self.data_root = data_root
+        self.busy = None
+        self.cap = None
+
+    def acquiring(self):
+        return self.busy
+
+    def latest(self):
+        return self.cap
+
+
+def make_run(root, name, frames):
+    run = Path(root) / name
+    run.mkdir(parents=True)
+    names = []
+    for i, frame in enumerate(frames):
+        fname = "frame_20261009T200{:03d}_{:03d}ms_{:06d}.tiff".format(i, 100 + i, i)
+        write_frame(run / fname, frame)
+        names.append(fname)
+    return names
+
+
+@needs_numpy
+class ServiceTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.frame = synthetic_frame()
+        self.names = make_run(self.root, "run1", [self.frame, self.frame[::-1].copy(), self.frame.T[:HEIGHT, :WIDTH].copy()])
+        self.app = FakeApp(self.root)
+        self.pv = preview.PreviewService(self.app, idle_s=3600)
+        self.seq = 0
+
+    def tearDown(self):
+        if self.pv._timer is not None:
+            self.pv._timer.cancel()
+        self._tmp.cleanup()
+
+    def ask(self, **kw):
+        self.seq += 1
+        q = {"src": "run", "run": "run1", "index": "0", "z": "10", "x": "0", "y": "0", "w": str(WIDTH), "h": str(HEIGHT),
+             "ds": "2", "seq": str(self.seq), "cid": "t"}
+        q.update({k: str(v) for k, v in kw.items()})
+        return self.pv.render(q)
+
+    def test_frames_of_a_run_are_listed_in_time_order(self):
+        info = self.pv.frame_info("run1")
+        self.assertEqual(info["count"], 3)
+        self.assertEqual(self.pv.frame_info("run1", 2)["name"], self.names[2])
+        with self.assertRaises(ValueError):
+            self.pv.frame_info("run1", 3)
+        with self.assertRaises(FileNotFoundError):
+            self.pv.frame_info("nope")
+        with self.assertRaises(FileNotFoundError):
+            self.pv.frame_info("../etc")
+
+    def test_the_image_has_the_size_the_region_and_resolution_ask_for(self):
+        for kw, size in (({"ds": 2}, (640, 400)), ({"ds": 1}, (1280, 800)), ({"ds": 4}, (320, 200)),
+                         ({"ds": 2, "proc": 2}, (640, 400)), ({"ds": 4, "proc": 2}, (320, 200)),
+                         ({"ds": 1, "x": 300, "y": 200, "w": 640, "h": 400}, (640, 400))):
+            data, d = self.ask(**kw)
+            w, h, pixels, text = decode_png(data)
+            self.assertEqual((w, h), size, kw)
+            self.assertEqual(len(pixels), w * h)
+        self.assertIn("not for quantitative use", text)
+
+    def test_a_region_past_the_edge_is_trimmed(self):
+        data, _ = self.ask(ds=1, x=1000, y=700, w=640, h=400)
+        w, h, _, _ = decode_png(data)
+        self.assertEqual((w, h), (280, 100))
+
+    def test_contrast_limits_gamma_and_shading(self):
+        import numpy as np
+        _, auto = self.ask(clip=1)
+        _, auto0 = self.ask(clip=0)
+        self.assertLess(auto0["lo"], auto["lo"])
+        self.assertGreater(auto0["hi"], auto["hi"])
+        _, fixed = self.ask(mode="static", lo=0.001, hi=0.5)
+        self.assertEqual((fixed["lo"], fixed["hi"]), (0.001, 0.5))
+        a, _ = self.ask(inv=0, gamma=0.7)
+        b, _ = self.ask(inv=1, gamma=0.7)
+        pa, pb = decode_png(a)[2], decode_png(b)[2]
+        self.assertTrue((np.frombuffer(pa, np.uint8).astype(int) + np.frombuffer(pb, np.uint8).astype(int) == 255).all())
+
+    def test_a_repeat_at_the_same_depth_is_served_from_the_cache(self):
+        self.assertEqual(self.ask(z=7)[1]["cache"], "miss")
+        self.assertEqual(self.ask(z=7, ds=1, x=100, y=100, w=400, h=300)[1]["cache"], "hit")
+        self.assertEqual(self.ask(z=7, offset_mm=3)[1]["cache"], "miss")  # other settings make another plane
+
+    def test_the_depth_moves_the_focus(self):
+        a, _ = self.ask(z=5)
+        b, _ = self.ask(z=30)
+        self.assertNotEqual(decode_png(a)[2], decode_png(b)[2])
+
+    def test_another_frame_and_the_latest_capture_are_sources(self):
+        a, da = self.ask(index=0)
+        b, db = self.ask(index=1)
+        self.assertNotEqual(decode_png(a)[2], decode_png(b)[2])
+        self.assertTrue(db["source"].startswith("frame_20261009T200001_101ms_000001"))
+        with self.assertRaises(FileNotFoundError):
+            self.ask(src="capture")
+        self.app.cap = capture.Capture(b"", {"captured_unix": 5.0, "captured_utc": "2026-10-15T09:30:00Z"}, self.frame.tobytes())
+        _, dc = self.ask(src="capture")
+        self.assertEqual(dc["source"], "capture_20261015T093000Z")
+        self.assertEqual(self.pv.info()["capture"]["captured_unix"], 5.0)
+
+    def test_an_older_request_from_the_same_page_is_dropped_but_not_another_pages(self):
+        base = {"src": "run", "run": "run1", "index": "0", "z": "10", "w": str(WIDTH), "h": str(HEIGHT), "ds": "4"}
+        self.pv.render(dict(base, seq="5", cid="a"))
+        with self.assertRaises(preview.Superseded):
+            self.pv.render(dict(base, seq="3", cid="a"))
+        self.pv.render(dict(base, seq="1", cid="b"))
+
+    def test_nothing_is_computed_while_the_camera_is_in_use(self):
+        self.app.busy = "acquisition"
+        with self.assertRaises(preview.PreviewBusy):
+            self.ask()
+        self.assertEqual(self.pv.info()["busy"], "acquisition")
+
+    def test_settings_out_of_range_are_refused(self):
+        for kw in ({"z": "nan"}, {"z": "abc"}, {"pixel_um": 0}, {"offset_mm": -1}, {"wavelength_nm": 5000}, {"n": 0.5},
+                   {"gamma": 0}, {"clip": 50}, {"ds": 0}, {"ds": 1000}, {"x": -5}):
+            with self.assertRaises(ValueError, msg=str(kw)):
+                self.ask(**kw)
+
+    def test_release_drops_what_is_kept(self):
+        self.ask()
+        self.assertTrue(self.pv._planes and self.pv._plans and self.pv._frames)
+        self.pv.release()
+        self.assertFalse(self.pv._planes or self.pv._plans or self.pv._frames or self.pv._names)
+
+
+class UnavailableTests(unittest.TestCase):
+    def test_without_numpy_the_preview_says_why_and_nothing_else_breaks(self):
+        saved = preview._NP
+        preview._NP = None
+        try:
+            with mock.patch.dict(sys.modules, {"numpy": None}), mock.patch.object(preview, "EXTRA_LIB", Path("/nonexistent")):
+                pv = preview.PreviewService(FakeApp("/nonexistent"))
+                info = pv.info()
+                self.assertFalse(info["available"])
+                self.assertIn("numpy", info["reason"])
+                self.assertEqual(info["defaults"]["pixel_um"], 3.0)
+                with self.assertRaises(preview.PreviewUnavailable):
+                    pv.render({"src": "capture"})
+        finally:
+            preview._NP = saved
+
+
+class Fakes:
+    class Collector:
+        def collect(self):
+            return {"system_id": "canary-22e5", "time_unix": 1.0}
+
+    class Grabber:
+        def grab(self):
+            return capture.Capture(png.encode_gray8(2, 2, bytes(4)), {"captured_unix": 1.0}, None)
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.app = WebApp(Fakes.Collector(), Fakes.Grabber(), Branding(self.root / "etc", [self.root / "branding"]),
+                          lock_path=str(self.root / "camera.lock"), data_root=str(self.root / "data"),
+                          state_path=str(self.root / "state.json"), preview_defaults={"offset_mm": 12.0})
+        (self.root / "data").mkdir()
+        self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True).start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        if self.app.preview._timer is not None:
+            self.app.preview._timer.cancel()
+        self._tmp.cleanup()
+
+    def get(self, path):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d%s" % (self.port, path), timeout=20) as r:
+                return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers, e.read()
+
+    def test_the_preview_page_and_its_files_are_served_and_linked_from_the_status_page(self):
+        for path, ctype in (("/preview", "text/html"), ("/preview.js", "text/javascript"), ("/preview.css", "text/css")):
+            code, headers, body = self.get(path)
+            self.assertEqual(code, 200, path)
+            self.assertTrue(headers["Content-Type"].startswith(ctype), path)
+            self.assertGreater(len(body), 500, path)
+        self.assertIn(b'href="/preview"', self.get("/")[2])
+        self.assertIn(b'href="/"', self.get("/preview")[2])
+
+    def test_info_reports_the_defaults_the_server_was_given(self):
+        code, _, body = self.get("/api/preview/info")
+        info = json.loads(body)
+        self.assertEqual(code, 200)
+        self.assertEqual(info["defaults"]["offset_mm"], 12.0)
+        self.assertEqual(info["defaults"]["pixel_um"], 3.0)
+        self.assertEqual(info["frame"], {"width": WIDTH, "height": HEIGHT})
+        self.assertIsNone(info["capture"])
+        self.assertEqual(info["available"], HAVE_NUMPY)
+
+    @needs_numpy
+    def test_a_plane_is_served_with_its_headers_and_errors_are_json(self):
+        make_run(self.root / "data", "run1", [synthetic_frame()])
+        self.assertEqual(json.loads(self.get("/api/preview/frame?run=run1&index=0")[2])["count"], 1)
+        q = "src=run&run=run1&index=0&z=10&x=0&y=0&w=%d&h=%d&ds=4&seq=1&cid=a" % (WIDTH, HEIGHT)
+        code, headers, body = self.get("/api/preview/plane.png?" + q)
+        self.assertEqual(code, 200)
+        self.assertEqual(headers["Content-Type"], "image/png")
+        self.assertEqual(decode_png(body)[:2], (320, 200))
+        self.assertTrue(headers["X-Source"].startswith("frame_"))
+        self.assertIn("recon;dur=", headers["Server-Timing"])
+        self.assertLess(float(headers["X-Lo"]), float(headers["X-Hi"]))
+        self.assertEqual(self.get("/api/preview/plane.png?" + q.replace("seq=1", "seq=0"))[0], 409)   # an older request
+        self.assertEqual(self.get("/api/preview/plane.png?" + q.replace("z=10", "z=oops") + "5")[0], 400)
+        self.assertEqual(self.get("/api/preview/plane.png?src=run&run=none&index=0&seq=9&cid=a")[0], 404)
+        self.assertEqual(self.get("/api/preview/plane.png?src=capture&seq=9&cid=a")[0], 404)     # nothing captured yet
+        with mock.patch.object(self.app, "acquiring", return_value="acquisition"):
+            code, _, body = self.get("/api/preview/plane.png?" + q.replace("seq=1", "seq=20"))
+        self.assertEqual(code, 409)
+        self.assertIn("camera is in use", json.loads(body)["error"])
+        self.assertEqual(self.get("/api/preview/nothing")[0], 404)
+
+    def test_without_numpy_the_answer_is_503_and_the_status_page_still_works(self):
+        saved = preview._NP
+        preview._NP = None
+        try:
+            with mock.patch.dict(sys.modules, {"numpy": None}), mock.patch.object(preview, "EXTRA_LIB", Path("/nonexistent")):
+                self.assertEqual(self.get("/api/preview/plane.png?src=capture&seq=1&cid=a")[0], 503)
+                self.assertFalse(json.loads(self.get("/api/preview/info")[2])["available"])
+                self.assertEqual(self.get("/api/status")[0], 200)
+        finally:
+            preview._NP = saved
+
+
+if __name__ == "__main__":
+    unittest.main()

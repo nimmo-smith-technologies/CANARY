@@ -3,14 +3,19 @@ SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 The CANARY web interface (issue #27): status, and a button that takes one
-triggered image and shows it. Python standard library only (the board has no
-internet to install anything from); the page is plain HTML, CSS and JavaScript.
+triggered image and shows it, and the reconstruction preview (issue #40). Python standard library only
+(the board has no internet to install anything from), apart from the preview, which imports numpy and scipy
+the first time it is used (see preview.py); the pages are plain HTML, CSS and JavaScript.
 
     python3 server.py                 # listens on 0.0.0.0:8080
     python3 server.py --port 8000
 
 Endpoints:
     GET  /                       the page (and /app.js, /style.css)
+    GET  /preview                the reconstruction preview page (and /preview.js, /preview.css)
+    GET  /api/preview/info       JSON: whether the preview can run, its default settings, the latest capture
+    GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
+    GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use)
     GET  /api/branding           JSON: title, notice, which logo is in use
     GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
     GET  /download/<run>.zip     a run as a zip, compressed while it is sent; ?from=N&to=M limits the frames
@@ -44,13 +49,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import datastore  # noqa: E402
 from camera_lock import CameraBusy  # noqa: E402
 from clock import ClockError  # noqa: E402
-from web import downloads  # noqa: E402
+from web import downloads, preview  # noqa: E402
 from web.capture import CaptureError  # noqa: E402
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-          "/style.css": ("style.css", "text/css; charset=utf-8")}
+          "/style.css": ("style.css", "text/css; charset=utf-8"),
+          "/preview": ("preview.html", "text/html; charset=utf-8"),
+          "/preview.js": ("preview.js", "text/javascript; charset=utf-8"),
+          "/preview.css": ("preview.css", "text/css; charset=utf-8")}
 
 
 _IP_RE = re.compile(r"^[0-9a-fA-F:.]{2,45}$")
@@ -81,9 +89,11 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return
             super().log_request(code, size)
 
-        def _send(self, code, body, ctype, cache="no-store", sandbox=False):
+        def _send(self, code, body, ctype, cache="no-store", sandbox=False, headers=()):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
+            for name, value in headers:
+                self.send_header(name, value)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
             self.send_header("X-Content-Type-Options", "nosniff")
@@ -104,6 +114,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 except OSError:
                     return self._json(404, {"ok": False, "error": "not found"})
                 return self._send(200, body, ctype, cache="no-cache")
+            if path.startswith("/api/preview/"):
+                return self._preview(path, urlsplit(self.path).query)
             if path == "/api/runs":
                 try:
                     return self._json(200, app.runs())
@@ -133,6 +145,33 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                     return self._send(200, cap.png, "image/png")
                 return self._json(200, cap.meta)
             return self._json(404, {"ok": False, "error": "not found"})
+
+        def _preview(self, path, query):
+            q = {k: v[0] for k, v in parse_qs(query).items()}
+            pv = app.preview
+            try:
+                if path == "/api/preview/info":
+                    return self._json(200, pv.info())
+                if path == "/api/preview/frame":
+                    return self._json(200, pv.frame_info(q.get("run", ""), q.get("index")))
+                if path == "/api/preview/plane.png":
+                    body, d = pv.render(q)
+                    return self._send(200, body, "image/png", headers=[
+                        ("Server-Timing", "recon;dur=%.1f, scale;dur=%.1f, png;dur=%.1f" % (d["recon"] * 1e3, d["scale"] * 1e3, d["png"] * 1e3)),
+                        ("X-Lo", "%.6g" % d["lo"]), ("X-Hi", "%.6g" % d["hi"]), ("X-Cache", d["cache"]), ("X-Source", d["source"])])
+                return self._json(404, {"ok": False, "error": "not found"})
+            except preview.Superseded:
+                return self._json(409, {"ok": False, "superseded": True})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except preview.PreviewUnavailable as exc:
+                return self._json(503, {"ok": False, "error": str(exc)})
+            except FileNotFoundError as exc:
+                return self._json(404, {"ok": False, "error": str(exc) or "not found"})
+            except ValueError as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "the preview failed: {}".format(exc)})
 
         def do_DELETE(self):
             path = urlsplit(self.path).path
@@ -290,8 +329,10 @@ def build_app(args):
     from web.branding import Branding
 
     sensors = None if args.no_sensors else SensorReader(args.i2c_bus)
+    defaults = {k: v for k, v in (("pixel_um", args.preview_pixel_um), ("wavelength_nm", args.preview_wavelength_nm),
+                                  ("n", args.preview_n), ("offset_mm", args.preview_offset_mm)) if v is not None}
     return WebApp(StatusCollector(sensor_reader=sensors), FrameGrabber(sensor_reader=sensors),
-                  Branding(args.branding_dir), data_root=args.data_root)
+                  Branding(args.branding_dir), data_root=args.data_root, preview_defaults=defaults)
 
 
 def main():
@@ -304,6 +345,11 @@ def main():
                     help="the data store listed and served for download (default {})".format(datastore.DATA_ROOT))
     ap.add_argument("--branding-dir", default="/etc/canary/branding",
                     help="directory with this build's own logo.svg, favicon.svg and brand.conf")
+    for name, what in (("pixel-um", "sensor pixel size, micrometres"), ("wavelength-nm", "laser wavelength, nanometres"),
+                       ("n", "refractive index of the sample medium"),
+                       ("offset-mm", "air-equivalent distance from the sensor to the front of the sample volume, millimetres")):
+        ap.add_argument("--preview-" + name, type=float, default=None,
+                        help="preview default: {} (default {:g})".format(what, preview.DEFAULTS[name.replace("-um", "_um").replace("-nm", "_nm").replace("-mm", "_mm")]))
     args = ap.parse_args()
     server = make_server(build_app(args), args.host, args.port)
     print("CANARY web interface on http://{}:{}/".format(args.host, args.port), flush=True)
