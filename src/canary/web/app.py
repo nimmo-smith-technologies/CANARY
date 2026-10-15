@@ -14,7 +14,9 @@ import camera_lock
 import clock
 import datastore
 from camera_lock import CameraBusy
+from hardware import Hardware
 from web.branding import Branding
+from web.live import LiveCamera
 from web.preview import PreviewService
 
 
@@ -25,7 +27,8 @@ class CaptureInProgress(CameraBusy):
 class WebApp:
     def __init__(self, collector, grabber, branding=None, clock_setter=clock.set_clock,
                  lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
-                 data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None):
+                 data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None, live_hw_factory=None,
+                 live_limits=None):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
@@ -38,9 +41,18 @@ class WebApp:
         self._capture_lock = threading.Lock()
         self._latest = None
         self.preview = PreviewService(self, preview_defaults)
+        # the live camera shares the camera lock with captures and acquisitions, and the capture's boost settle timing
+        self.live = LiveCamera(live_hw_factory or getattr(grabber, "hw_factory", None) or Hardware, lock_path,
+                               settle=getattr(grabber, "settle", None), battery=self._battery_mv, **(live_limits or {}))
 
     def status(self):
         return self.collector.collect()
+
+    def _battery_mv(self):
+        try:
+            return self.collector.collect().get("battery_mv")
+        except Exception:
+            return None
 
     def capture(self):
         """Take an image and keep it as the latest; returns its metadata."""

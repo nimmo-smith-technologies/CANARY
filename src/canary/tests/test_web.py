@@ -216,6 +216,7 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(st["battery_mv"], 4100)
         self.assertEqual(st["sensors"]["source"], "live")
         self.assertEqual(st["sensors"]["pressure_dbar"], 10.1)
+        self.assertFalse(st["sensors"]["paused"])
         self.assertFalse(st["camera_busy"])
         self.assertFalse(st["acquisition"]["running"])
         self.assertEqual(st["wifi"]["clients"], 2)
@@ -231,6 +232,7 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(self.sensor_calls, 0)
         self.assertEqual(st["sensors"]["source"], "acquisition")
         self.assertEqual(st["sensors"]["pressure_dbar"], 9.9)
+        self.assertFalse(st["sensors"]["paused"])
         self.assertTrue(st["camera_busy"])
         self.assertTrue(st["acquisition"]["running"])
         self.assertEqual(st["acquisition"]["frames"], 40)
@@ -249,6 +251,8 @@ class StatusTests(unittest.TestCase):
         self.assertTrue(st["camera_busy"])
         self.assertIn("web capture", st["acquisition"]["holder"])
         self.assertIsNone(st["sensors"]["pressure_dbar"])
+        self.assertTrue(st["sensors"]["paused"])          # the page says the readings are not provided, not that they failed
+        self.assertIsNone(st["sensors"]["error"])
 
     def test_a_stale_state_file_is_ignored_when_nothing_holds_the_lock(self):
         self.state.write_text(json.dumps({"running": True, "pressure_dbar": 1.0, "updated_unix": self.now}))
@@ -404,7 +408,8 @@ class AppAndServerTests(unittest.TestCase):
             return e.code, e.headers, e.read()
 
     def test_the_page_and_its_files_are_served(self):
-        for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
+        for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css"),
+                            ("/common.js", "text/javascript"), ("/data", "text/html"), ("/data.js", "text/javascript")):
             code, headers, body = self.req(path)
             self.assertEqual(code, 200, path)
             self.assertTrue(headers["Content-Type"].startswith(ctype), path)
@@ -443,13 +448,24 @@ class AppAndServerTests(unittest.TestCase):
     def test_the_source_tree_holds_no_canary_artwork_or_trademark_wording(self):
         static = Path(server.STATIC_DIR)
         self.assertEqual(sorted(p.name for p in static.iterdir()),
-                         ["app.js", "index.html", "preview.css", "preview.html", "preview.js", "style.css"])
-        for path in ("/", "/preview"):
+                         ["app.js", "common.js", "data.html", "data.js", "index.html", "preview.css", "preview.html",
+                          "preview.js", "style.css"])
+        for path in ("/", "/preview", "/data"):
             page = self.req(path)[2].decode()
             self.assertIn('id="brand"', page)
             self.assertNotIn("<svg", page)
             self.assertNotIn("trademark", page.lower())
             self.assertNotIn('id="ident"', page)
+
+    def test_each_page_links_to_the_others_and_the_image_and_data_sections_live_on_their_own_pages(self):
+        status, preview_page, data = (self.req(p)[2].decode() for p in ("/", "/preview", "/data"))
+        for page in (status, preview_page, data):
+            for href in ('href="/"', 'href="/preview"', 'href="/data"'):
+                self.assertIn(href, page)
+        self.assertNotIn('id="capture"', status)       # the capture button is on the preview page
+        self.assertNotIn('id="runs"', status)          # the runs list is on the data page
+        self.assertIn('id="capture"', preview_page)
+        self.assertIn('id="runs"', data)
 
     def test_status_is_json(self):
         code, _, body = self.req("/api/status")

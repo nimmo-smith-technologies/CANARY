@@ -32,9 +32,28 @@ class Capture:
         self.pixels = pixels  # the 8-bit frame, WIDTH x HEIGHT bytes (the preview reconstructs from it)
 
 
+class BoostSettle:
+    """When the camera boost was last switched off, shared by everything that powers the camera (a capture, the live
+    preview): the boost needs BOOST_OFF_SETTLE_S with its supply off before it is switched on again."""
+
+    def __init__(self, clock=time.time, sleep=time.sleep):
+        self.clock = clock
+        self.sleep = sleep
+        self._off = None
+
+    def wait(self):
+        if self._off is not None:
+            left = BOOST_OFF_SETTLE_S - (self.clock() - self._off)
+            if left > 0:
+                self.sleep(left)
+
+    def mark(self):
+        self._off = self.clock()
+
+
 class FrameGrabber:
     def __init__(self, hw_factory=Hardware, sensor_reader=None, system_id_reader=read_system_id,
-                 lock_path=LOCK_FILE, clock=time.time, sleep=time.sleep, discard=1):
+                 lock_path=LOCK_FILE, clock=time.time, sleep=time.sleep, discard=1, settle=None):
         self.hw_factory = hw_factory
         self.sensor_reader = sensor_reader
         self.system_id_reader = system_id_reader
@@ -42,7 +61,7 @@ class FrameGrabber:
         self.clock = clock
         self.sleep = sleep
         self.discard = discard  # frames dropped after the stream starts, in case the first is stale
-        self._last_boost_off = None
+        self.settle = settle or BoostSettle(clock, sleep)
 
     def grab(self):
         """A Capture, or raises camera_lock.CameraBusy / CaptureError."""
@@ -50,10 +69,7 @@ class FrameGrabber:
             hw = self.hw_factory()
             frame = None
             try:
-                if self._last_boost_off is not None:
-                    wait = BOOST_OFF_SETTLE_S - (self.clock() - self._last_boost_off)
-                    if wait > 0:
-                        self.sleep(wait)
+                self.settle.wait()
                 hw.boost_on()
                 if not hw.wait_camera(CAMERA_WAIT_S):
                     raise CaptureError("the camera did not appear after its supply was enabled")
@@ -70,7 +86,7 @@ class FrameGrabber:
                         step()
                     except Exception:
                         pass
-                self._last_boost_off = self.clock()
+                self.settle.mark()
             taken = self.clock()
             p = t = None
             if self.sensor_reader is not None:

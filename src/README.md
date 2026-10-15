@@ -55,12 +55,15 @@ It is safe to re-run.
 
 ## Web interface
 
-The instrument's web page (issue #27) is at `http://canary-22e5.local/` (with
-the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve.
-It shows the system ID, time, battery, storage, pressure, temperature,
-acquisition state and WiFi, and has a button that takes one triggered image and
-shows it. The image is a PNG with the frame metadata embedded. There is no
-login: the WiFi passphrase is the only protection.
+The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (with
+the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve. It
+has three pages, linked under the logo. **Status** shows the system ID, time,
+battery, storage, pressure, temperature, acquisition state and WiFi, and offers to
+set the clock. **Preview** takes a triggered image or shows a recorded frame and
+reconstructs it one plane at a time (see Preview below); a captured image is a PNG
+with the frame metadata embedded. **Data** lists the recorded runs and downloads or
+deletes them (see Data store and downloads). There is no login: the WiFi passphrase
+is the only protection.
 
 `canary/web/server.py` uses only the Python standard library (apart from the preview below); the pages are plain
 HTML, CSS and JavaScript. `web/install.sh` installs the `canary-web` service
@@ -108,6 +111,18 @@ relative (the hologram is divided by its own mean brightness), the depth step is
 standardised processing is done with PyOPIA after download. `web/preview.py` holds the reconstruction
 (angular spectrum, float32, real-input FFTs, tested against a direct implementation); the page is
 `web/static/preview.{html,js,css}`.
+
+**Live camera (bench test).** The Preview page's image source "Live camera" runs the camera while the page is open
+(about 3.5 s to start, 5 frames a second from the PRU firmware, the page showing about two a second) and shows the
+latest frame as the raw image, with a recorded background removed (subtracted or divided), or reconstructed at the
+slider depth. "Record background" takes 10 frames, one every 2 s, then stops and shows summary statistics: the mean
+level and its range, the saturated and dark fractions, the noise per pixel and of the average, and how much the
+brightness changed while it was recorded, with a verdict (stable, changing, saturated, dark; the thresholds are
+starting values in `web/live.py`). Only one connection can run the camera: it holds the camera lock, so captures and
+acquisitions are refused meanwhile, other connections are returned to the Status page, and the session ends when the
+owner stops it, closes the page (15 s), after 15 minutes, on a camera fault, on a low battery, or when the web
+service stops (the camera supply and triggers are switched off first). The laser is not enabled by the live camera
+(issue #11), so the frames are not laser-illuminated.
 
 It needs numpy and scipy, which are not in the board's image. The web server imports them only when the
 preview is first used, from the system or from `~/canary-pylib`, so the rest of the web interface works

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANARY data</title>
+<meta name="theme-color" content="#f1f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1420" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="brand">
+  <h1 id="brand">CANARY</h1>
+  <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview">Preview</a><a href="/data" aria-current="page">Data</a></nav>
+</header>
+<main>
+  <section class="card" aria-labelledby="h-data">
+    <h2 id="h-data">Data</h2>
+    <p id="datanote"></p>
+    <p id="datamsg" role="status" aria-live="polite" hidden></p>
+    <div id="runs"></div>
+    <p id="sftpnote" hidden></p>
+  </section>
+</main>
+<footer>
+  <p id="notice-text"></p>
+</footer>
+<script src="/common.js"></script>
+<script src="/data.js"></script>
+</body>
+</html>

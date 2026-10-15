@@ -140,7 +140,9 @@ class StatusCollector:
         except OSError:
             pass
 
-        sensors = {"pressure_dbar": None, "temperature_c": None, "source": None, "error": None}
+        # paused: the camera is in use by something other than an acquisition (a capture, the live preview), which
+        # publishes no sensor values, so none are read here either
+        sensors = {"pressure_dbar": None, "temperature_c": None, "source": None, "error": None, "paused": False}
         if state is not None and state.get("running"):
             sensors.update(pressure_dbar=state.get("pressure_dbar"), temperature_c=state.get("temperature_c"),
                            source="acquisition")
@@ -153,6 +155,8 @@ class StatusCollector:
                 sensors.update(pressure_dbar=cached[0], temperature_c=cached[1], source="live")
             except Exception as exc:
                 sensors["error"] = str(exc)
+        elif held:
+            sensors["paused"] = True
 
         # What the free space can hold. While acquiring, use the run's own figures (its reserve,
         # the real frame size, its rate); otherwise the defaults, at the default sampling rate.

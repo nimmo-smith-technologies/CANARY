@@ -13,9 +13,10 @@
 <body>
 <header class="brand">
   <h1 id="brand">CANARY</h1>
-  <nav class="tabs" aria-label="Pages"><a href="/" aria-current="page">Status</a><a href="/preview">Preview</a></nav>
+  <nav class="tabs" aria-label="Pages"><a href="/" aria-current="page">Status</a><a href="/preview">Preview</a><a href="/data">Data</a></nav>
 </header>
 <main>
+  <p id="moved" class="notice" role="status" hidden></p>
   <p id="conn" class="notice" role="status" hidden>Connection lost; retrying…</p>
   <div id="clockbox" class="notice" role="status" hidden>
     <p id="clocknote"></p>
@@ -28,29 +29,11 @@
     <p id="loading">Loading…</p>
     <dl id="status"></dl>
   </section>
-
-  <section class="card" aria-labelledby="h-image">
-    <h2 id="h-image">Image</h2>
-    <button id="capture" type="button">Capture image</button>
-    <p id="capmsg" role="status" aria-live="polite"></p>
-    <figure id="fig" hidden>
-      <a id="imglink" href="/api/capture/latest.png" target="_blank" rel="noopener">
-        <img id="img" alt="Most recent captured image">
-      </a>
-      <figcaption id="caption"></figcaption>
-    </figure>
-  </section>
-  <section class="card" aria-labelledby="h-data">
-    <h2 id="h-data">Data</h2>
-    <p id="datanote"></p>
-    <p id="datamsg" role="status" aria-live="polite" hidden></p>
-    <div id="runs"></div>
-    <p id="sftpnote" hidden></p>
-  </section>
 </main>
 <footer>
   <p id="notice-text"></p>
 </footer>
+<script src="/common.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

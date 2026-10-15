@@ -14,21 +14,47 @@
 <body class="pv">
 <header class="brand">
   <h1 id="brand">CANARY</h1>
-  <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview" aria-current="page">Preview</a></nav>
+  <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview" aria-current="page">Preview</a><a href="/data">Data</a></nav>
 </header>
 <main class="wide">
   <p id="pvnote" class="notice" role="status" hidden></p>
 
   <div class="row">
     <label>Image
-      <select id="src" title="The image to reconstruct: the most recent captured image, or a frame from a recorded run"></select>
+      <select id="src" title="What to show: the live camera (bench test), the most recent captured image, or a frame from a recorded run"></select>
     </label>
-    <span id="framebox" class="grp" hidden>
+    <div id="viewbox" class="grp" title="raw: the camera's own image, nothing else applies. preview: the reconstruction with all the controls.">
+      <button type="button" id="vraw" title="Show just the raw image: the controls for depth, contrast and reconstruction are inactive">raw</button>
+      <button type="button" id="vcor" title="Live only: the hologram divided by the background, without reconstruction" hidden>background removed</button>
+      <button type="button" id="vpre" class="on" title="The reconstructed preview with all the controls">preview</button>
+    </div>
+    <button type="button" id="capture" title="Take one image now with the camera (the laser is not enabled) and show it" hidden>Capture image</button>
+    <span id="framebox" class="grp">
       <button type="button" class="nb" data-t="frame" data-d="-1" title="Previous frame (hold to repeat)">&#9664;</button>
-      <input id="frame" type="range" min="0" max="0" step="1" title="Frame of the run (in time order)">
+      <input id="frame" type="range" min="0" max="0" step="1" title="Frame of the run (in time order); active when there is more than one frame to show">
       <button type="button" class="nb" data-t="frame" data-d="1" title="Next frame (hold to repeat)">&#9654;</button>
       <span id="framev" class="val"></span>
     </span>
+  </div>
+
+  <div id="livebox" class="card" hidden>
+    <div class="row">
+      <button type="button" id="livego" title="Start the camera (about 5 seconds), or stop it. Only one connection can run the camera; the others are returned to the Status page. The laser is not enabled.">Start live camera</button>
+      <span id="livestat" class="muted" role="status"></span>
+    </div>
+    <div class="row">
+      <button type="button" id="bgcollect" title="Record a background: 10 frames, one every 2 seconds (0.5 Hz), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.">Record background</button>
+      <button type="button" id="bgclear" title="Throw the recorded background away">Clear</button>
+      <div class="grp" title="How the recorded background is removed from the live frame: subtract it, or divide by it">remove it by
+        <button type="button" id="bgsub" class="on" title="Live frame minus background">subtract</button>
+        <button type="button" id="bgdiv" title="Live frame divided by background">divide</button>
+      </div>
+      <label title="Reconstruct from the live frame with the recorded background removed (when there is one)"><input id="usebg" type="checkbox" checked> remove background before reconstruction</label>
+    </div>
+    <div class="row">
+      <progress id="bgprog" max="1" value="0"></progress>
+    </div>
+    <div id="bgstat" class="muted" title="Summary of the recorded background. Noise is the standard deviation of a pixel over the frames, in grey levels (0 to 255). The change is the fitted change in the mean brightness during the recording."></div>
   </div>
 
   <div class="wrap">
@@ -41,7 +67,7 @@
   </div>
 
   <div class="col">
-    <div class="grp zrow" title="Depth of the reconstructed plane, in mm from the start of the sample volume">
+    <div id="zrow" class="grp zrow" title="Depth of the reconstructed plane, in mm from the start of the sample volume">
       <b>z</b>
       <button type="button" class="nb" data-t="z" data-d="-1" title="One step shallower (hold to repeat)">&#9664;</button>
       <input id="z" type="range" title="Depth of the plane. Arrow keys also work when focused.">
@@ -55,7 +81,7 @@
     <details id="dd" class="card">
       <summary title="Show or hide the display settings: contrast, clip, gamma, range, shading, grid and resolution">Display settings</summary>
       <div class="row">
-        <div class="grp">contrast
+        <div id="gcontrast" class="grp">contrast
           <button type="button" id="bauto" title="The signal range is set again for every view, using the clip setting">auto</button>
           <button type="button" id="block" title="Use the frozen signal range, the same for every plane, so planes can be compared">locked</button>
           <button type="button" id="lock" title="Freeze the signal range of the image now showing, and switch to locked">lock current</button>
@@ -66,7 +92,7 @@
           <button type="button" class="nb" data-t="clip" data-d="1" title="More clipping (hold to repeat)">&#9654;</button>
           <span id="clipv" class="val">0.5%</span>
         </div>
-        <div class="grp" title="Display curve. Below 1 brings out weak features such as the background texture and compresses the strongest signals (normally the particles), so the image is softer; 1 is linear.">gamma
+        <div id="ggamma" class="grp" title="Display curve. Below 1 brings out weak features such as the background texture and compresses the strongest signals (normally the particles), so the image is softer; 1 is linear.">gamma
           <button type="button" class="nb" data-t="gamma" data-d="-1" title="Lower gamma (hold to repeat)">&#9664;</button>
           <input id="gamma" type="range" min="0.2" max="2" step="0.05" value="0.5">
           <button type="button" class="nb" data-t="gamma" data-d="1" title="Higher gamma (hold to repeat)">&#9654;</button>
@@ -80,9 +106,9 @@
         </div>
       </div>
       <div class="row">
-        <label title="Ticked: particles dark on a light background. Unticked: particles light on a dark background."><input id="inv" type="checkbox" checked> dark on light</label>
+        <label id="linv" title="Ticked: particles dark on a light background. Unticked: particles light on a dark background."><input id="inv" type="checkbox" checked> dark on light</label>
         <label title="Overlay a grid with round spacing, fixed to the display window so the hologram moves beneath it (line particles up with the lines to judge size). It is included when the view is saved."><input id="grid" type="checkbox"> grid</label>
-        <div class="grp" title="low: the hologram is binned 2x2 before processing (about 4x less work, less fine detail). auto: low while moving, full when still. full: always full.">resolution
+        <div id="gres" class="grp" title="low: the hologram is binned 2x2 before processing (about 4x less work, less fine detail). auto: low while moving, full when still. full: always full.">resolution
           <button type="button" id="rauto" class="on" title="Low resolution while moving, full when you stop">auto</button>
           <button type="button" id="rlow" title="Always low resolution (2x2 binned hologram)">low</button>
           <button type="button" id="rfull" title="Always full resolution">full</button>
@@ -114,6 +140,7 @@
 <footer>
   <p id="notice-text"></p>
 </footer>
+<script src="/common.js"></script>
 <script src="/preview.js"></script>
 </body>
 </html>

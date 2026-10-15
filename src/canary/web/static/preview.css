@@ -38,3 +38,7 @@ details.card { margin: 10px 0; padding: 2px 14px; }
 details.card summary { cursor: pointer; font-weight: 700; color: var(--heading); padding: 8px 0; }
 #hud { font: 12px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; padding-bottom: 8px; }
 html.wait, html.wait * { cursor: wait !important; }
+progress { width: 160px; height: 14px; }
+.pv button:disabled, .pv input:disabled, .pv select:disabled { opacity: 0.45; cursor: default; }
+#livebox { margin: 10px 0; padding: 4px 14px; }
+#bgstat { font-size: 0.9rem; line-height: 1.5; padding-bottom: 6px; }

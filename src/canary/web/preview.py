@@ -203,6 +203,13 @@ def parse(q):
     p["clip"] = _num(q, "clip", 0.5, *LIMITS["clip"])
     p["gamma"] = _num(q, "gamma", 1.0, *LIMITS["gamma"])
     p["invert"] = q.get("inv", "0") == "1"
+    p["view"] = q.get("view", "preview")
+    if p["view"] not in ("raw", "corrected", "preview"):
+        raise ValueError("view must be raw, corrected or preview")
+    p["bg"] = q.get("bg", "1") == "1"      # reconstruct from the background-corrected frame when there is a background
+    p["bgop"] = q.get("bgop", "sub")       # sub: frame - background, div: frame / background
+    if p["bgop"] not in ("sub", "div"):
+        raise ValueError("bgop must be sub or div")
     p["static"] = q.get("mode") == "static"
     if p["static"]:
         p["lo"], p["hi"] = _num(q, "lo", 0, -1e30, 1e30), _num(q, "hi", 0, -1e30, 1e30)
@@ -225,16 +232,18 @@ class PreviewService:
         self._timer = None
 
     # -- what the page asks first -------------------------------------------------------------------------------
-    def info(self):
+    def info(self, cid=None):
         ok, reason = True, None
         try:
             _numpy()
         except PreviewUnavailable as exc:
             ok, reason = False, str(exc)
         latest = self.app.latest()
+        live = getattr(self.app, "live", None)
         return {"available": ok, "reason": reason, "defaults": self.defaults,
                 "frame": {"width": WIDTH, "height": HEIGHT}, "busy": self.app.acquiring(),
-                "capture": (latest.meta if latest is not None and getattr(latest, "pixels", None) else None)}
+                "capture": (latest.meta if latest is not None and getattr(latest, "pixels", None) else None),
+                "live": live.status(cid) if live is not None else None}
 
     def frame_info(self, run, index=None):
         """Number of frames in a run, and the name of frame `index` (0-based) if given."""
@@ -266,8 +275,14 @@ class PreviewService:
         return names
 
     def _source(self, q):
-        """(source id, display name, frame) for the request."""
+        """(source id, display name, frame, background) for the request; the background is (mean image, frames) or None."""
         np, _ = _numpy()
+        if q.get("src") == "live":
+            fid, frame, taken = self.app.live.frame()
+            if frame is None:
+                raise FileNotFoundError("the live camera has not delivered a frame yet")
+            return ("live:{}".format(fid), "live_" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(taken)), frame,
+                    self.app.live.background.mean())
         if q.get("src") == "run":
             run = q.get("run", "")
             names = self._frame_names(run)
@@ -291,7 +306,16 @@ class PreviewService:
         self._frames.move_to_end(sid)
         while len(self._frames) > FRAME_CACHE:
             self._frames.popitem(last=False)
-        return sid, stem, frame
+        return sid, stem, frame, None
+
+    @staticmethod
+    def _corrected(np, frame, background, op, keep_mean=False):
+        """The frame with the background removed (float32): divided by it, or subtracted from it. For a reconstruction the
+        subtracted image keeps the background's mean level, so the image still has a positive mean to normalise by."""
+        if op == "div":
+            return frame / np.maximum(background, np.float32(1.0))
+        out = frame - background
+        return out + np.float32(background.mean()) if keep_mean else out
 
     def _plan(self, sid, frame, p):
         np, _ = _numpy()
@@ -314,11 +338,19 @@ class PreviewService:
         """(PNG bytes, details) for a plane request (query parameters as a dict of strings). PreviewUnavailable,
         PreviewBusy, Superseded, FileNotFoundError or ValueError."""
         np, _ = _numpy()
-        busy = self.app.acquiring()
-        if busy:
-            raise PreviewBusy("the preview is not available while the camera is in use by {}".format(busy))
+        cid = q.get("cid", "")
+        if q.get("src") == "live":
+            live = self.app.live
+            if not live.is_owner(cid):
+                from web.live import LiveBusy
+                raise LiveBusy("the live camera is not yours")
+            live.touch(cid)
+        else:
+            busy = self.app.acquiring()
+            if busy:
+                raise PreviewBusy("the preview is not available while the camera is in use by {}".format(busy))
         p = parse(q)
-        cid, seq = q.get("cid", ""), _int(q, "seq", 0, 0, 2 ** 62)
+        seq = _int(q, "seq", 0, 0, 2 ** 62)
         with self._seq_lock:
             self._newest[cid] = max(self._newest.get(cid, 0), seq)
             self._newest.move_to_end(cid)
@@ -332,18 +364,32 @@ class PreviewService:
 
     def _render(self, np, q, p):
         t0 = time.perf_counter()
-        sid, name, frame = self._source(q)
-        key, plan = self._plan(sid, frame, p)
-        pkey = (key, round(p["z"], 5))
-        hit = pkey in self._planes
-        plane = self._planes[pkey] if hit else plan.plane(p["z"])
-        self._planes[pkey] = plane
-        self._planes.move_to_end(pkey)
-        while len(self._planes) > PLANE_CACHE:
-            self._planes.popitem(last=False)
+        sid, name, frame, bg = self._source(q)
+        view, hit = p["view"], False
+        if view == "preview":
+            image, tag = frame, ""
+            if bg is not None and p["bg"]:
+                image, tag = self._corrected(np, frame, bg[0], p["bgop"], keep_mean=True), "|bg{}{}".format(p["bgop"], bg[1])
+            key, plan = self._plan(sid + tag, image, p)
+            pkey = (key, round(p["z"], 5))
+            hit = pkey in self._planes
+            plane = self._planes[pkey] if hit else plan.plane(p["z"])
+            self._planes[pkey] = plane
+            self._planes.move_to_end(pkey)
+            while len(self._planes) > PLANE_CACHE:
+                self._planes.popitem(last=False)
+            proc, shape = p["proc"], plan.shape
+        else:
+            proc, shape = 1, frame.shape
+            if view == "corrected":
+                if bg is None:
+                    raise ValueError("no background has been recorded yet")
+                plane = self._corrected(np, frame, bg[0], p["bgop"])
+            else:
+                plane = frame
         t1 = time.perf_counter()
-        proc, ds = p["proc"], max(1, p["ds"] // p["proc"])
-        hp, wp = plan.shape
+        ds = max(1, p["ds"] // proc)
+        hp, wp = shape
         x, y = min(p["x"] // proc, wp - 1), min(p["y"] // proc, hp - 1)    # the region is in full-size pixels
         w = max(ds, min(p["w"] // proc, wp - x))
         h = max(ds, min(p["h"] // proc, hp - y))
@@ -357,27 +403,33 @@ class PreviewService:
                     acc += crop[dy::ds, dx::ds]
             acc *= np.float32(1.0 / (ds * ds))
             crop = acc
-        if p["static"]:
-            lo, hi = p["lo"], p["hi"]
+        if view == "raw":                                   # the camera's own 8-bit values, no contrast or curve
+            lo, hi, gamma, invert = 0.0, 255.0, 1.0, False
+            pixels = np.clip(np.rint(crop), 0, 255).astype(np.uint8)
         else:
-            lo, hi = (float(v) for v in np.percentile(crop[::2, ::2], (p["clip"], 100.0 - p["clip"])))
-        if not hi > lo:
-            hi = lo + 1e-9
-        g = np.subtract(crop, np.float32(lo), dtype=np.float32)
-        g *= np.float32(LUT_BITS / (hi - lo))
-        np.clip(g, 0, LUT_BITS, out=g)
-        pixels = curve(p["gamma"], p["invert"])[g.astype(np.uint16)]
+            gamma, invert = p["gamma"], p["invert"]
+            if p["static"]:
+                lo, hi = p["lo"], p["hi"]
+            else:
+                lo, hi = (float(v) for v in np.percentile(crop[::2, ::2], (p["clip"], 100.0 - p["clip"])))
+            if not hi > lo:
+                hi = lo + 1e-9
+            g = np.subtract(crop, np.float32(lo), dtype=np.float32)
+            g *= np.float32(LUT_BITS / (hi - lo))
+            np.clip(g, 0, LUT_BITS, out=g)
+            pixels = curve(gamma, invert)[g.astype(np.uint16)]
         t2 = time.perf_counter()
         rows = np.zeros((pixels.shape[0], pixels.shape[1] + 1), np.uint8)    # each PNG row starts with a filter byte
         rows[:, 1:] = pixels
-        desc = ("CANARY preview, not for quantitative use; source={}; z_mm={:.3f}; wavelength_nm={:g}; pixel_um={:g}; n={:g}; "
+        desc = ("CANARY preview, not for quantitative use; source={}; view={}; z_mm={:.3f}; wavelength_nm={:g}; pixel_um={:g}; n={:g}; "
                 "offset_mm={:g}; region={},{},{},{} proc={}; contrast={} lo={:.6g} hi={:.6g} gamma={:g} inverted={:d}").format(
-            name, p["z"], p["wavelength_nm"], p["pixel_um"], p["n"], p["offset_mm"], x * proc, y * proc, w * proc, h * proc,
-            proc, "static" if p["static"] else "auto", lo, hi, p["gamma"], p["invert"])
+            name, view, p["z"], p["wavelength_nm"], p["pixel_um"], p["n"], p["offset_mm"], x * proc, y * proc, w * proc, h * proc,
+            proc, "static" if p["static"] else "auto", lo, hi, gamma, invert)
         out = png.encode_raw(pixels.shape[1], pixels.shape[0], rows.tobytes(), desc, 1)
         t3 = time.perf_counter()
         return out, {"recon": t1 - t0, "scale": t2 - t1, "png": t3 - t2, "cache": "hit" if hit else "miss",
-                     "lo": lo, "hi": hi, "source": name}
+                     "lo": lo, "hi": hi, "source": name, "view": view,
+                     "frame": int(sid.split(":")[1]) if sid.startswith("live:") else 0}
 
     # -- memory ---------------------------------------------------------------------------------------------------
     def _arm(self):

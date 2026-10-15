@@ -5,9 +5,8 @@
 // The reconstruction preview page (issue #40): one hologram, one plane at a time, on request.
 // One request is in flight at a time; the newest settings are sent when it comes back. While the view is
 // moving the image is asked for at low resolution (the hologram binned 2 x 2 before processing) and the
-// sharp image follows once it has been still for SETTLE_MS.
+// sharp image follows once it has been still for SETTLE_MS. common.js (loaded first) has $ and brand().
 
-const $ = (id) => document.getElementById(id);
 const cv = $("cv");
 const ctx = cv.getContext("2d");
 const SETTLE_MS = 150;
@@ -15,10 +14,21 @@ const CFG_KEY = "canary.preview.cfg";
 const CFG_FIELDS = { pixel_um: "pix", wavelength_nm: "wl", n: "nidx", offset_mm: "offset", zmin: "zmin", zmax: "zmax", zstep: "zstep" };
 const CFG_LIMITS = { pixel_um: [0.5, 50], wavelength_nm: [200, 1500], n: [1, 2], offset_mm: [0, 1000], zmin: [-1000, 2000],
                      zmax: [-1000, 2000], zstep: [0.1, 1000] };
-const cid = Math.random().toString(36).slice(2, 10);  // the server drops a request once a newer one from this page has arrived
+// this connection's id: the server drops a request once a newer one from the same connection has arrived, and the live
+// camera belongs to one connection. It is kept for the tab, so a reload is the same connection.
+let cid = null;
+try { cid = sessionStorage.getItem("canary.preview.cid"); } catch (e) { /* none */ }
+if (!cid) {
+  cid = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+  try { sessionStorage.setItem("canary.preview.cid", cid); } catch (e) { /* not kept */ }
+}
 
 let info = null, W = 1280, H = 800, cfg = {};
-let src = { kind: "capture" };  // or { kind: "run", run, count, index }
+let src = { kind: "capture" };  // or { kind: "run", run, count, index } or { kind: "live" }
+let resBeforeLive = null;  // the resolution setting to go back to when the live camera is left
+let bgop = "sub";  // how the recorded background is removed: sub (subtract) or div (divide)
+let viewMode = "preview";  // raw, corrected (live only: background removed) or preview (the reconstruction)
+let live = { active: false, owner: false, state: "stopped", frames: 0, fps: 0, background: { n: 0 } };
 const view = { x: 0, y: 0, zoom: 1 };  // top-left of the visible region and the zoom, in full-size pixels
 let cur = null;  // the image on screen: bitmap, region, depth, name and the request that made it
 let last = { lo: 0, hi: 1 };  // the signal limits the server used for the last image
@@ -71,10 +81,10 @@ function limits() { return { lo: lim.lo, hi: lim.lo + (lim.hi - lim.lo) * Math.p
 function params() {
   const r = region();
   let ds = Math.max(1, Math.floor(r.w / cv.width));
-  const low = resMode === "low" || (resMode === "auto" && draft);
+  const low = viewMode === "preview" && (resMode === "low" || (resMode === "auto" && draft));
   if (low) ds = Math.max(2, ds * 2);
   const q = new URLSearchParams({
-    src: src.kind, z: $("z").value, x: r.x, y: r.y, w: r.w - r.w % ds, h: r.h - r.h % ds, ds, proc: low ? 2 : 1,
+    src: src.kind, view: viewMode, bg: $("usebg").checked ? 1 : 0, bgop, z: $("z").value, x: r.x, y: r.y, w: r.w - r.w % ds, h: r.h - r.h % ds, ds, proc: low ? 2 : 1,
     mode: locked && lim ? "static" : "auto", clip: $("clip").value, gamma: $("gamma").value, inv: $("inv").checked ? 1 : 0,
     pixel_um: cfg.pixel_um, wavelength_nm: cfg.wavelength_nm, n: cfg.n, offset_mm: cfg.offset_mm,
   });
@@ -89,6 +99,7 @@ async function errorText(resp) {
 
 async function render() {
   if (!ready || !cv.clientWidth) return;
+  if (src.kind === "live" && !(live.owner && live.state === "running")) return;
   sizeCanvas();
   const { q, r, ds, low } = params();
   q.set("seq", ++seq);
@@ -104,11 +115,12 @@ async function render() {
   const blob = await resp.blob(), t1 = performance.now();
   const bmp = await createImageBitmap(blob), t2 = performance.now();
   last = { lo: +resp.headers.get("X-Lo"), hi: +resp.headers.get("X-Hi") };
-  cur = { bmp, r, ds, low, z: +q.get("z"), q, name: resp.headers.get("X-Source") || "preview" };
+  cur = { bmp, r, ds, low, z: +q.get("z"), q, name: resp.headers.get("X-Source") || "preview",
+          view: resp.headers.get("X-View") || "preview", frame: +resp.headers.get("X-Frame") || 0 };
   paint();
   note("");
   const t3 = performance.now();
-  $("hud").textContent = `${low ? "[low res] " : ""}${cur.name}  z ${(+$("z").value).toFixed(2)} mm  view ${r.w}x${r.h} px at (${r.x},${r.y})  ds ${ds}\n` +
+  $("hud").textContent = `${low ? "[low res] " : ""}${cur.name}  ${cur.view}  z ${(+$("z").value).toFixed(2)} mm  view ${r.w}x${r.h} px at (${r.x},${r.y})  ds ${ds}\n` +
     `contrast ${locked && lim ? "locked" : "auto"} ${last.lo.toPrecision(3)}..${last.hi.toPrecision(3)} (relative units)\n` +
     `total ${(t3 - t0).toFixed(0)} ms (request+server+transfer ${(t1 - t0).toFixed(0)}, decode ${(t2 - t1).toFixed(0)}, draw ${(t3 - t2).toFixed(0)})  ` +
     `${(blob.size / 1024).toFixed(0)} kB  cache ${resp.headers.get("X-Cache")}\n${resp.headers.get("Server-Timing") || ""}`;
@@ -126,7 +138,7 @@ function schedule() {
 
 // a change that is likely to keep going (slider, pan, zoom, frame): low resolution until it stops
 function touch() {
-  if (resMode === "auto") {
+  if (resMode === "auto" && viewMode === "preview") {
     draft = true;
     wait(true);
     clearTimeout(settleTimer);
@@ -183,9 +195,11 @@ function paint() {
   text(lengthText(bar), m, cv.height - m - 9 * s);
   if ($("grid").checked) { const sp = drawGrid(r, dark); outlined(dark); text("grid " + lengthText(sp), m, m + 10 * s); }
   ctx.textAlign = "right";
-  text(cur.name, cv.width - m, m + 10 * s);
-  text(`z ${cur.z.toFixed(2)} mm`, cv.width - m, m + 28 * s);
-  text(cur.low ? "low res" : "full res", cv.width - m, m + 46 * s);
+  const lines = [cur.name];
+  if (cur.view === "preview") lines.push(`z ${cur.z.toFixed(2)} mm`, cur.low ? "low res" : "full res");
+  else lines.push(cur.view === "raw" ? "raw image" : "background removed");
+  if (cur.frame) lines.push(`frame ${cur.frame}`);
+  lines.forEach((t, i) => text(t, cv.width - m, m + (10 + 18 * i) * s));
   ctx.restore();
 }
 
@@ -193,11 +207,14 @@ function paint() {
 function saveName() {
   const c = cur.r, q = cur.q, u = cfg.pixel_um;
   const stem = cur.name.replace(/[^A-Za-z0-9._-]/g, "_");
-  const code = [q.get("mode") === "static" ? "L" + (+q.get("hi")).toPrecision(2) : "A" + (+q.get("clip")).toFixed(1),
-                "g" + (+q.get("gamma")).toFixed(2), q.get("inv") === "1" ? "dark" : "light"];
+  const display = [q.get("mode") === "static" ? "L" + (+q.get("hi")).toPrecision(2) : "A" + (+q.get("clip")).toFixed(1),
+                   "g" + (+q.get("gamma")).toFixed(2), q.get("inv") === "1" ? "dark" : "light"];
+  // raw: just the camera's pixels; background removed: the ratio image with its display settings; preview: depth and resolution too
+  const code = cur.view === "raw" ? ["raw"] : cur.view === "corrected" ? ["bgrem"].concat(display) : (q.get("src") === "live" && $("usebg").checked ? ["bg"] : []).concat(display);
   if ($("grid").checked) code.push("grid");
-  return `preview_${stem}_x${Math.round((c.x + c.w / 2) * u)}um_y${Math.round((c.y + c.h / 2) * u)}um_z${cur.z.toFixed(2)}mm_` +
-         `w${Math.round(c.w * u)}um_${cur.low ? "low" : "full"}_${code.join("_")}.png`;
+  const depth = cur.view === "preview" ? `_z${cur.z.toFixed(2)}mm` : "";
+  return `preview_${stem}_x${Math.round((c.x + c.w / 2) * u)}um_y${Math.round((c.y + c.h / 2) * u)}um${depth}_` +
+         `w${Math.round(c.w * u)}um_${cur.view === "preview" ? (cur.low ? "low" : "full") + "_" : ""}${code.join("_")}.png`;
 }
 $("savev").onclick = () => {
   if (!cur) return;
@@ -206,14 +223,51 @@ $("savev").onclick = () => {
 };
 
 // ---- controls ---------------------------------------------------------------------------------------------------------
-function modeButtons() {
+function setOff(el, off) {
+  el.classList.toggle("off", off);
+  el.querySelectorAll("input,button,select").forEach((e) => { e.disabled = off; });
+}
+// which controls apply: raw shows the camera's pixels only; background removed needs no depth; preview has everything
+function updateControls() {
+  const pre = viewMode === "preview", raw = viewMode === "raw";
+  for (const [id, m] of [["vraw", "raw"], ["vcor", "corrected"], ["vpre", "preview"]]) $(id).classList.toggle("on", viewMode === m);
+  $("vcor").hidden = src.kind !== "live";
+  $("vcor").disabled = !(live.background && live.background.state === "done");
+  $("capture").hidden = src.kind !== "capture";
+  $("livebox").hidden = src.kind !== "live";
   $("bauto").classList.toggle("on", !locked);
   $("block").classList.toggle("on", locked);
-  for (const [group, off] of [["gclip", locked], ["grange", !locked]]) {  // clip is for auto, range for locked
-    $(group).classList.toggle("off", off);
-    $(group).querySelectorAll("input,button").forEach((e) => { e.disabled = off; });
+  setOff($("zrow"), !pre);
+  setOff($("gcontrast"), raw);
+  setOff($("gres"), raw);
+  setOff($("gclip"), raw || locked);
+  setOff($("ggamma"), raw);
+  setOff($("grange"), raw || !locked);
+  $("inv").disabled = raw;
+  $("linv").classList.toggle("off", raw);
+  $("dr").classList.toggle("off", !pre);
+  $("dr").querySelectorAll("input,button").forEach((e) => { e.disabled = !pre; });
+  const frames = src.kind === "run" && src.count > 1;   // the frame slider is for runs with more than one frame
+  setOff($("framebox"), !frames);
+  if (src.kind === "run") {
+    $("frame").max = Math.max(0, src.count - 1);
+    $("frame").value = src.index;
+    $("framev").textContent = `${src.index + 1} / ${src.count.toLocaleString()}`;
+  } else {
+    $("framev").textContent = src.kind === "live" ? "" : "1 / 1";
   }
 }
+const modeButtons = updateControls;
+function setView(mode) {
+  viewMode = mode;
+  draft = false;
+  updateControls();
+  schedule();
+}
+$("vraw").onclick = () => setView("raw");
+$("vcor").onclick = () => setView("corrected");
+$("vpre").onclick = () => setView("preview");
+$("usebg").onchange = schedule;
 $("bauto").onclick = () => { locked = false; modeButtons(); schedule(); };
 $("block").onclick = () => { if (!lim) lim = { lo: last.lo, hi: last.hi }; locked = true; modeButtons(); schedule(); };
 $("lock").onclick = () => {
@@ -343,22 +397,42 @@ cv.onpointercancel = lift;
 window.addEventListener("resize", schedule);
 
 // ---- the image source -------------------------------------------------------------------------------------------
-function showFrame() {
-  $("framebox").hidden = src.kind !== "run";
-  if (src.kind !== "run") return;
-  const f = $("frame");
-  f.max = Math.max(0, src.count - 1);
-  f.value = src.index;
-  $("framev").textContent = `${src.index + 1} / ${src.count.toLocaleString()}`;
+async function capture() {
+  const btn = $("capture");
+  btn.disabled = true;
+  note("Capturing… this takes a few seconds.");
+  try {
+    const r = await fetch("/api/capture", { method: "POST", headers: { "X-CANARY": "1" } });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `HTTP ${r.status}`);
+    info.capture = body.meta;
+    await loadRuns();
+    note("");
+    schedule();
+  } catch (e) {
+    note("Capture failed: " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
 }
+$("capture").onclick = capture;
+
 $("frame").oninput = () => {
   src.index = +$("frame").value;
-  showFrame();
+  updateControls();
   touch();
 };
 async function chooseSource() {
   const v = $("src").value;
-  if (v === "capture") {
+  if (live.owner && v !== "live") {                       // leaving the live camera: let go of it first
+    await liveCall("stop").catch(() => {});
+    for (let i = 0; i < 40 && live.active; i++) { await new Promise((r) => setTimeout(r, 250)); await refreshLive(); }
+  }
+  if (v === "live") {
+    src = { kind: "live" };
+    // the half-size reconstruction keeps up with two updates a second; the full-size one takes about 0.8 s
+    if (resBeforeLive === null) { resBeforeLive = resMode; if (resMode === "auto") setRes("low"); }
+  } else if (v === "capture") {
     src = { kind: "capture" };
   } else {
     const run = v.slice(4);
@@ -366,15 +440,106 @@ async function chooseSource() {
     if (!r.ok) { note(await errorText(r)); return; }
     src = { kind: "run", run, count: (await r.json()).count, index: 0 };
   }
-  showFrame();
+  if (src.kind !== "live" && viewMode === "corrected") viewMode = "preview";
+  if (src.kind !== "live" && resBeforeLive !== null) { const back = resBeforeLive; resBeforeLive = null; if (resMode === "low" && back === "auto") setRes("auto"); }
+  updateControls();
+  setLive(live);
   schedule();
 }
 $("src").onchange = chooseSource;
+
+// ---- the live camera ----------------------------------------------------------------------------------------------
+async function liveCall(action, extra) {
+  const r = await fetch("/api/preview/live/" + action, { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                                         body: JSON.stringify(Object.assign({ cid }, extra || {})) });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(body.error || `HTTP ${r.status}`); e.taken = !!body.taken; throw e; }
+  if (body.live) setLive(body.live);
+  return body;
+}
+// another connection has the camera: this one is returned to the status page, with the reason
+function moveAway() {
+  try { sessionStorage.setItem("canary.notice", "The live camera was started from another connection, so the preview is not available from here."); } catch (e) { /* no notice */ }
+  location.replace("/");
+}
+function backgroundText(bg) {
+  const s = bg.stats;
+  if (bg.state === "recording") return `Recording: ${bg.frames} of ${bg.target} frames, one every ${bg.interval_s} s.`;
+  if (!s) return "No background recorded.";
+  const sign = (v) => (v >= 0 ? "+" : "") + v.toFixed(1);
+  return `${s.frames} frames over ${s.duration_s} s: mean level ${s.mean_level.toFixed(1)} (1st to 99th percentile ${s.p1.toFixed(0)} to ${s.p99.toFixed(0)}), ` +
+    `${s.saturated_pct.toFixed(1)} % saturated, ${s.dark_pct.toFixed(1)} % dark.\n` +
+    `Noise per pixel ${s.sigma_median.toFixed(2)} grey levels (median), ${s.sigma_p95.toFixed(2)} (95th percentile); noise of the average ${s.sigma_mean.toFixed(2)}.\n` +
+    `Brightness changed by ${sign(s.brightness_change)} grey levels (${sign(s.brightness_change_pct)} %) during the recording; ` +
+    `the first and last frames differ by ${s.drift_rms.toFixed(2)} rms (noise alone: ${s.drift_expected.toFixed(2)}).\n` +
+    s.verdict.map(([level, msg]) => (level === "ok" ? "\u2713 " : "\u26a0 ") + msg).join("\n");
+}
+function setLive(st) {
+  const was = live;
+  live = st;
+  const bg = st.background || { state: "none", frames: 0, target: 10, interval_s: 2 };
+  const on = st.owner && st.state === "running";
+  $("livego").textContent = st.owner ? "Stop live camera" : "Start live camera";
+  $("livestat").textContent = st.owner
+    ? (st.state === "starting" ? "Starting the camera…"
+       : st.state === "running" ? `Running: ${st.fps.toFixed(1)} frames/s, frame ${st.frame_id}` : "Stopping…")
+    : (st.ended || (st.error ? "Stopped: " + st.error : "The camera is off. The laser is not enabled."));
+  const recording = bg.state === "recording";
+  $("bgcollect").disabled = !on || recording;
+  $("bgcollect").textContent = recording ? `Recording… ${bg.frames}/${bg.target}`
+    : `Record background (${bg.target} frames, ${Math.round((bg.target - 1) * bg.interval_s)} s)`;
+  $("bgclear").disabled = !on || bg.state === "none";
+  $("bgprog").value = bg.state === "done" ? 1 : bg.frames / bg.target;
+  $("bgstat").style.whiteSpace = "pre-line";
+  $("bgstat").textContent = backgroundText(bg);
+  if (was.owner && !st.owner && st.ended) note(`The live camera ${st.ended}.`);
+  if (was.owner && !st.owner && src.kind === "live" && viewMode === "corrected") viewMode = "preview";
+  updateControls();
+}
+async function refreshLive() {
+  try {
+    const st = await (await fetch("/api/preview/live/status?cid=" + cid, { cache: "no-store" })).json();
+    setLive(st);
+    if (st.active && !st.owner) moveAway();
+  } catch (e) { /* the next poll */ }
+}
+async function pollLive() {
+  await refreshLive();
+  setTimeout(pollLive, live.state === "starting" ? 1000 : 2500);
+}
+$("livego").onclick = async () => {
+  const btn = $("livego");
+  btn.disabled = true;
+  try {
+    if (live.owner) { await liveCall("stop"); note(""); }
+    else { note("Starting the camera… this takes a few seconds."); await liveCall("start"); }
+  } catch (e) {
+    if (e.taken) moveAway(); else note(e.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
+$("bgcollect").onclick = () => liveCall("background", { action: "record" }).catch((e) => note(e.message));
+for (const [id, op] of [["bgsub", "sub"], ["bgdiv", "div"]]) {
+  $(id).onclick = () => { bgop = op; $("bgsub").classList.toggle("on", op === "sub"); $("bgdiv").classList.toggle("on", op === "div"); schedule(); };
+}
+$("bgclear").onclick = () => liveCall("background", { action: "clear" }).catch((e) => note(e.message));
+// about two frames a second while the camera runs and this page is showing it
+setInterval(() => { if (src.kind === "live" && live.owner && live.state === "running" && !busy && !document.hidden) schedule(); }, 500);
+// closing the page or going to another one lets the camera go (an unreachable page is dropped by the server after 15 s)
+window.addEventListener("pagehide", () => {
+  if (live.owner) fetch("/api/preview/live/stop", { method: "POST", keepalive: true, headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                                    body: JSON.stringify({ cid }) });
+});
 
 async function loadRuns() {
   const sel = $("src");
   const keep = sel.value;
   sel.replaceChildren();
+  const lv = document.createElement("option");
+  lv.value = "live";
+  lv.textContent = "Live camera (bench test)";
+  sel.append(lv);
   const cap = document.createElement("option");
   cap.value = "capture";
   cap.textContent = info.capture ? `Latest captured image (${info.capture.captured_utc.replace("T", " ").replace("Z", " UTC")})`
@@ -393,7 +558,7 @@ async function loadRuns() {
     }
   } catch (e) { /* the list is only a convenience */ }
   const options = [...sel.options].map((o) => o.value);
-  sel.value = options.includes(keep) ? keep : (info.capture || options.length < 2 ? "capture" : options[1]);
+  sel.value = live.owner ? "live" : options.includes(keep) ? keep : (info.capture || options.length < 3 ? "capture" : options[2]);
 }
 
 // ---- remembered open and closed sections --------------------------------------------------------------------------
@@ -403,49 +568,10 @@ for (const id of ["dd", "dr", "dh"]) {
   d.addEventListener("toggle", () => { try { localStorage.setItem("canary.preview." + id, d.open ? "1" : "0"); } catch (e) { /* not kept */ } });
 }
 
-// ---- branding (as the status page) ------------------------------------------------------------------------------
-async function brand() {
-  try {
-    const r = await fetch("/api/branding", { cache: "no-store" });
-    if (!r.ok) return;
-    const b = await r.json();
-    document.title = b.title + " preview";
-    const h = $("brand");
-    if (b.logo) {
-      const img = document.createElement("img");
-      img.src = "/logo.svg";
-      img.alt = b.title;
-      if (b.logo === "default") {
-        img.className = "logo";
-        img.width = 480;
-        img.height = 112;
-        const wrap = document.createElement("span");
-        wrap.className = "logo-wrap";
-        wrap.append(img);
-        h.replaceChildren(wrap);
-      } else {
-        img.className = "logo-custom";
-        h.replaceChildren(img);
-      }
-      h.className = "has-logo";
-    } else {
-      h.textContent = b.title;
-    }
-    if (b.favicon) {
-      const link = document.createElement("link");
-      link.rel = "icon";
-      link.type = "image/svg+xml";
-      link.href = "/favicon.svg";
-      document.head.append(link);
-    }
-    $("notice-text").textContent = b.notice || "";
-  } catch (e) { /* the page works without branding */ }
-}
-
 async function init() {
-  brand();
+  brand("preview");
   try {
-    const r = await fetch("/api/preview/info", { cache: "no-store" });
+    const r = await fetch("/api/preview/info?cid=" + cid, { cache: "no-store" });
     info = await r.json();
   } catch (e) {
     note("The instrument did not answer. Reload the page to try again.");
@@ -456,6 +582,8 @@ async function init() {
     for (const b of document.querySelectorAll("button,input,select")) b.disabled = true;
     return;
   }
+  if (info.live && info.live.active && !info.live.owner) { moveAway(); return; }   // somebody else is running the camera
+  if (info.live) live = info.live;
   W = info.frame.width;
   H = info.frame.height;
   loadCfg(info.defaults);
@@ -465,7 +593,8 @@ async function init() {
   await loadRuns();
   modeButtons();
   ready = true;
-  if (info.busy) note(`The preview is not available while the camera is in use by ${info.busy}.`);
+  if (info.busy && !(info.live && info.live.owner)) note(`The preview is not available while the camera is in use by ${info.busy}.`);
   await chooseSource();
+  pollLive();
 }
 init();
