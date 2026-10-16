@@ -57,6 +57,7 @@ All six GND pins (P1.15, P1.16, P1.17, P1.22, P2.15, P2.21) connect to ground. E
 | P2.14 | VBAT | Battery positive | Battery pad, boost inputs |
 | P2.16 | BAT_TS | Charger temperature-sense pin | 10 kΩ to GND (no NTC) |
 | P2.23 | VDD_3V3 | 3.3 V for RTC and sensors only | RTC module, sensor connectors |
+| P2.35 | AIN5 (as named in the PB2 symbol) | Dock sense, USB_5V through a divider (decision of 2026-10-16) | Divider midpoint, from the USB_5V net (P1.07 and the receiver connector) |
 
 Deliberately unconnected: P1.01 VIN_5V (the board is powered from the battery), P1.05 USB1_VBUS (sense-only, #14),
 P1.24 and P2.13 VSYS (board output). P2.26 NRESET is a candidate for breakout (section 7).
@@ -101,8 +102,9 @@ Passives:
 - Laser PLUS pull-down: value **TBD** from bench measurement (open-circuit level, input current at 3.3 V, turn-on threshold).
 - Laser driver EN pull-down to GND (R7, 10 kΩ placeholder): value and polarity **TBD** from the driver's EN input specification.
 - BAT_TS: 10 kΩ to GND.
-- Battery sense: 100 kΩ / 100 kΩ divider from VBAT to P1.19, plus a filter capacitor (value **TBD**).
-- Supply decoupling at the laser driver's supply input: **TBD** from bench measurement at the 1 A pulse. Pololu recommends at least 33 µF of electrolytic capacitance close to each boost module's input; the capacitors are to be ordered and their footprints added.
+- Battery sense: 100 kΩ / 100 kΩ divider (R4, R5) from VBAT to P1.19, plus a filter capacitor (C1, value **TBD**).
+- Dock sense (decision of 2026-10-16; R8 and R9 100 kΩ, filter capacitor C2): a 100 kΩ / 100 kΩ divider from the USB_5V net (the receiver output at P1.07) to P2.35 (AIN5), plus a filter capacitor (value **TBD**, as for the battery sense). No firmware-readable signal tells whether the board is docked otherwise: the netlist has no charger status line, and the battery voltage alone cannot show it (on the 2026-10-09 dock run, 3663 mV at +0.03 A net and 3576 mV at -0.13 A net, about 0.5 Ω, against the cell's spread with state of charge). The ADC's scale in the board's driver is 0.8057 mV per count (3.3 V full scale for 4096 counts), and the battery divider's midpoint already reaches 2.1 V at 4.2 V, so the same divider is within range: 5.04 V (the receiver's high state) gives about 2.5 V, 4.4 V (the low state on a running board) about 2.2 V, and an absent receiver 0 V. Firmware (issue #24) treats a reading above about 1.5 V at the pin (3 V on USB_5V) as docked. The 200 kΩ load is about 25 µA at 5 V and only while the receiver is powered. P2.36 (AIN7) stays free.
+- Supply decoupling at the laser driver's supply input (C5): **TBD** from bench measurement at the 1 A pulse. Pololu recommends at least 33 µF of electrolytic capacitance close to each boost module's input (C3 at the 5 V boost, C4 at the 9 V boost); the capacitors are to be ordered and their footprints added. The schematic carries C3 to C5 as placeholders with no footprint assigned.
 - Test points (pads, 1.5 mm, top face at the far end of the board, short silkscreen names): GND (two), VBAT, +5V_CAM, +9V_LASER, VDD_3V3, PWR_BTN, LASER_PLUS (TP1–TP8).
 - Off-state current contributions from vendor figures (not measured): PMIC about 15–22 µA; U1V11F5 under 100 µA
   typical with SHDN low, plus about 40 µA through its pull-up and the 4.7 kΩ pull-down at 4.2 V; U3V40F9 about
@@ -165,6 +167,7 @@ Still a placement consideration:
 - Bench measurements: laser PLUS characterisation, the laser driver's EN input (polarity, threshold, internal pull) and
   its input current at 9 V (idle and during a pulse), driver behaviour at the disabled-boost pass-through voltage,
   decoupling at the 1 A pulse (including ground bounce on the shared return with the real cable), off-state current.
+- Dock sense: **unverified** — what the PB2 does on USB_5V with no input (whether the pin ever carries a voltage from the board when running on the battery, which would read as docked) is not checked against the PB2 RevA schematic or on the bench; the maximum voltage the ADC pin tolerates is also not checked against a vendor document (the 3.3 V full scale is the driver's reported scale). A breadboard test of the divider on P2.35 with the dock on and off settles both.
 - Choices: the default-off arrangement for the 9 V enable, the value of the driver EN pull-down, the divider filter
   capacitor value, the bulk capacitor parts and footprints, the J_LASER and other JST part numbers, and #26.
 - Mechanical checks: PH header height, wire-bend space under the PH connectors against the battery, dongle clearance over

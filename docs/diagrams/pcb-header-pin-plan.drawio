@@ -2,87 +2,102 @@
 <!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
 <mxfile host="65bd71144e">
     <diagram name="PCB header pin plan" id="canary-pcb-header-plan">
-        <mxGraphModel dx="1356" dy="822" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="940" math="0" shadow="0">
+        <mxGraphModel dx="1356" dy="822" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="1080" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
                 <mxCell id="p1box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="P1 header" vertex="1">
-                    <mxGeometry height="360" width="360" x="40" y="40" as="geometry"/>
+                    <mxGeometry height="420" width="360" x="40" y="40" as="geometry"/>
                 </mxCell>
                 <mxCell id="p1-usb1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="USB1 D- / D+ (camera data)&#xa;P1.09 / P1.11" vertex="1">
-                    <mxGeometry height="50" width="320" x="60" y="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="p1-vin5v" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="USB_5V (wireless charger input)&#xa;P1.07" vertex="1">
                     <mxGeometry height="50" width="320" x="60" y="140" as="geometry"/>
                 </mxCell>
+                <mxCell id="p1-vin5v" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="USB_5V (wireless charger input)&#xa;P1.07" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="80" as="geometry"/>
+                </mxCell>
                 <mxCell id="p1-i2c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAECE7;strokeColor=#D85A30;fontSize=13;" value="I2C SDA / SCL, 100 kHz (RTC module, BAR30, Celsius)&#xa;P1.26 / P1.28; pull-ups on the RTC module" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="p1-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P1.15, P1.16, P1.17" vertex="1">
                     <mxGeometry height="50" width="320" x="60" y="200" as="geometry"/>
                 </mxCell>
-                <mxCell id="p1-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P1.15, P1.16, P1.22" vertex="1">
-                    <mxGeometry height="50" width="320" x="60" y="260" as="geometry"/>
-                </mxCell>
-                <mxCell id="p1-vsense" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery voltage sense (ADC input, AIN0)&#xa;P1.19" vertex="1">
+                <mxCell id="p1-gnd2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P1.22" vertex="1">
                     <mxGeometry height="50" width="320" x="60" y="320" as="geometry"/>
                 </mxCell>
+                <mxCell id="p1-vsense" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery voltage sense (ADC input, AIN0)&#xa;P1.19" vertex="1">
+                    <mxGeometry height="50" width="320" x="60" y="260" as="geometry"/>
+                </mxCell>
                 <mxCell id="p2box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="P2 header" vertex="1">
-                    <mxGeometry height="660" width="360" x="460" y="40" as="geometry"/>
+                    <mxGeometry height="780" width="360" x="460" y="40" as="geometry"/>
                 </mxCell>
-                <mxCell id="p2-vbat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VBAT (battery +)&#xa;P2.14" vertex="1">
-                    <mxGeometry height="50" width="320" x="480" y="80" as="geometry"/>
+                <mxCell id="p2-vbat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VBAT (battery + after fuse F1; boost inputs)&#xa;P2.14" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="440" as="geometry"/>
                 </mxCell>
-                <mxCell id="p2-vbatgnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery GND&#xa;P2.21" vertex="1">
-                    <mxGeometry height="50" width="320" x="480" y="140" as="geometry"/>
+                <mxCell id="p2-vbatgnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery GND (BAT- pad); P2.21 is one of the GND pins&#xa;P2.21" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="620" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-shdn" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="SHDN (U1V11F5 boost enable)&#xa;P2.06, with 4.7k pull-down to GND" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="200" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-reed" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Reed switch to GND (PMIC PWR.BTN)&#xa;P2.12" vertex="1">
-                    <mxGeometry height="50" width="320" x="480" y="260" as="geometry"/>
-                </mxCell>
-                <mxCell id="p2-3v3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VDD_3V3 (RTC + sensor supply)&#xa;P2.23" vertex="1">
-                    <mxGeometry height="50" width="320" x="480" y="320" as="geometry"/>
-                </mxCell>
-                <mxCell id="p2-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser driver PLUS (pulse input, PRU0 GPO8)&#xa;P2.02, with pull-down to GND (value TBD)" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="380" as="geometry"/>
                 </mxCell>
+                <mxCell id="p2-3v3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="VDD_3V3 (RTC + sensor supply)&#xa;P2.23" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="680" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser driver PLUS (pulse input, PRU0 GPO8)&#xa;P2.02, via pull-down to GND (value TBD)" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="80" as="geometry"/>
+                </mxCell>
                 <mxCell id="p2-camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Camera FSIN (PRU0 GPO9)&#xa;P2.04" vertex="1">
-                    <mxGeometry height="50" width="320" x="480" y="440" as="geometry"/>
+                    <mxGeometry height="50" width="320" x="480" y="140" as="geometry"/>
                 </mxCell>
                 <mxCell id="p2-laserboost" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Laser driver 9 V boost enable (U3V40F9 EN)&#xa;P2.08, with pull-down to GND (under 3k, see #16)" vertex="1">
-                    <mxGeometry height="50" width="320" x="480" y="620" as="geometry"/>
+                    <mxGeometry height="50" width="320" x="480" y="260" as="geometry"/>
                 </mxCell>
-                <mxCell id="p2-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P2.15" vertex="1">
+                <mxCell id="p2-dock" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Dock sense (ADC input, AIN5)&#xa;P2.35, 100k / 100k divider from USB_5V" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="740" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-laseren" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Laser driver EN (LASER_DRV_EN, GPIO0_91)&#xa;P2.10, to J_LASER pin 5, pull-down to GND (value TBD)" vertex="1">
+                    <mxGeometry height="50" width="320" x="480" y="320" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2-gnd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="GND (shared/pooled)&#xa;P2.15 (all six GND pins are tied together)" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="500" as="geometry"/>
                 </mxCell>
-                <mxCell id="p2-battemp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="BAT.TEMP (charger TS), 10k to GND&#xa;P2.16" vertex="1">
+                <mxCell id="p2-battemp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="BAT_TS (charger temperature sense), 10k to GND, no NTC&#xa;P2.16" vertex="1">
                     <mxGeometry height="50" width="320" x="480" y="560" as="geometry"/>
                 </mxCell>
                 <mxCell id="cbox" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=10;" value="PCB connectors" vertex="1">
-                    <mxGeometry height="420" width="360" x="40" y="440" as="geometry"/>
+                    <mxGeometry height="480" width="360" x="40" y="500" as="geometry"/>
                 </mxCell>
-                <mxCell id="c-camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="Camera, 5-pin header: 5V (boost), GND,&#xa;D+, D- (USB1), TRIG+ (FSIN, P2.04)" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="480" as="geometry"/>
+                <mxCell id="c-camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="J_CAM, 5-pin PH: +5V_CAM (boost), GND,&#xa;USB1_DP, USB1_DM, TRIG+ (FSIN, P2.04)" vertex="1">
+                    <mxGeometry height="46" width="320" x="60" y="540" as="geometry"/>
                 </mxCell>
-                <mxCell id="c-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser housing, inline connector: 9V, GND,&#xa;PLUS (P2.02), GND; driver EN optional" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="534" as="geometry"/>
+                <mxCell id="c-laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="J_LASER, 6-pin PH (4 populated): +9V, GND,&#xa;PLUS (P2.02), EN (pin 5, P2.10)" vertex="1">
+                    <mxGeometry height="46" width="320" x="60" y="594" as="geometry"/>
                 </mxCell>
-                <mxCell id="c-sensors" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAECE7;strokeColor=#D85A30;fontSize=13;" value="Bar30 and Celsius, 4-pin JST GH each:&#xa;Vin, SCL, SDA, GND" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="588" as="geometry"/>
+                <mxCell id="c-sensors" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAECE7;strokeColor=#D85A30;fontSize=13;" value="J_BAR, J_CEL (Bar30, Celsius), 4-pin PH each:&#xa;VDD_3V3, SCL, SDA, GND" vertex="1">
+                    <mxGeometry height="46" width="320" x="60" y="648" as="geometry"/>
                 </mxCell>
                 <mxCell id="c-rtc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAECE7;strokeColor=#D85A30;fontSize=13;" value="RTC module (DFR0819), through-hole:&#xa;I2C, 3V3 (P2.23), GND" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="642" as="geometry"/>
+                    <mxGeometry height="46" width="320" x="60" y="702" as="geometry"/>
                 </mxCell>
-                <mxCell id="c-charger" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Wireless charging receiver:&#xa;USB_5V (P1.07), GND" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="696" as="geometry"/>
+                <mxCell id="c-charger" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="J_RX, 2-pin PH (wireless receiver):&#xa;USB_5V (P1.07; also to the dock-sense divider), GND" vertex="1">
+                    <mxGeometry height="46" width="320" x="60" y="756" as="geometry"/>
                 </mxCell>
                 <mxCell id="c-reed" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontSize=13;" value="Reed switch:&#xa;PWR.BTN (P2.12), GND" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="750" as="geometry"/>
+                    <mxGeometry height="46" width="320" x="60" y="810" as="geometry"/>
                 </mxCell>
                 <mxCell id="c-wifi" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#888780;fontSize=13;" value="WiFi dongle: OTG shim into the board's USB-C port&#xa;(no PCB connector)" vertex="1">
-                    <mxGeometry height="46" width="320" x="60" y="804" as="geometry"/>
+                    <mxGeometry height="46" width="320" x="60" y="864" as="geometry"/>
+                </mxCell>
+                <mxCell id="c-battery" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="Battery pads (PH pigtail soldered on):&#xa;BAT+ (through fuse F1), BAT-; no reverse protection" vertex="1">
+                    <mxGeometry height="46" width="320" x="60" y="918" as="geometry"/>
                 </mxCell>
                 <mxCell id="legend" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;" value="Colour = signal category: power (amber), USB data (blue), I2C (coral), PRU trigger (green), control GPIO (purple), ground (grey)" vertex="1">
-                    <mxGeometry height="30" width="780" x="40" y="880" as="geometry"/>
+                    <mxGeometry height="30" width="780" x="40" y="1000" as="geometry"/>
+                </mxCell>
+                <mxCell id="notes" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;whiteSpace=wrap;" value="Deliberately unconnected: P1.01 VIN_5V (powered from the battery), P1.05 USB1_VBUS, P1.24 and P2.13 VSYS; P2.26 NRESET is a candidate for breakout. Test points TP1-TP8: GND (two), VBAT, +5V_CAM, +9V_LASER, VDD_3V3, PWR_BTN, LASER_PLUS. Source: hardware/electronics/netlist-and-bom-draft.md." vertex="1">
+                    <mxGeometry height="50" width="780" x="40" y="1025" as="geometry"/>
                 </mxCell>
             </root>
         </mxGraphModel>

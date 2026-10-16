@@ -3877,10 +3877,6 @@
 		(uuid "1baebed7-580b-4ec1-90d3-4b36865c8c7b")
 	)
 	(no_connect
-		(at 53.34 215.9)
-		(uuid "20a4d0ef-f370-4e9f-9e47-3e89c98e8546")
-	)
-	(no_connect
 		(at 99.06 88.9)
 		(uuid "218c9d80-2862-4ca2-ae00-ee70dd0bf9ce")
 	)
@@ -8858,6 +8854,786 @@
 			(justify left top)
 		)
 		(uuid "19fdf1f3-1a91-454e-97bd-a775b46043bf")
+	)
+	(text "Dock sense: USB_5V divider to P2.35 (AIN5)"
+		(exclude_from_sim no)
+		(at 236.22 128.27 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "42ca4d30-46e4-4275-8d53-774a4a0518d9")
+	)
+	(text "Supply capacitors (values and footprints TBD, see netlist draft sections 4 and 7)"
+		(exclude_from_sim no)
+		(at 300 128.27 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "cc661da1-5150-4676-94f9-8efd52a24777")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 236.22 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e4490c6d-0fff-4682-95e5-8b9e3c64feeb")
+		(property "Reference" "R8"
+			(at 238.76 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 238.76 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+			(at 236.22 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 236.22 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Dock sense divider, upper"
+			(at 236.22 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "beedeb63-8649-4a9b-b54e-5c0276e04db4")
+		)
+		(pin "2"
+			(uuid "9703ae1b-adb1-4d22-a66b-26bbf2f9a1fe")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "R8")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 236.22 134.62) (xy 236.22 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "46ef23e1-36e5-47ac-9f2d-2677f1471d59")
+	)
+	(label "USB_5V"
+		(at 236.22 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3ccd0153-af5a-4627-8983-fcd87b51c9f7")
+	)
+	(wire
+		(pts
+			(xy 236.22 142.24) (xy 236.22 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "086bb2f3-eaa5-4965-967b-e7edb2c6cdbf")
+	)
+	(label "DOCK_SENSE"
+		(at 236.22 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ae1cf56b-102e-4f13-82d3-24dafbdd3d23")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 254 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "243e6566-726d-4328-a372-2ed00df3a73b")
+		(property "Reference" "R9"
+			(at 256.54 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 256.54 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+			(at 254 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 254 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Dock sense divider, lower"
+			(at 254 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "57396789-49ea-4fb4-b658-4b14c89bcad0")
+		)
+		(pin "2"
+			(uuid "3801e524-8de9-440e-a9a2-9810719fa726")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "R9")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 254 134.62) (xy 254 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4e0f7619-ba85-432a-ad60-51e7c5dc9f60")
+	)
+	(label "DOCK_SENSE"
+		(at 254 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3abcd935-b4c3-45b0-919d-e57277e168bf")
+	)
+	(wire
+		(pts
+			(xy 254 142.24) (xy 254 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "38f0d05b-b093-44c3-be1e-0109c6a39001")
+	)
+	(label "GND"
+		(at 254 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "59937de0-8083-43b0-bc4b-63d47e695ca3")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 271.78 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "140d608c-c83a-4eeb-8c4c-e624b21695d6")
+		(property "Reference" "C2"
+			(at 274.32 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TBD"
+			(at 274.32 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
+			(at 271.78 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 271.78 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Dock sense filter capacitor, value TBD as for the battery sense (C1)"
+			(at 271.78 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e9447f3f-b2c7-4566-8773-2059755c41bf")
+		)
+		(pin "2"
+			(uuid "ec012b86-1aef-46f7-8486-406540b31aac")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "C2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 271.78 134.62) (xy 271.78 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a60466f1-39a2-4a19-ad54-599d6ad8efc0")
+	)
+	(label "DOCK_SENSE"
+		(at 271.78 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0653b4a4-3fd0-4197-83cc-4bd940f18d49")
+	)
+	(wire
+		(pts
+			(xy 271.78 142.24) (xy 271.78 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "39a9cc47-a6e1-4941-94ae-862fa57608e4")
+	)
+	(label "GND"
+		(at 271.78 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e8cf421a-b506-45ba-baba-1d4fae42aaf2")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 304.8 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "95bab3f1-81e3-4815-8c69-372e542f88b2")
+		(property "Reference" "C3"
+			(at 307.34 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TBD (33 uF min)"
+			(at 307.34 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 304.8 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 304.8 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Bulk capacitor at the 5 V boost (U2) input; Pololu recommends at least 33 uF electrolytic close to the input. Footprint to be added."
+			(at 304.8 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a6615119-54a9-4460-9054-9cc1faa1a315")
+		)
+		(pin "2"
+			(uuid "5d2ff713-0f67-4613-8c8e-4274fc9cb6c4")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "C3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 304.8 134.62) (xy 304.8 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e35b6e73-0ebe-420e-b68a-9d27fa8a79b1")
+	)
+	(label "VBAT"
+		(at 304.8 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "478a1fed-ac48-4cf9-ae3f-6db9f321202c")
+	)
+	(wire
+		(pts
+			(xy 304.8 142.24) (xy 304.8 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "788d8a32-a097-4833-baf9-ce6fbbc50222")
+	)
+	(label "GND"
+		(at 304.8 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c9ea7408-b0ce-4e6d-a815-53fcb1a81439")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 330.2 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "19b932d3-9bb1-4703-886f-8118b5f49517")
+		(property "Reference" "C4"
+			(at 332.74 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TBD (33 uF min)"
+			(at 332.74 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 330.2 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 330.2 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Bulk capacitor at the 9 V boost (U3) input; Pololu recommends at least 33 uF electrolytic close to the input. Footprint to be added."
+			(at 330.2 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "384e04c6-fa93-4e66-b021-c22f1c86951c")
+		)
+		(pin "2"
+			(uuid "fcdd6e94-be4a-457b-9ca2-039bc3a615f5")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "C4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 330.2 134.62) (xy 330.2 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b3b70656-e3d6-49a8-aac1-1b42bf7d8732")
+	)
+	(label "VBAT"
+		(at 330.2 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "1bd899c8-6e2a-4758-9a20-6c05d39ca010")
+	)
+	(wire
+		(pts
+			(xy 330.2 142.24) (xy 330.2 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1895226a-54b0-4ce4-b690-1ca173ddc6f7")
+	)
+	(label "GND"
+		(at 330.2 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0c187446-b407-4429-89c2-cb62ba67620c")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 355.6 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d8b00796-cb88-4124-baa1-bcea5b3d4eb4")
+		(property "Reference" "C5"
+			(at 358.14 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TBD"
+			(at 358.14 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 355.6 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 355.6 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Decoupling at the laser driver supply input; value from bench measurement at the 1 A pulse. Footprint to be added."
+			(at 355.6 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ead567fc-e961-4621-9238-57dcc0de2515")
+		)
+		(pin "2"
+			(uuid "3bc6cbd3-f011-42f4-82d5-a0a485b1762a")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "C5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 355.6 134.62) (xy 355.6 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9f8f32ba-31dc-4bd4-840f-f36a2110dccc")
+	)
+	(label "+9V_LASER"
+		(at 355.6 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "29b89073-2a5e-4203-87b3-e7f408c1e25f")
+	)
+	(wire
+		(pts
+			(xy 355.6 142.24) (xy 355.6 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b54a1b6b-194d-4ecf-86f2-52bc0aabc68c")
+	)
+	(label "GND"
+		(at 355.6 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5e46804a-07df-4cd5-94c4-457517ef444f")
+	)
+	(wire
+		(pts
+			(xy 53.34 215.9) (xy 50.8 215.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "478c6b3b-7d8f-4b70-b0b6-92aa0daeda7b")
+	)
+	(label "DOCK_SENSE"
+		(at 50.8 215.9 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ba1e1eb4-87da-4f82-ac79-452328dba1d3")
 	)
 	(sheet_instances
 		(path "/"
