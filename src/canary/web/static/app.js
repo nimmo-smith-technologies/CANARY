@@ -41,6 +41,9 @@ function rows(st) {
   }
   const s = st.sensors || {};
   const src = s.source === "acquisition" ? " (from the running acquisition)" : "";
+  if (st.pmic_irq === "dead") {  // the PMIC interrupt thread crashed at boot (issue #39): the reed switch will not shut it down
+    out.push(["Reed switch", "not working on this boot (a PMIC interrupt fault); reboot the instrument. Shutting down from this page still works.", true]);
+  }
   if (s.paused) {  // the camera is running (a capture or the live preview): the sensors are not read, which is not a fault
     out.push(["Pressure", "not provided while the camera is running"]);
     out.push(["Temperature", "not provided while the camera is running"]);

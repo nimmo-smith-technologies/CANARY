@@ -10,6 +10,7 @@ error note) and the rest of the page still works.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -23,6 +24,7 @@ from identity import read_system_id
 
 STATE_STALE_S = 15.0  # a state file older than this, with the lock held, is flagged
 BATTERY_CACHE_S = 10.0
+PMIC_CACHE_S = 30.0  # the PMIC interrupt thread is looked for in /proc at most this often
 SENSOR_CACHE_S = 2.0  # several open pages poll; the I2C bus is read at most this often
 
 
@@ -101,6 +103,27 @@ class BatteryReader:
         return mv, err
 
 
+def pmic_irq_state(proc="/proc"):
+    """'ok' if the TPS65219 PMIC's interrupt thread is running; 'dead' if the PMIC has an interrupt but no thread, which is
+    what is left after the kernel oops of issue #39 (the reed switch and power button are then not delivered); None if
+    there is no such PMIC (or /proc cannot be read)."""
+    try:
+        with open(os.path.join(proc, "interrupts")) as f:
+            if not any("tps65219" in line for line in f):
+                return None
+        for entry in os.scandir(proc):
+            if entry.name.isdigit():
+                try:
+                    with open(os.path.join(entry.path, "comm")) as f:
+                        if re.match(r"^irq/\d+-tps65219", f.read().strip()):
+                            return "ok"
+                except OSError:
+                    continue
+        return "dead"
+    except OSError:
+        return None
+
+
 class StatusCollector:
     def __init__(self, sensor_reader=None, battery_reader=None, lock_path=camera_lock.LOCK_FILE,
                  state_path="/dev/shm/canary-acquisition.json", data_dir=None,
@@ -115,6 +138,7 @@ class StatusCollector:
         self.wifi_reader = wifi_reader
         self.hostname = hostname
         self._sensor_cache = (0.0, None)
+        self._pmic = (-1e9, None)
 
     @property
     def data_dir(self):
@@ -124,6 +148,11 @@ class StatusCollector:
     @data_dir.setter
     def data_dir(self, value):
         self._data_dir = Path(value) if value else None
+
+    def _pmic_irq(self, now):
+        if now - self._pmic[0] >= PMIC_CACHE_S:
+            self._pmic = (now, pmic_irq_state())
+        return self._pmic[1]
 
     def collect(self):
         now = self.clock()
@@ -184,6 +213,7 @@ class StatusCollector:
             "time_unix": now,
             "time_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
             "uptime_s": read_uptime_s(),
+            "pmic_irq": self._pmic_irq(now),
             "hostname": self.hostname or os.uname().nodename,
             "system_id": sid, "system_id_problem": sid_problem,
             "battery_mv": None if mv is None else round(mv), "battery_error": mv_err,

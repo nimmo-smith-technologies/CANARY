@@ -222,6 +222,31 @@ def disk_lines():
     return out
 
 
+def pmic_irq_state(proc="/proc"):
+    """'ok' if the TPS65219 PMIC's interrupt thread is running; 'dead' if the PMIC has an interrupt but no thread, which is
+    what is left after the kernel oops of issue #39 (the reed switch and power button are then not delivered); None if
+    there is no such PMIC (or /proc cannot be read)."""
+    try:
+        with open(os.path.join(proc, "interrupts")) as f:
+            if not any("tps65219" in line for line in f):
+                return None
+        for entry in os.scandir(proc):
+            if entry.name.isdigit():
+                try:
+                    with open(os.path.join(entry.path, "comm")) as f:
+                        if re.match(r"^irq/\d+-tps65219", f.read().strip()):
+                            return "ok"
+                except OSError:
+                    continue
+        return "dead"
+    except OSError:
+        return None
+
+
+def pmic_irq_lines():
+    return ["pmic_irq_thread={}".format(pmic_irq_state() or "NA")]
+
+
 def kernel_lines(run=subprocess.run):
     """Counts of kernel Oops/BUG/WARNING lines and ext4 journal recoveries in this boot's kernel log."""
     text = None
@@ -264,7 +289,7 @@ def build_record(previous, bus_factory=None, clock=time.time):
     except OSError:
         pass
     for collect in (identity_lines, lambda: pmic_lines(bus_factory), lambda: rtc_lines(bus_factory),
-                    battery_lines, thermal_lines, usb_lines, disk_lines, kernel_lines):
+                    battery_lines, thermal_lines, usb_lines, disk_lines, pmic_irq_lines, kernel_lines):
         try:
             lines.extend(collect())
         except Exception as e:  # never let one item stop the record

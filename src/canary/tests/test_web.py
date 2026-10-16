@@ -13,6 +13,7 @@ import unittest
 import urllib.error
 import urllib.request
 import zlib
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -822,6 +823,18 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_capture_in_progress_is_a_camera_busy(self):
         self.assertTrue(issubclass(CaptureInProgress, camera_lock.CameraBusy))
+
+    def test_the_status_reports_a_crashed_pmic_interrupt_thread(self):
+        from web import status as status_mod
+        import test_bootlog
+        with tempfile.TemporaryDirectory() as d:
+            proc = test_bootlog.fake_proc(d, test_bootlog.PMIC_IRQ, {1: "systemd"})
+            self.assertEqual(status_mod.pmic_irq_state(proc), "dead")
+        with mock.patch.object(status_mod, "pmic_irq_state", return_value="dead"):
+            collector = status_mod.StatusCollector(lock_path=str(self.lock), state_path=str(self.state))
+            self.assertEqual(collector.collect()["pmic_irq"], "dead")
+        page = (Path(server.STATIC_DIR) / "app.js").read_text()
+        self.assertIn('st.pmic_irq === "dead"', page)
 
 
 if __name__ == "__main__":

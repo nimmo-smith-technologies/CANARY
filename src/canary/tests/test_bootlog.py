@@ -15,6 +15,40 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import bootlog  # noqa: E402
 
 
+def fake_proc(root, interrupts, comms):
+    """A /proc with an interrupts file and one numbered directory per entry of comms."""
+    root = Path(root)
+    (root / "interrupts").write_text(interrupts)
+    for pid, comm in comms.items():
+        (root / str(pid)).mkdir()
+        (root / str(pid) / "comm").write_text(comm + "\n")
+    return str(root)
+
+
+PMIC_IRQ = "           CPU0\n 27:  1  GICv3 256 Level     tps65219_irq\n 28:  0  tps65219_irq   0 Edge      LDO3_SCG\n"
+
+
+class PmicIrqThreadTests(unittest.TestCase):
+    def test_a_running_thread_is_ok_and_a_missing_one_is_dead(self):
+        with tempfile.TemporaryDirectory() as d:
+            proc = fake_proc(d, PMIC_IRQ, {1: "systemd", 103: "irq/27-tps65219_irq", 104: "kworker/0:1"})
+            self.assertEqual(bootlog.pmic_irq_state(proc), "ok")
+        with tempfile.TemporaryDirectory() as d:
+            proc = fake_proc(d, PMIC_IRQ, {1: "systemd", 104: "kworker/0:1", 105: "irq/57-other"})
+            self.assertEqual(bootlog.pmic_irq_state(proc), "dead")           # the interrupt exists but its thread has gone (#39)
+
+    def test_a_board_without_that_pmic_or_with_no_proc_is_unknown(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(bootlog.pmic_irq_state(fake_proc(d, "           CPU0\n 10:  5  GICv3  timer\n", {1: "systemd"})))
+        self.assertIsNone(bootlog.pmic_irq_state("/nonexistent"))
+
+    def test_the_boot_record_carries_it(self):
+        with mock.patch.object(bootlog, "pmic_irq_state", return_value="dead"):
+            self.assertEqual(bootlog.pmic_irq_lines(), ["pmic_irq_thread=dead"])
+        with mock.patch.object(bootlog, "pmic_irq_state", return_value=None):
+            self.assertEqual(bootlog.pmic_irq_lines(), ["pmic_irq_thread=NA"])
+
+
 class FakeBus:
     def __init__(self, regs=None, fail=None):
         self.regs, self.fail, self.closed = regs or {}, fail, False

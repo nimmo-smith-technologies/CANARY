@@ -143,6 +143,12 @@ and each browser keeps its own changes. **The offset (the air-equivalent distanc
 of the sample volume) is a placeholder until it is measured**; the wavelength is the laser's as drawn in
 `docs/diagrams/power-usb-architecture.drawio`.
 
+### PMIC interrupt thread (issue #39)
+
+The kernel's TPS65219 driver can crash the PMIC's interrupt thread, after which the reed switch and power button are not
+delivered. The status page shows "Reed switch: not working on this boot" and the boot log
+records `pmic_irq_thread=ok|dead|NA`; shutting down from the page still works.
+
 ### Shutdown
 
 The Status page's Power section shuts the instrument down: "Shut down instrument…", a warning of what it does
