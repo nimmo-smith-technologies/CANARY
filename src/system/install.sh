@@ -56,3 +56,5 @@ systemctl enable canary-bootlog.service
 systemctl restart canary-bootlog.service
 echo "canary-bootlog: $(systemctl is-active canary-bootlog.service); the record is in /var/lib/canary/boot.log"
 echo "stop timeout: $(systemctl show -p DefaultTimeoutStopUSec)"
+echo "  - trimming the stock image (issue #38; undo with untrim.sh)"
+"$DIR/trim.sh"

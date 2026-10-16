@@ -184,6 +184,13 @@ shutdown itself (it handles SIGTERM). The page shows the section only as usable 
 power the board off for the `canary` user (`busctl ... CanPowerOff`, from the polkit rule `src/power/49-canary-power.rules`,
 installed by `src/power/install.sh`); otherwise it says it is not set up. Nothing on the page can undo a shutdown.
 
+### Image trim
+
+`system/trim.sh` (run by `system/install.sh`; `DRY_RUN=1 ./trim.sh` shows what it would do without root, and `untrim.sh`
+undoes it) applies the safe items of the image audit (issue #38): the journal is capped at 200 MB, LLMNR is turned off, Cockpit,
+gpsd, Bluetooth, unattended upgrades, the apt, dpkg and man-db timers and the e2scrub units are disabled (nothing is
+uninstalled), and the default target is multi-user. The boot entries, packages, ufw and `bb-usb-gadgets` are left alone.
+
 ## Data store and downloads
 
 Each acquisition run is a directory of frames and an `events.log` under the data
