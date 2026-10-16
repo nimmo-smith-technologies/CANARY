@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=11
+STEPS=12
 n=0
 
 step() {
@@ -59,6 +59,9 @@ step "System services and shutdown timeout (src/system)"
 step "Web interface (src/web)"
 "$DIR/acquisition/install.sh"
 "$DIR/web/install.sh"
+
+step "Status LEDs (src/leds)"
+"$DIR/leds/install.sh"
 
 step "Data store and read-only SFTP account (src/data)"
 "$DIR/data/install.sh"

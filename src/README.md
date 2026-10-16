@@ -158,10 +158,19 @@ The PRU trigger period is a compile-time constant, so there is one firmware per 
 10 s give none), so 0.1 Hz is every fifth frame of the 0.5 Hz trigger (`--keep-every`). Frame intervals measured on the board
 over a run at each rate: 5 Hz mean 0.1997 s (sd 4 ms), 1 Hz 0.9999 s (sd 6 ms), 0.5 Hz 1.9992 s (sd 4 ms), 0.1 Hz 9.996 s.
 
+### Status LEDs
+
+`canary/leds.py` (service `canary-leds`, installed by `leds/install.sh`) drives the user LEDs as status lights (issue #35):
+usr1 stays the kernel heartbeat; usr2 shows the camera (solid when sampling at 2 Hz or faster, a flash per frame when slower,
+a slow blink when the camera is in use for something else); usr3 the WiFi access point (solid up, fast blink with a client);
+usr4 warnings (slow blink: low battery; fast blink: a fault, including a crashed PMIC interrupt thread; solid: shutting down).
+The scheme is a first proposal in one function (`patterns`), and `DARK_WHILE_SAMPLING=1` in `/etc/canary/leds.conf` keeps
+usr2 to usr4 off while sampling. It needs no root; `python3 leds.py --once` prints the current patterns and `--demo` shows them.
+
 ### PMIC interrupt thread (issue #39)
 
 The kernel's TPS65219 driver can crash the PMIC's interrupt thread, after which the reed switch and power button are not
-delivered. The status page shows "Reed switch: not working on this boot" and the boot log
+delivered. The status page shows "Reed switch: not working on this boot", the warning LED blinks fast, and the boot log
 records `pmic_irq_thread=ok|dead|NA`; shutting down from the page still works.
 
 ### Shutdown
