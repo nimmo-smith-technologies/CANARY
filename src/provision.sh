@@ -57,6 +57,7 @@ step "System services and shutdown timeout (src/system)"
 "$DIR/system/install.sh"
 
 step "Web interface (src/web)"
+"$DIR/acquisition/install.sh"
 "$DIR/web/install.sh"
 
 step "Data store and read-only SFTP account (src/data)"

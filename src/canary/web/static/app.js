@@ -96,6 +96,7 @@ function showStatus(st) {
     $("clocknote").textContent = "The instrument's clock and this device's clock agree.";
   }
   $("setclock").disabled = settingClock || st.camera_busy;
+  showAcquisition(st);
   showPower(st);
 }
 
@@ -114,6 +115,76 @@ async function poll() {
     if (!shuttingDown) $("conn").hidden = false;   // after a shutdown the loss of the connection is expected
   }
 }
+
+// ---- sampling: the acquisition service at one of the selectable rates (issue #31) ----------------------------------------
+const RATES_HZ = [5, 1, 0.5, 0.1];
+let acqBusy = false;
+let chosenRate = 5;
+
+function drawRates() {
+  const box = $("acqrates");
+  if (box.childElementCount) return;
+  for (const hz of RATES_HZ) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "rate";
+    input.value = String(hz);
+    input.checked = hz === chosenRate;
+    input.addEventListener("change", () => { chosenRate = hz; });
+    const text = document.createElement("span");
+    text.textContent = `${hz} Hz`;
+    const est = document.createElement("span");
+    est.className = "est";
+    est.dataset.hz = String(hz);
+    label.append(input, text, est);
+    box.append(label);
+  }
+}
+
+function showAcquisition(st) {
+  drawRates();
+  $("acqcard").hidden = false;
+  const svc = st.acquisition_service || {}, a = st.acquisition || {};
+  const byService = svc.rate_hz != null;
+  for (const el of $("acqrates").querySelectorAll(".est")) {
+    const r = ((st.capacity || {}).rates || []).find((x) => String(x.hz) === el.dataset.hz);
+    el.textContent = r && r.seconds > 0 ? `(about ${fmtDuration(r.seconds)} of space)` : "";
+  }
+  for (const input of $("acqrates").querySelectorAll("input")) input.disabled = !!a.running || acqBusy;
+  $("acqstart").hidden = !!a.running;
+  $("acqstop").hidden = !a.running || !byService;
+  $("acqstart").disabled = acqBusy || !svc.installed || !!st.camera_busy;
+  $("acqstop").disabled = acqBusy;
+  $("acqnote").textContent = !svc.installed ? "Sampling cannot be started from this page on this instrument (the acquisition service is not installed: src/acquisition/install.sh)."
+    : a.running ? (byService ? `Sampling at ${svc.rate_hz} Hz: ${a.frames} frames so far. Stopping keeps them.`
+                             : "Sampling was started outside the web interface; stop it where it was started.")
+    : st.camera_busy ? `The camera is in use by ${a.holder || "another process"}, so sampling cannot start.`
+    : "Choose a rate. Frames are written to a new run, listed on the Data page.";
+}
+
+async function acquisitionCall(action, body) {
+  const msg = $("acqmsg");
+  acqBusy = true;
+  msg.className = "";
+  msg.textContent = action === "start" ? "Starting… the camera takes a few seconds." : "Stopping…";
+  if (lastStatus) showAcquisition(lastStatus);
+  try {
+    const r = await fetch("/api/acquisition/" + action, { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                                         body: JSON.stringify(body || {}) });
+    const out = await r.json();
+    if (!r.ok || !out.ok) throw new Error(out.error || `status ${r.status}`);
+    msg.textContent = out.message;
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not done: ${e.message}`;
+  } finally {
+    acqBusy = false;
+    poll();
+  }
+}
+$("acqstart").addEventListener("click", () => acquisitionCall("start", { rate_hz: chosenRate }));
+$("acqstop").addEventListener("click", () => acquisitionCall("stop"));
 
 // ---- shutting the instrument down: a typed confirmation, then the instrument stops what it is doing and powers off ----
 const SHUTDOWN_WORD = "shutdown";

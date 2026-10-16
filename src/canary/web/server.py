@@ -34,6 +34,9 @@ Endpoints:
                                  needs the header X-CANARY: 1 (keeps other sites from triggering it)
     POST /api/clock              set the system clock and RTC (UTC) from {"unix_time": seconds};
                                  needs X-CANARY: 1; 409 while the camera is in use
+    POST /api/acquisition/start  start sampling at {"rate_hz": 5, 1, 0.5 or 0.1} as the canary-acquisition@ service;
+                                 needs X-CANARY: 1; 409 if the camera is in use, 503 if the service is not installed
+    POST /api/acquisition/stop   stop it (frames already written are kept); needs X-CANARY: 1
     POST /api/shutdown           stop the live camera and power the instrument off a moment later; needs X-CANARY: 1 and
                                  {"confirm": "shutdown"} (400 without it, 503 if the board may not be powered off from here)
     GET  /api/capture/latest.png the most recent captured image
@@ -59,7 +62,7 @@ import datastore  # noqa: E402
 from camera_lock import CameraBusy  # noqa: E402
 from clock import ClockError  # noqa: E402
 from web import downloads, live, preview  # noqa: E402
-from web.app import ShutdownInProgress, ShutdownRefused  # noqa: E402
+from web.app import AcquisitionError, AcquisitionNotInstalled, ShutdownInProgress, ShutdownRefused  # noqa: E402
 from web.capture import CaptureError  # noqa: E402
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -216,7 +219,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             body = self.rfile.read(min(length, 4096)) if length else b""
             if length > 4096:
                 self.close_connection = True
-            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/preview/live/start", "/api/preview/live/stop",
+            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
                             "/api/preview/live/background"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
@@ -226,6 +229,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._set_clock(body)
             if path == "/api/shutdown":
                 return self._shutdown(body)
+            if path.startswith("/api/acquisition/"):
+                return self._acquisition(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/preview/live/"):
                 return self._live(path.rsplit("/", 1)[1], body)
             try:
@@ -237,6 +242,22 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except Exception as exc:
                 return self._json(500, {"ok": False, "error": "capture failed: {}".format(exc)})
             return self._json(200, {"ok": True, "meta": meta})
+
+        def _acquisition(self, action, body):
+            """Start sampling at one of the selectable rates, or stop it (the acquisition service, src/acquisition)."""
+            try:
+                if action == "start":
+                    req = json.loads(body.decode() or "{}")
+                    app.start_acquisition(req.get("rate_hz"), self.address_string())
+                    return self._json(200, {"ok": True, "message": "Sampling is starting."})
+                stopped = app.stop_acquisition(self.address_string())
+                return self._json(200, {"ok": True, "message": "Sampling stopped." if stopped else "Sampling was not running as a service."})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except (AcquisitionNotInstalled, AcquisitionError) as exc:
+                return self._json(503, {"ok": False, "error": str(exc)})
 
         def _shutdown(self, body):
             """Power the instrument off, for a request that carries the typed confirmation."""

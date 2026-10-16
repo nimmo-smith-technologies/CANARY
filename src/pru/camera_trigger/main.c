@@ -20,7 +20,10 @@ volatile register uint32_t __R30;
 #define NS_PER_ITERATION 40u
 
 #define PULSE_HIGH_ITERATIONS   (10000u / NS_PER_ITERATION)    /* ~10us */
+/* One period in loop iterations; the Makefile overrides it for the slower rates (issue #31). */
+#ifndef PULSE_PERIOD_ITERATIONS
 #define PULSE_PERIOD_ITERATIONS (200000000u / NS_PER_ITERATION) /* ~200ms, ~5Hz */
+#endif
 
 static void delay_iterations(uint32_t iterations)
 {

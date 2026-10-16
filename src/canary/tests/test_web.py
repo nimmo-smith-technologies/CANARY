@@ -387,10 +387,29 @@ class AppAndServerTests(unittest.TestCase):
         self.data.mkdir()
         self.state = Path(self._btmp.name) / "state.json"
         self.can_off, self.events = True, []
+        self.systemctl_calls, self.installed, self.active_rate, self.systemctl_fail = [], True, None, None
+
+        def fake_systemctl(*args):
+            self.systemctl_calls.append(args)
+            out = type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+            if args[0] == "cat":
+                out.returncode = 0 if self.installed else 1
+            elif args[0] == "is-active":
+                out.stdout = "\n".join("active" if self.active_rate is not None and "@{:g}.".format(self.active_rate) in u else "inactive"
+                                       for u in args[1:])
+            elif args[0] in ("start", "stop") and self.systemctl_fail:
+                out.returncode, out.stderr = 1, self.systemctl_fail
+            elif args[0] == "start":
+                self.active_rate = float(args[1].split("@")[1][:-len(".service")])
+            elif args[0] == "stop":
+                self.active_rate = None
+            return out
+
         self.app = WebApp(FakeCollector(), self.grabber, Branding(self.override, [self.default]),
                           clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append,
                           data_root=str(self.data), state_path=str(self.state),
-                          power_check=lambda: self.can_off, poweroff=lambda: self.events.append("poweroff"), poweroff_delay=0.05)
+                          power_check=lambda: self.can_off, poweroff=lambda: self.events.append("poweroff"), poweroff_delay=0.05,
+                          systemctl=fake_systemctl)
         self.app.live.shutdown = lambda *a, **k: self.events.append("live stopped")
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
@@ -523,10 +542,73 @@ class AppAndServerTests(unittest.TestCase):
         self.assertFalse(json.loads(self.req("/api/status")[2])["shutting_down"])
         self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"})[0], 200)
 
+    def test_sampling_can_be_started_at_each_rate_and_stopped(self):
+        st = json.loads(self.req("/api/status")[2])
+        self.assertEqual(st["acquisition_service"], {"installed": True, "rate_hz": None})
+        for rate in (5, 1, 0.5, 0.1):
+            code, _, out = self.post_json("/api/acquisition/start", {"rate_hz": rate})
+            self.assertEqual((code, json.loads(out)["ok"]), (200, True), rate)
+            self.assertEqual(self.systemctl_calls[-1], ("start", "canary-acquisition@{:g}.service".format(rate)))
+            self.assertEqual(json.loads(self.req("/api/status")[2])["acquisition_service"]["rate_hz"], rate)
+            code, _, out = self.post_json("/api/acquisition/stop", {})
+            self.assertEqual(code, 200)
+            self.assertIn("stopped", json.loads(out)["message"])
+            self.assertEqual(self.systemctl_calls[-1][0], "stop")
+            self.assertIsNone(json.loads(self.req("/api/status")[2])["acquisition_service"]["rate_hz"])
+        self.assertTrue(any("sampling started at 0.5 Hz" in m for m in self.logs))
+
+    def test_only_the_selectable_rates_and_a_deliberate_request_are_accepted(self):
+        self.assertEqual(self.post_json("/api/acquisition/start", {"rate_hz": 5}, headers={})[0], 403)
+        for body in ({}, {"rate_hz": 2}, {"rate_hz": 0}, {"rate_hz": "fast"}, {"rate_hz": None}, {"rate_hz": 10}):
+            self.assertEqual(self.post_json("/api/acquisition/start", body)[0], 400, body)
+        self.assertEqual(self.req("/api/acquisition/start", "POST", data=b"{bad")[0], 400)
+        self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])
+
+    def test_sampling_does_not_start_while_the_camera_is_in_use_or_the_service_is_missing_or_systemctl_fails(self):
+        with camera_lock.CameraLock("web capture", self.lock):
+            code, _, out = self.post_json("/api/acquisition/start", {"rate_hz": 5})
+        self.assertEqual(code, 409)
+        self.assertIn("web capture", json.loads(out)["error"])
+        self.installed = False
+        self.app._service = None
+        code, _, out = self.post_json("/api/acquisition/start", {"rate_hz": 5})
+        self.assertEqual(code, 503)
+        self.assertIn("install.sh", json.loads(out)["error"])
+        self.installed, self.systemctl_fail = True, "Access denied"
+        self.app._service = None
+        code, _, out = self.post_json("/api/acquisition/start", {"rate_hz": 5})
+        self.assertEqual(code, 503)
+        self.assertIn("Access denied", json.loads(out)["error"])
+        self.assertEqual(self.post_json("/api/acquisition/stop", {})[0], 200)               # nothing running: nothing to stop
+
+    def test_the_live_camera_must_be_stopped_before_sampling_starts(self):
+        self.app.live.state = "running"
+        code, _, out = self.post_json("/api/acquisition/start", {"rate_hz": 1})
+        self.assertEqual(code, 409)
+        self.assertIn("live camera", json.loads(out)["error"])
+        self.app.live.state = "stopped"
+
+    def test_the_status_page_has_the_sampling_card(self):
+        page = self.req("/")[2].decode()
+        for ident in ('id="acqcard"', 'id="acqrates"', 'id="acqstart"', 'id="acqstop"'):
+            self.assertIn(ident, page)
+
     def test_the_status_page_has_the_power_card(self):
         page = self.req("/")[2].decode()
         for ident in ('id="powercard"', 'id="shutdown"', 'id="shuttext"', 'id="shutgo"'):
             self.assertIn(ident, page)
+
+    def test_the_status_reports_a_crashed_pmic_interrupt_thread(self):
+        from web import status as status_mod
+        import test_bootlog
+        with tempfile.TemporaryDirectory() as d:
+            proc = test_bootlog.fake_proc(d, test_bootlog.PMIC_IRQ, {1: "systemd"})
+            self.assertEqual(status_mod.pmic_irq_state(proc), "dead")
+        with mock.patch.object(status_mod, "pmic_irq_state", return_value="dead"):
+            collector = status_mod.StatusCollector(lock_path=str(self.lock), state_path=str(self.state))
+            self.assertEqual(collector.collect()["pmic_irq"], "dead")
+        page = (Path(server.STATIC_DIR) / "app.js").read_text()
+        self.assertIn('st.pmic_irq === "dead"', page)
 
     def test_status_is_json(self):
         code, _, body = self.req("/api/status")
@@ -823,18 +905,6 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_capture_in_progress_is_a_camera_busy(self):
         self.assertTrue(issubclass(CaptureInProgress, camera_lock.CameraBusy))
-
-    def test_the_status_reports_a_crashed_pmic_interrupt_thread(self):
-        from web import status as status_mod
-        import test_bootlog
-        with tempfile.TemporaryDirectory() as d:
-            proc = test_bootlog.fake_proc(d, test_bootlog.PMIC_IRQ, {1: "systemd"})
-            self.assertEqual(status_mod.pmic_irq_state(proc), "dead")
-        with mock.patch.object(status_mod, "pmic_irq_state", return_value="dead"):
-            collector = status_mod.StatusCollector(lock_path=str(self.lock), state_path=str(self.state))
-            self.assertEqual(collector.collect()["pmic_irq"], "dead")
-        page = (Path(server.STATIC_DIR) / "app.js").read_text()
-        self.assertIn('st.pmic_irq === "dead"', page)
 
 
 if __name__ == "__main__":

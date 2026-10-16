@@ -143,6 +143,21 @@ and each browser keeps its own changes. **The offset (the air-equivalent distanc
 of the sample volume) is a placeholder until it is measured**; the wavelength is the laser's as drawn in
 `docs/diagrams/power-usb-architecture.drawio`.
 
+### Sampling
+
+The Status page's Sampling section starts and stops sampling at one of four rates, 5, 1, 0.5 or 0.1 Hz (issue #31), and shows
+how long the free space lasts at each. It runs `canary/acquisition.py --rate N` as a systemd service (`canary-acquisition@N`,
+`acquisition/canary-acquisition@.service`, installed by `acquisition/install.sh` and not enabled at boot) that survives a
+restart of the web interface and stops cleanly on SIGTERM; a polkit rule in `web/49-canary-services.rules` lets the canary
+user start and stop only those four instances. A run started by hand shows as running but is stopped where it was started.
+Each frame records its rate (`rate_hz` in the metadata).
+
+The PRU trigger period is a compile-time constant, so there is one firmware per trigger rate (`pru/camera_trigger/Makefile`:
+`camera_trigger.out` at 5 Hz, `camera_trigger_1hz.out`, `camera_trigger_0p5hz.out`), chosen by `canary/hardware.py` from the rate.
+**The camera delivers no frames once its trigger period passes about 5 s** (bench test 2026-10-16: 5 s works; 6, 7, 7.5 and
+10 s give none), so 0.1 Hz is every fifth frame of the 0.5 Hz trigger (`--keep-every`). Frame intervals measured on the board
+over a run at each rate: 5 Hz mean 0.1997 s (sd 4 ms), 1 Hz 0.9999 s (sd 6 ms), 0.5 Hz 1.9992 s (sd 4 ms), 0.1 Hz 9.996 s.
+
 ### PMIC interrupt thread (issue #39)
 
 The kernel's TPS65219 driver can crash the PMIC's interrupt thread, after which the reed switch and power button are not

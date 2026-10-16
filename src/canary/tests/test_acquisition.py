@@ -240,6 +240,29 @@ class SensorMetadataTests(unittest.TestCase):
         self.assertTrue(text.endswith(";system_id=canary-22e5"), text)
         self.assertIn("system ID: canary-22e5", (self.tmp / "events.log").read_text())
 
+    def test_frames_record_the_sampling_rate(self):
+        self.assertIn(";rate_hz=5;", self.run_with(None)[0].read_text())
+        (self.tmp / "slow").mkdir()
+        clock = FakeClock()
+        acq = acquisition.Acquisition(FakeHardware(clock, [{"frames": 10}]), self.tmp / "slow", count=1, rate_hz=0.5, clock=clock,
+                                      out=lambda s: None, write_frame=lambda p, y, d: p.write_text(d))
+        self.assertEqual(acq.run(), 0)
+        self.assertIn(";rate_hz=0.5;", next((self.tmp / "slow").glob("frame_*.tiff")).read_text())
+
+    def test_one_frame_in_n_is_kept_when_the_trigger_is_faster_than_the_sampling_rate(self):
+        clock = FakeClock()
+        (self.tmp / "dec").mkdir()
+        acq = acquisition.Acquisition(FakeHardware(clock, [{"frames": 40}]), self.tmp / "dec", count=3, rate_hz=0.1, keep_every=5,
+                                      clock=clock, out=lambda s: None, write_frame=lambda p, y, d: p.write_text(d))
+        self.assertEqual(acq.run(), 0)
+        files = sorted((self.tmp / "dec").glob("frame_*.tiff"))
+        self.assertEqual(len(files), 3)
+        self.assertEqual(acq.received, 11)                                    # frames 0, 5 and 10 were kept
+        texts = [f.read_text() for f in files]
+        self.assertEqual([t.split(";")[0] for t in texts], ["seq=0", "seq=1", "seq=2"])   # numbered by the frames kept
+        self.assertTrue(all(";rate_hz=0.1;" in t for t in texts))
+        self.assertAlmostEqual(acq.stall_s, 6.0)                              # judged on the 2 s trigger period, not the 10 s sampling period
+
     def test_frames_show_na_without_a_system_id(self):
         files = self.run_with(FakeSensors())
         self.assertTrue(files[0].read_text().endswith(";system_id=NA"))

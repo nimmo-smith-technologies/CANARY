@@ -84,3 +84,10 @@ footer p { margin: 0; }
 #shutconfirm p { margin: 0 0 10px; }
 #shuttext { font: inherit; padding: 8px 10px; width: 12em; max-width: 100%; color: var(--text); background: var(--card);
   border: 1px solid var(--muted); border-radius: 6px; }
+#acqrates { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 10px; }
+#acqrates label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#acqrates input { width: 20px; height: 20px; }
+#acqrates .est { color: var(--muted); font-size: 0.85rem; }
+#acqnote { margin: 0 0 10px; color: var(--muted); }
+#acqmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
+#acqmsg.bad { color: var(--bad); }

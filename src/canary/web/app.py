@@ -16,7 +16,7 @@ import camera_lock
 import clock
 import datastore
 from camera_lock import CameraBusy
-from hardware import Hardware
+from hardware import RATES_HZ, Hardware, check_rate
 from web.branding import Branding
 from web.live import LiveCamera
 from web.preview import PreviewService
@@ -51,6 +51,22 @@ def can_power_off():
         return False
 
 
+ACQUISITION_UNIT = "canary-acquisition@{:g}.service"      # src/acquisition: one instance per sampling rate
+SERVICE_CACHE_S = 3.0
+
+
+class AcquisitionError(Exception):
+    """systemctl could not start or stop the acquisition service."""
+
+
+class AcquisitionNotInstalled(Exception):
+    """The acquisition service template is not installed (src/acquisition/install.sh)."""
+
+
+def run_systemctl(*args):
+    return subprocess.run(["systemctl", "--no-ask-password", *args], capture_output=True, text=True, timeout=30)
+
+
 def power_off():
     subprocess.run(["systemctl", "--no-ask-password", "poweroff"], check=True, timeout=60)
 
@@ -59,7 +75,8 @@ class WebApp:
     def __init__(self, collector, grabber, branding=None, clock_setter=clock.set_clock,
                  lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
                  data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None, live_hw_factory=None,
-                 live_limits=None, power_check=can_power_off, poweroff=power_off, poweroff_delay=POWEROFF_DELAY_S):
+                 live_limits=None, power_check=can_power_off, poweroff=power_off, poweroff_delay=POWEROFF_DELAY_S,
+                 systemctl=run_systemctl):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
@@ -71,6 +88,8 @@ class WebApp:
         self._index = None
         self._capture_lock = threading.Lock()
         self._latest = None
+        self._systemctl = systemctl
+        self._service = None
         self._power_check = power_check
         self._poweroff = poweroff
         self._poweroff_delay = poweroff_delay
@@ -84,9 +103,57 @@ class WebApp:
 
     def status(self):
         out = dict(self.collector.collect())
+        out["acquisition_service"] = self.acquisition_service()
         out["can_shutdown"] = self.can_shutdown()
         out["shutting_down"] = self._shutting_down
         return out
+
+    def acquisition_service(self):
+        """{"installed": whether the service template is installed, "rate_hz": the rate of the running instance or None},
+        looked at again after SERVICE_CACHE_S."""
+        now = time.monotonic()
+        if self._service is None or now - self._service[0] > SERVICE_CACHE_S:
+            installed, rate = False, None
+            try:
+                installed = self._systemctl("cat", "canary-acquisition@.service").returncode == 0
+                if installed:
+                    states = self._systemctl("is-active", *[ACQUISITION_UNIT.format(r) for r in RATES_HZ]).stdout.split()
+                    rate = next((r for r, s in zip(RATES_HZ, states) if s == "active"), None)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            self._service = (now, {"installed": installed, "rate_hz": rate})
+        return self._service[1]
+
+    def start_acquisition(self, rate_hz, source="unknown"):
+        """Start sampling at one of the selectable rates, as a service that outlives the web interface. ValueError for
+        another rate, CameraBusy if anything holds the camera (a capture, the live camera, a run), AcquisitionNotInstalled,
+        AcquisitionError."""
+        rate = check_rate(float(rate_hz))
+        if self.live.state != "stopped":
+            raise CameraBusy("the live camera is running: stop it first")
+        busy = self.acquiring()
+        if busy:
+            raise CameraBusy("the camera is in use by {}".format(busy))
+        self._service = None
+        if not self.acquisition_service()["installed"]:
+            raise AcquisitionNotInstalled("the acquisition service is not installed on this instrument (src/acquisition/install.sh)")
+        r = self._systemctl("start", ACQUISITION_UNIT.format(rate))
+        self._service = None
+        if r.returncode != 0:
+            raise AcquisitionError("could not start sampling: {}".format((r.stderr or r.stdout).strip() or "systemctl failed"))
+        self.log("sampling started at {:g} Hz at the request of {}".format(rate, source))
+
+    def stop_acquisition(self, source="unknown"):
+        """Stop the acquisition service (whichever rate); frames already written are kept."""
+        self._service = None
+        if self.acquisition_service()["rate_hz"] is None:
+            return False
+        r = self._systemctl("stop", *[ACQUISITION_UNIT.format(x) for x in RATES_HZ])
+        self._service = None
+        if r.returncode != 0:
+            raise AcquisitionError("could not stop sampling: {}".format((r.stderr or r.stdout).strip() or "systemctl failed"))
+        self.log("sampling stopped at the request of {}".format(source))
+        return True
 
     def can_shutdown(self):
         now = time.monotonic()

@@ -33,6 +33,27 @@ WIDTH = 1280
 HEIGHT = 800
 RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 
+# Selectable sampling rates (issue #31). The PRU trigger period is a compile-time constant, so there is one firmware per
+# trigger rate (src/pru/camera_trigger/Makefile): camera_trigger.out is 5 Hz, the others camera_trigger_<tag>.out. The
+# camera delivers no frames once its trigger period passes about 5 s (bench test 2026-10-16: 5 s works; 6, 7, 7.5 and 10 s
+# give none), so 0.1 Hz is every fifth frame of the 0.5 Hz trigger. rate -> (trigger firmware tag, keep 1 frame in N).
+RATES_HZ = (5.0, 1.0, 0.5, 0.1)
+RATE_PLAN = {5.0: (None, 1), 1.0: ("1hz", 1), 0.5: ("0p5hz", 1), 0.1: ("0p5hz", 5)}
+
+
+def keep_every(rate_hz):
+    """How many camera frames go by for each one kept at this sampling rate."""
+    return RATE_PLAN[check_rate(rate_hz)][1]
+
+
+def check_rate(rate_hz):
+    """The matching selectable rate, or ValueError."""
+    for r in RATES_HZ:
+        if abs(rate_hz - r) < 1e-9:
+            return r
+    raise ValueError("the sampling rate must be one of {} Hz".format(", ".join("{:g}".format(r) for r in RATES_HZ)))
+
+
 BOOST_LINE_NAME = "P2.06"
 LASER_BOOST_LINE_NAME = "P2.08"
 BOOST_CHIP = "/dev/gpiochip2"
@@ -93,6 +114,11 @@ class Pru:
         here = Path(__file__).resolve()
         self._load_sh = here.parents[1] / "pru" / "load.sh"
         self.default_firmware = here.parents[1] / "pru" / "camera_trigger" / "camera_trigger.out"
+
+    def firmware_for_rate(self, rate_hz):
+        """Path of the trigger firmware for one of the selectable rates."""
+        tag = RATE_PLAN[check_rate(rate_hz)][0]
+        return self.default_firmware if tag is None else self.default_firmware.with_name("camera_trigger_{}.out".format(tag))
 
     def start(self):
         fw = Path(self.firmware) if self.firmware else self.default_firmware

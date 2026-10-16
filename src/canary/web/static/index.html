@@ -30,6 +30,15 @@
     <dl id="status"></dl>
   </section>
 
+  <section class="card" id="acqcard" aria-labelledby="h-acq" hidden>
+    <h2 id="h-acq">Sampling</h2>
+    <div id="acqrates" role="radiogroup" aria-label="Sampling rate"></div>
+    <p id="acqnote"></p>
+    <button id="acqstart" type="button">Start sampling</button>
+    <button id="acqstop" type="button" class="secondary" hidden>Stop sampling</button>
+    <p id="acqmsg" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="card" id="powercard" aria-labelledby="h-power" hidden>
     <h2 id="h-power">Power</h2>
     <button id="shutdown" type="button" class="secondary">Shut down instrument…</button>

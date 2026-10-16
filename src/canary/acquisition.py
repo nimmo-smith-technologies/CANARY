@@ -31,8 +31,9 @@ On every exit path the triggers are stopped and the boost is switched off
 (the camera supply), unless --keep-triggers is given. A hard kill (SIGKILL,
 power loss) cannot do that: see hardware.py for the command-line tool.
 
-5 Hz is the decided default rate (issues #10/#15); the loaded firmware sets
-it, this script only uses --rate to time the stall check.
+5 Hz is the decided default rate (issues #10/#15). --rate selects 5, 1, 0.5 or 0.1 Hz (issue #31): it
+loads the matching PRU trigger firmware (src/pru/camera_trigger), unless --firmware or --no-load-firmware
+is given, in which case --rate only times the stall check. Each frame records the rate.
 
 While it runs it holds the camera lock (camera_lock.py), so the web
 interface's capture button cannot take over the camera, and it writes its state
@@ -74,7 +75,7 @@ import shutil
 import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
-from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware
+from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, keep_every
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
 
@@ -179,11 +180,13 @@ class Acquisition:
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
                  system_id=None, status_file=None, status_interval=2.0,
-                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None):
+                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1):
         self.hw = hw
         self.output_dir = Path(output_dir)
         self.count = count
-        self.stall_s = max(STALL_MIN_S, 3.0 / rate_hz)
+        self.keep_every = keep_every           # one frame in this many is written (0.1 Hz is every fifth frame of a 0.5 Hz trigger)
+        self.received = 0
+        self.stall_s = max(STALL_MIN_S, 3.0 / (rate_hz * keep_every))     # stalls are judged on the trigger period
         self.target_hz = rate_hz
         self.max_recoveries = max_recoveries
         self.keep_triggers = keep_triggers
@@ -330,14 +333,20 @@ class Acquisition:
         while not self.should_stop() and (self.count is None or self.written < self.count):
             frame = self.hw.read_frame(READ_TIMEOUT_S)
             now = self.clock()
-            if frame is not None:
+            if frame is not None and (self.received % self.keep_every) != 0:
+                self.received += 1                      # a frame between the ones kept: it only shows the camera is alive
+                last_frame = now
+                got_frame_since_start = True
+                self.consecutive = 0
+            elif frame is not None:
+                self.received += 1
                 y_plane = bytes(frame[0::2])
                 ms = int((now % 1) * 1000)
                 fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
-                desc = "seq={};unix_ts={:.6f};{};system_id={}".format(
-                    self.written, now, format_fields(p, t, age), self.system_id or "NA")
+                desc = "seq={};unix_ts={:.6f};rate_hz={:g};{};system_id={}".format(
+                    self.written, now, self.target_hz, format_fields(p, t, age), self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, y_plane, desc)
                 try:
                     self.frame_bytes = os.path.getsize(self.output_dir / fname)
@@ -396,12 +405,15 @@ def main():
     parser.add_argument("--count", type=int, default=None,
                         help="stop after this many frames (default: run until Ctrl-C/SIGTERM)")
     parser.add_argument("--firmware", default=None,
-                        help="PRU trigger firmware to load (default: pru/camera_trigger/camera_trigger.out)")
+                        help="PRU trigger firmware to load (default: the one for --rate in pru/camera_trigger/)")
     parser.add_argument("--remoteproc", default="remoteproc1")
     parser.add_argument("--no-load-firmware", action="store_true",
                         help="skip loading PRU firmware (assume it is already running)")
     parser.add_argument("--rate", type=float, default=5.0,
-                        help="expected frame rate in Hz, used for the stall timeout (default 5)")
+                        help="sampling rate in Hz: 5, 1, 0.5 or 0.1 (default 5); loads the matching PRU firmware")
+    parser.add_argument("--keep-every", type=int, default=None,
+                        help="write one frame in this many (default: from --rate, 5 at 0.1 Hz and 1 otherwise; 1 with "
+                             "--firmware or --no-load-firmware)")
     parser.add_argument("--max-recoveries", type=int, default=3,
                         help="abort after this many consecutive recoveries without a frame (default 3)")
     parser.add_argument("--no-boost", action="store_true",
@@ -423,6 +435,14 @@ def main():
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
+    keep = args.keep_every
+    if args.firmware is None and not args.no_load_firmware:
+        try:
+            args.firmware = str(Pru().firmware_for_rate(args.rate))
+            keep = keep or keep_every(args.rate)
+        except ValueError as exc:
+            parser.error(str(exc))
+    keep = max(1, keep or 1)
 
     signal.signal(signal.SIGINT, _handle_stop_signal)
     signal.signal(signal.SIGTERM, _handle_stop_signal)
@@ -455,7 +475,7 @@ def main():
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
                       progress_interval=interval, sensors=sampler, system_id=system_id,
-                      status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20))
+                      status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20), keep_every=keep)
     code = acq.run()
     if bus is not None:
         bus.close()

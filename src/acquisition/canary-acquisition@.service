@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# The acquisition loop (canary/acquisition.py) as a service, one instance per sampling rate: the instance name is the rate
+# in Hz, so `systemctl start canary-acquisition@0.5.service` samples at 0.5 Hz (issue #31). The web interface starts and
+# stops it (a polkit rule in src/web allows only these instances); it is not enabled at boot. It holds the camera lock
+# like a hand-started run, writes a new run folder under the data store, and stops cleanly on SIGTERM (the triggers
+# and the camera supply are switched off, frames already written are kept). A restart of canary-web does not affect it.
+
+[Unit]
+Description=CANARY acquisition at %i Hz
+
+[Service]
+User=canary
+WorkingDirectory=/home/canary/canary-src/canary
+ExecStart=/usr/bin/python3 /home/canary/canary-src/canary/acquisition.py --rate %i
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=no
