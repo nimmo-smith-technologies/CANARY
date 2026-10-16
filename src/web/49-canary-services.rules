@@ -3,7 +3,8 @@
 //
 // Lets the canary user, without a password: restart the canary-web service, so deploy.sh can load new web interface code
 // (it runs from the deployed tree) without sudo (issue #27); and start and stop the acquisition service instances, one
-// per sampling rate (src/acquisition, issue #31), so the web interface can run sampling. Only those verbs on only those
+// per sampling rate (src/acquisition, issue #31), so the web interface can run sampling; and start the one-shot canary-wifi-apply
+// service (src/wifi, issues #27 and #36), which applies a WiFi name or passphrase change the page has requested. Only those verbs on only those
 // units: nothing else can be managed. canary-ap.service is added when the WiFi settings page needs to restart the
 // access point. The 49- prefix sorts before the stock 50-default.rules, which asks for an administrator password.
 
@@ -12,6 +13,9 @@ polkit.addRule(function(action, subject) {
         var verb = action.lookup("verb");
         var unit = action.lookup("unit");
         if (verb == "restart" && ["canary-web.service"].indexOf(unit) >= 0) {
+            return polkit.Result.YES;
+        }
+        if (verb == "start" && unit == "canary-wifi-apply.service") {
             return polkit.Result.YES;
         }
         if ((verb == "start" || verb == "stop") && /^canary-acquisition@(5|1|0\.5|0\.1)\.service$/.test(unit)) {

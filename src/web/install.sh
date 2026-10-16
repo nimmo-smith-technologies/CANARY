@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 #
 # One-time setup of the web interface (issue #27): the canary-web service, a
-# polkit rule that lets the canary user restart it, and start and stop sampling, without a password (so
+# polkit rule that lets the canary user restart it, start and stop sampling and apply a WiFi change without a password (so
 # deploy.sh can), and nginx passing port 80 to it in place of the stock default
 # page. The stock site
 # is kept as /etc/nginx/sites-available/default.canary-orig. Idempotent. Run on
@@ -16,7 +16,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SITES=/etc/nginx/sites-available
 ENABLED=/etc/nginx/sites-enabled
 
-echo "  - installing the canary-web service and the polkit rule (restart canary-web, start and stop sampling)"
+echo "  - installing the canary-web service and the polkit rule (restart canary-web, start and stop sampling, apply a WiFi change)"
 install -m 0644 "$DIR/49-canary-services.rules" /etc/polkit-1/rules.d/49-canary-services.rules
 install -m 0644 "$DIR/canary-web.service" /etc/systemd/system/canary-web.service
 systemctl daemon-reload

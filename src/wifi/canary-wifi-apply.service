@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Applies a WiFi name or passphrase change requested from the web interface (issues #27, #36): runs
+# /usr/local/sbin/canary-wifi-apply as root, once, when the canary user starts it (polkit rule in src/web). That script
+# validates the request file and updates /etc/canary/wifi.conf, then restarts the access point.
+
+[Unit]
+Description=Apply a requested CANARY WiFi settings change
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/canary-wifi-apply

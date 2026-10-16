@@ -39,6 +39,22 @@
     <p id="acqmsg" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="wificard" aria-labelledby="h-wifi" hidden>
+    <h2 id="h-wifi">WiFi settings</h2>
+    <p id="wifinote">Changing the network name or passphrase restarts the instrument's WiFi: every device is disconnected and must join again with the new settings. A passphrase that is lost cannot be recovered from the page.</p>
+    <div id="wifiform">
+      <p><label for="wifissid">New network name (blank to keep it)</label><br>
+        <input id="wifissid" type="text" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></p>
+      <p><label for="wifipass">New passphrase, 8 to 63 characters (blank to keep it)</label><br>
+        <input id="wifipass" type="password" maxlength="63" autocomplete="new-password"></p>
+      <p><label for="wifirepeat">Passphrase again</label><br>
+        <input id="wifirepeat" type="password" maxlength="63" autocomplete="new-password"></p>
+      <p><label><input id="wifishow" type="checkbox"> Show the passphrase</label></p>
+      <button id="wifigo" type="button" disabled>Change WiFi settings</button>
+    </div>
+    <p id="wifimsg" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="card" id="powercard" aria-labelledby="h-power" hidden>
     <h2 id="h-power">Power</h2>
     <button id="shutdown" type="button" class="secondary">Shut down instrument…</button>

@@ -4,6 +4,7 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 What the web interface does, apart from speaking HTTP (issue #27).
 """
+import json
 import os
 import subprocess
 import sys
@@ -22,6 +23,8 @@ from web.live import LiveCamera
 from web.preview import PreviewService
 
 
+WIFI_REQUEST = "/var/lib/canary-wifi/request.json"      # read, and checked again, by src/wifi/canary-wifi-apply (root)
+WIFI_UNIT = "canary-wifi-apply.service"
 SHUTDOWN_WORD = "shutdown"      # typed on the page to confirm
 POWEROFF_DELAY_S = 1.5          # lets the answer reach the page before the services stop
 CAN_POWEROFF_CACHE_S = 60.0
@@ -33,6 +36,18 @@ class CaptureInProgress(CameraBusy):
 
 class ShutdownRefused(Exception):
     """The instrument is not set up to be powered off by the web service (the polkit rule in src/power)."""
+
+
+class WifiChangeRefused(Exception):
+    """A WiFi settings change cannot be applied from the page on this instrument (src/wifi/install.sh)."""
+
+
+def valid_ssid(s):
+    return isinstance(s, str) and 1 <= len(s) <= 32 and s.isascii() and not any(ord(c) < 32 or ord(c) == 127 for c in s)
+
+
+def valid_passphrase(s):
+    return isinstance(s, str) and 8 <= len(s) <= 63 and s.isascii() and all(32 <= ord(c) < 127 for c in s)
 
 
 class ShutdownInProgress(Exception):
@@ -76,7 +91,7 @@ class WebApp:
                  lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
                  data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None, live_hw_factory=None,
                  live_limits=None, power_check=can_power_off, poweroff=power_off, poweroff_delay=POWEROFF_DELAY_S,
-                 systemctl=run_systemctl):
+                 systemctl=run_systemctl, wifi_request=WIFI_REQUEST):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
@@ -89,6 +104,8 @@ class WebApp:
         self._capture_lock = threading.Lock()
         self._latest = None
         self._systemctl = systemctl
+        self._wifi_request = wifi_request
+        self._wifi_ok = None
         self._service = None
         self._power_check = power_check
         self._poweroff = poweroff
@@ -104,6 +121,7 @@ class WebApp:
     def status(self):
         out = dict(self.collector.collect())
         out["acquisition_service"] = self.acquisition_service()
+        out["wifi_change"] = self.wifi_change_available()
         out["can_shutdown"] = self.can_shutdown()
         out["shutting_down"] = self._shutting_down
         return out
@@ -123,6 +141,55 @@ class WebApp:
                 pass
             self._service = (now, {"installed": installed, "rate_hz": rate})
         return self._service[1]
+
+    def wifi_change_available(self):
+        """Whether the page can change the WiFi settings here: the request folder is writable by this service and the root
+        helper's unit is installed (src/wifi/install.sh). Looked at again after SERVICE_CACHE_S."""
+        now = time.monotonic()
+        if self._wifi_ok is None or now - self._wifi_ok[0] > SERVICE_CACHE_S:
+            ok = False
+            try:
+                ok = (os.access(os.path.dirname(self._wifi_request), os.W_OK)
+                      and self._systemctl("cat", WIFI_UNIT).returncode == 0)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            self._wifi_ok = (now, ok)
+        return self._wifi_ok[1]
+
+    def change_wifi(self, ssid=None, passphrase=None, repeat=None, source="unknown"):
+        """Ask the root helper to change the WiFi name and/or passphrase and restart the access point a moment later
+        (every client is disconnected). ValueError for a value that is not acceptable, WifiChangeRefused if it cannot
+        be done here. The passphrase is never logged."""
+        request = {}
+        if ssid:
+            if not valid_ssid(ssid):
+                raise ValueError("the network name must be 1 to 32 printable ASCII characters")
+            request["ssid"] = ssid
+        if passphrase:
+            if not valid_passphrase(passphrase):
+                raise ValueError("the passphrase must be 8 to 63 printable ASCII characters")
+            if passphrase != repeat:
+                raise ValueError("the two passphrases are not the same")
+            request["passphrase"] = passphrase
+        if not request:
+            raise ValueError("give a new network name and/or a new passphrase")
+        self._wifi_ok = None
+        if not self.wifi_change_available():
+            raise WifiChangeRefused("the WiFi settings cannot be changed from the page on this instrument (src/wifi/install.sh)")
+        path = self._wifi_request
+        tmp = path + ".new"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps(request))
+        os.replace(tmp, path)
+        r = self._systemctl("start", "--no-block", WIFI_UNIT)
+        if r.returncode != 0:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+            raise WifiChangeRefused("could not start the WiFi change: {}".format((r.stderr or r.stdout).strip() or "systemctl failed"))
+        self.log("WiFi {} change requested by {}".format(" and ".join("name" if k == "ssid" else "passphrase" for k in request), source))
 
     def start_acquisition(self, rate_hz, source="unknown"):
         """Start sampling at one of the selectable rates, as a service that outlives the web interface. ValueError for

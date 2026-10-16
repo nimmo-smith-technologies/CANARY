@@ -399,8 +399,8 @@ class AppAndServerTests(unittest.TestCase):
                                        for u in args[1:])
             elif args[0] in ("start", "stop") and self.systemctl_fail:
                 out.returncode, out.stderr = 1, self.systemctl_fail
-            elif args[0] == "start":
-                self.active_rate = float(args[1].split("@")[1][:-len(".service")])
+            elif args[0] == "start" and "@" in args[-1]:
+                self.active_rate = float(args[-1].split("@")[1][:-len(".service")])
             elif args[0] == "stop":
                 self.active_rate = None
             return out
@@ -409,7 +409,7 @@ class AppAndServerTests(unittest.TestCase):
                           clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append,
                           data_root=str(self.data), state_path=str(self.state),
                           power_check=lambda: self.can_off, poweroff=lambda: self.events.append("poweroff"), poweroff_delay=0.05,
-                          systemctl=fake_systemctl)
+                          systemctl=fake_systemctl, wifi_request=str(self.data / "wifi-request.json"))
         self.app.live.shutdown = lambda *a, **k: self.events.append("live stopped")
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
@@ -541,6 +541,52 @@ class AppAndServerTests(unittest.TestCase):
         self.assertTrue(self.wait_for(lambda: any("power-off failed: access denied" in m for m in self.logs)))
         self.assertFalse(json.loads(self.req("/api/status")[2])["shutting_down"])
         self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"})[0], 200)
+
+    def test_a_wifi_change_writes_a_private_request_and_starts_the_helper(self):
+        self.assertTrue(json.loads(self.req("/api/status")[2])["wifi_change"])
+        code, _, out = self.post_json("/api/wifi", {"ssid": "NewNet", "passphrase": "a new passphrase", "repeat": "a new passphrase"})
+        self.assertEqual((code, json.loads(out)["ok"]), (200, True), out)
+        request = self.data / "wifi-request.json"
+        self.assertEqual(json.loads(request.read_text()), {"ssid": "NewNet", "passphrase": "a new passphrase"})
+        self.assertEqual(request.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.systemctl_calls[-1], ("start", "--no-block", "canary-wifi-apply.service"))
+        self.assertTrue(any("WiFi name and passphrase change requested" in m for m in self.logs))
+        self.assertFalse(any("a new passphrase" in m for m in self.logs))
+        code, _, out = self.post_json("/api/wifi", {"ssid": "JustName"})
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(request.read_text()), {"ssid": "JustName"})
+
+    def test_wifi_values_are_checked_before_anything_is_written(self):
+        bad = [{}, {"ssid": ""}, {"ssid": "x" * 33}, {"ssid": "t\tab"}, {"ssid": "caf\u00e9"},
+               {"passphrase": "short1", "repeat": "short1"}, {"passphrase": "p" * 64, "repeat": "p" * 64},
+               {"passphrase": "longenough", "repeat": "different1"}, {"passphrase": "longenough"}]
+        for body in bad:
+            code, _, out = self.post_json("/api/wifi", body)
+            self.assertEqual(code, 400, body)
+            self.assertFalse(json.loads(out)["ok"])
+        self.assertEqual(self.req("/api/wifi", "POST", data=b"not json")[0], 400)
+        self.assertFalse((self.data / "wifi-request.json").exists())
+        self.assertFalse(any("wifi-apply" in " ".join(c) for c in self.systemctl_calls if c[0] == "start"))
+
+    def test_a_wifi_change_needs_the_header(self):
+        self.assertEqual(self.post_json("/api/wifi", {"ssid": "NewNet"}, headers={})[0], 403)
+        self.assertFalse((self.data / "wifi-request.json").exists())
+
+    def test_wifi_cannot_be_changed_where_the_helper_is_not_installed_and_says_so(self):
+        self.installed = False
+        self.app._wifi_ok = None
+        self.assertFalse(json.loads(self.req("/api/status")[2])["wifi_change"])
+        code, _, out = self.post_json("/api/wifi", {"ssid": "NewNet"})
+        self.assertEqual(code, 503)
+        self.assertIn("install.sh", json.loads(out)["error"])
+        self.assertFalse((self.data / "wifi-request.json").exists())
+
+    def test_a_helper_that_cannot_be_started_leaves_no_request_behind(self):
+        self.systemctl_fail = "Access denied"
+        code, _, out = self.post_json("/api/wifi", {"ssid": "NewNet"})
+        self.assertEqual(code, 503)
+        self.assertIn("Access denied", json.loads(out)["error"])
+        self.assertFalse((self.data / "wifi-request.json").exists())
 
     def test_sampling_can_be_started_at_each_rate_and_stopped(self):
         st = json.loads(self.req("/api/status")[2])

@@ -97,6 +97,7 @@ function showStatus(st) {
   }
   $("setclock").disabled = settingClock || st.camera_busy;
   showAcquisition(st);
+  showWifi(st);
   showPower(st);
 }
 
@@ -185,6 +186,59 @@ async function acquisitionCall(action, body) {
 }
 $("acqstart").addEventListener("click", () => acquisitionCall("start", { rate_hz: chosenRate }));
 $("acqstop").addEventListener("click", () => acquisitionCall("stop"));
+
+// ---- WiFi settings: the root helper applies the change and restarts the access point (src/wifi) ----------------------------
+let wifiChanging = false;
+
+function showWifi(st) {
+  if (wifiChanging) return;
+  $("wificard").hidden = false;
+  const ok = !!st.wifi_change;
+  $("wifiform").hidden = !ok;
+  if (!ok && !$("wifimsg").textContent) $("wifimsg").textContent = "The WiFi settings cannot be changed from the page on this instrument (src/wifi/install.sh).";
+  else if (ok && $("wifimsg").textContent.startsWith("The WiFi settings cannot")) $("wifimsg").textContent = "";
+}
+
+function wifiFormState() {
+  const ssid = $("wifissid").value, pass = $("wifipass").value, rep = $("wifirepeat").value;
+  let problem = "";
+  if (!ssid && !pass) problem = "";
+  else if (ssid && (ssid.length > 32 || !/^[\x20-\x7e]+$/.test(ssid))) problem = "The network name must be 1 to 32 printable ASCII characters.";
+  else if (pass && (pass.length < 8 || pass.length > 63 || !/^[\x20-\x7e]+$/.test(pass))) problem = "The passphrase must be 8 to 63 printable ASCII characters.";
+  else if (pass && pass !== rep) problem = pass && rep ? "The two passphrases are not the same." : "";
+  $("wifigo").disabled = wifiChanging || !(ssid || pass) || !!problem || (!!pass && pass !== rep);
+  if (!wifiChanging) { $("wifimsg").className = problem ? "bad" : ""; $("wifimsg").textContent = problem; }
+}
+
+async function changeWifi() {
+  const ssid = $("wifissid").value, pass = $("wifipass").value;
+  const what = [ssid && `the network name to "${ssid}"`, pass && "the passphrase"].filter(Boolean).join(" and ");
+  if (!confirm(`Change ${what}? The WiFi restarts and every device is disconnected.`)) return;
+  const msg = $("wifimsg");
+  wifiChanging = true;
+  $("wifigo").disabled = true;
+  msg.className = "";
+  msg.textContent = "Sending the request…";
+  try {
+    const r = await fetch("/api/wifi", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                          body: JSON.stringify({ ssid, passphrase: pass, repeat: $("wifirepeat").value }) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    $("wifiform").hidden = true;
+    $("wifipass").value = $("wifirepeat").value = "";
+    msg.textContent = "The WiFi is restarting with the new settings. This page will lose the connection: join the network again" +
+      (ssid ? ` ("${ssid}")` : "") + " with the new settings, then reload.";
+  } catch (e) {
+    wifiChanging = false;
+    wifiFormState();
+    msg.className = "bad";
+    msg.textContent = `Not changed: ${e.message}`;
+  }
+}
+
+for (const id of ["wifissid", "wifipass", "wifirepeat"]) $(id).addEventListener("input", wifiFormState);
+$("wifishow").addEventListener("change", () => { $("wifipass").type = $("wifirepeat").type = $("wifishow").checked ? "text" : "password"; });
+$("wifigo").addEventListener("click", changeWifi);
 
 // ---- shutting the instrument down: a typed confirmation, then the instrument stops what it is doing and powers off ----
 const SHUTDOWN_WORD = "shutdown";

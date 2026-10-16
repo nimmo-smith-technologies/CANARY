@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+"""
+Applies a WiFi name and/or passphrase change requested from the web interface (issues #27, #36). Run as root by
+canary-wifi-apply.service, which the canary user may start (polkit rule in src/web). /etc/canary/wifi.conf holds the
+passphrase and is readable by root only, so the web service cannot write it; it writes a request file instead and this
+helper, which treats the file as untrusted, checks it and updates the config:
+
+    /var/lib/canary-wifi/request.json    {"ssid": "...", "passphrase": "..."}   (either or both)
+
+The request must be a small regular file (not a link) owned by the canary user. The values are checked as canary-ap checks
+them (name: 1 to 32 characters with no control characters; passphrase: 8 to 63 printable characters). Only SSID and
+PASSPHRASE are changed, in place, keeping the file's other settings and its mode (0600), and the access point is
+restarted. A request that is wrong in any way is removed and the config is left alone. The passphrase is never logged.
+
+CANARY_WIFI_CONF, CANARY_WIFI_REQUEST, CANARY_WIFI_NO_RESTART=1 and CANARY_WIFI_ANY_OWNER=1 override the paths, the restart
+and the owner check (for testing).
+"""
+import json
+import os
+import pwd
+import re
+import stat
+import subprocess
+import sys
+import time
+
+CONF = os.environ.get("CANARY_WIFI_CONF", "/etc/canary/wifi.conf")
+REQUEST = os.environ.get("CANARY_WIFI_REQUEST", "/var/lib/canary-wifi/request.json")
+MAX_REQUEST_BYTES = 1024
+RESTART_DELAY_S = 2.0          # the web page's answer is sent before the access point goes down
+
+
+def log(msg):
+    print("canary-wifi-apply: " + msg, file=sys.stderr, flush=True)
+
+
+def valid_ssid(s):
+    return isinstance(s, str) and 1 <= len(s) <= 32 and not re.search(r"[\x00-\x1f\x7f]", s) and s.isascii()
+
+
+def valid_passphrase(s):
+    return isinstance(s, str) and 8 <= len(s) <= 63 and s.isascii() and re.fullmatch(r"[\x20-\x7e]+", s) is not None
+
+
+def read_request(path=REQUEST):
+    """The checked request as a dict, or raises ValueError with the reason (never containing the passphrase)."""
+    st = os.lstat(path)
+    if not stat.S_ISREG(st.st_mode):
+        raise ValueError("the request is not a regular file")
+    if st.st_size > MAX_REQUEST_BYTES:
+        raise ValueError("the request is too large")
+    if os.environ.get("CANARY_WIFI_ANY_OWNER") != "1" and st.st_uid != pwd.getpwnam("canary").pw_uid:
+        raise ValueError("the request is not owned by the canary user")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd) as f:
+        data = json.loads(f.read(MAX_REQUEST_BYTES + 1))
+    if not isinstance(data, dict) or not set(data) <= {"ssid", "passphrase"} or not data:
+        raise ValueError("the request must hold an ssid and/or a passphrase")
+    if "ssid" in data and not valid_ssid(data["ssid"]):
+        raise ValueError("the network name must be 1 to 32 printable ASCII characters")
+    if "passphrase" in data and not valid_passphrase(data["passphrase"]):
+        raise ValueError("the passphrase must be 8 to 63 printable ASCII characters")
+    return data
+
+
+def update_config(changes, path=CONF):
+    """Replace or add SSID and PASSPHRASE lines, keeping everything else and the file's mode."""
+    try:
+        lines = open(path).read().splitlines()
+        mode = stat.S_IMODE(os.stat(path).st_mode)
+    except FileNotFoundError:
+        lines, mode = [], 0o600
+    out, done = [], set()
+    for line in lines:
+        key = line.partition("=")[0]
+        if key == "SSID" and "ssid" in changes:
+            if "SSID" not in done:
+                out.append("SSID=" + changes["ssid"])
+            done.add("SSID")
+        elif key == "PASSPHRASE" and "passphrase" in changes:
+            if "PASSPHRASE" not in done:
+                out.append("PASSPHRASE=" + changes["passphrase"])
+            done.add("PASSPHRASE")
+        else:
+            out.append(line)
+    if "ssid" in changes and "SSID" not in done:
+        out.append("SSID=" + changes["ssid"])
+    if "passphrase" in changes and "PASSPHRASE" not in done:
+        out.append("PASSPHRASE=" + changes["passphrase"])
+    tmp = path + ".new"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w") as f:
+        os.fchmod(f.fileno(), mode)
+        f.write("\n".join(out) + "\n")
+    os.replace(tmp, path)
+
+
+def main():
+    try:
+        changes = read_request()
+    except FileNotFoundError:
+        log("no request")
+        return 0
+    except (ValueError, OSError, json.JSONDecodeError, KeyError) as exc:
+        log("request refused: {}".format(exc))
+        try:
+            os.unlink(REQUEST)
+        except OSError:
+            pass
+        return 1
+    try:
+        update_config(changes)
+    finally:
+        try:
+            os.unlink(REQUEST)
+        except OSError:
+            pass
+    log("updated {}".format(" and ".join(sorted("the network name" if k == "ssid" else "the passphrase" for k in changes))))
+    if os.environ.get("CANARY_WIFI_NO_RESTART") != "1":
+        time.sleep(RESTART_DELAY_S)
+        subprocess.run(["systemctl", "restart", "canary-ap.service"], check=False)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

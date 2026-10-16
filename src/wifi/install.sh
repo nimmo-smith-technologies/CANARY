@@ -18,6 +18,10 @@ install -m 0755 "$DIR/canary-ap" /usr/local/sbin/canary-ap
 install -m 0644 "$DIR/canary-ap.service" /etc/systemd/system/canary-ap.service
 install -m 0644 "$DIR/05-canary-ap.network" /etc/systemd/network/05-canary-ap.network
 mkdir -p /etc/canary
+echo "  - installing the WiFi settings helper (the web page's change of name or passphrase)"
+install -m 0755 "$DIR/canary-wifi-apply" /usr/local/sbin/canary-wifi-apply
+install -m 0644 "$DIR/canary-wifi-apply.service" /etc/systemd/system/canary-wifi-apply.service
+install -d -o canary -g canary -m 0700 /var/lib/canary-wifi
 echo "  - reloading systemd and systemd-networkd"
 systemctl daemon-reload
 networkctl reload

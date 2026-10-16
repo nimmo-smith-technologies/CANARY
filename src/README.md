@@ -59,7 +59,7 @@ The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (wi
 the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve. It
 has three pages, linked under the logo. **Status** shows the system ID, time,
 battery, storage, pressure, temperature (not read while the camera is running),
-acquisition state and WiFi, offers to set the clock, and has a Power section that shuts the
+acquisition state and WiFi, offers to set the clock and to change the WiFi name and passphrase, and has a Power section that shuts the
 instrument down (below). **Preview** takes a triggered image or shows a recorded frame and
 reconstructs it one plane at a time (see Preview below); a captured image is a PNG
 with the frame metadata embedded. **Data** lists the recorded runs and downloads or
@@ -172,6 +172,22 @@ usr2 to usr4 off while sampling. It needs no root; `python3 leds.py --once` prin
 The kernel's TPS65219 driver can crash the PMIC's interrupt thread, after which the reed switch and power button are not
 delivered. The status page shows "Reed switch: not working on this boot", the warning LED blinks fast, and the boot log
 records `pmic_irq_thread=ok|dead|NA`; shutting down from the page still works.
+
+### WiFi settings
+
+The Status page's WiFi settings section changes the network name and/or the passphrase (blank fields keep the current
+values). The name must be 1 to 32 and the passphrase 8 to 63 printable ASCII characters, and the passphrase is typed twice;
+the page and `POST /api/wifi` (needs the `X-CANARY` header) both check this. `/etc/canary/wifi.conf` holds the passphrase and
+is readable by root only, so the web service (user `canary`) cannot write it. It writes a request file,
+`/var/lib/canary-wifi/request.json` (mode 0600), and starts `canary-wifi-apply.service` (allowed by the polkit rule in
+`src/web/49-canary-services.rules`). That runs `src/wifi/canary-wifi-apply` as root, which treats the request as
+untrusted (a regular file of at most 1024 bytes, owned by `canary`, values checked again), changes only the `SSID` and
+`PASSPHRASE` lines of `wifi.conf` (keeping the other settings and mode 0600), deletes the request and, 2 s later so the
+page's answer is delivered, restarts `canary-ap.service`. Every device is disconnected and has to join again with the
+new settings. A passphrase that is lost cannot be recovered from the page; it is in `wifi.conf` (and on the serial
+console). The passphrase is not written to the log. The section appears as usable only where `src/wifi/install.sh` has
+set up the helper. Tests: `tests/test_wifi_apply.py` (the helper, with its paths and restart overridden by environment
+variables) and `tests/test_web.py`.
 
 ### Shutdown
 
