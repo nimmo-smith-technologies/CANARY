@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "canary")(type "KiCad")(uri "${KIPRJMOD}/../libraries/canary.kicad_sym")(options "")(descr "CANARY project symbols"))
+)

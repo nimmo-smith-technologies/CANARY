@@ -1,0 +1,54 @@
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+* CANARY laser driver, 5 V, peak current set by a PWM duty cycle, pulsed by PLUS. Generic models, NOT vendor models.
+* {PWMV} (= 3.3 V x duty, the PWM's average) and {TEMP} are filled in by run_sim.py. The laser diode is the fit of the bench readings of 2026-10-17.
+.param tpulse=5u
+.temp {TEMP}
+* --- supply: 5 V rail through the cable to the laser board
+V5 vrail 0 5
+Rs5 vrail n5a 0.05
+Ls5 n5a n5b 150n
+Rls5 n5b vcc 0.1
+Cbulk vcc 0 100u
+Cdec vcc 0 100n
+* ground return through the same cable
+Lg gnd_l 0 150n
+Rlg gnd_l gnd 0.1
+* --- PLUS from the PB2 PRU (3.3 V logic, ~50 ohm output) through the cable
+Vplus plus_src 0 PULSE(0 3.3 1u 20n 20n {tpulse} 1)
+Rplus plus_src plus_a 50
+Lplus plus_a plus 150n
+* --- PWM level from the PB2 (P1.36), through R10 on the main PCB and the cable; the real PWM is checked in filter_test.cir
+Vpwm pwm 0 {PWMV}
+Rpwmout pwm pwm2 40
+R10 pwm2 ctrl_in 100
+Lctl ctrl_in ctrl 150n
+* laser board: divider and two RC stages (default off: the 30k to ground pulls the line low)
+Rf1 ctrl n1 10k
+Rsh n1 gnd 22k
+Cf1 n1 gnd 100n
+Rf2 n1 nb 10k
+Cf2 nb gnd 100n
+* op-amp follower: finite gain, 100 ohm output resistance, 1 MHz GBW (single pole)
+Eopa opin 0 nb obuf 1e5
+Ropa opin opd 1k
+Copa opd 0 15.9n
+Bbuf obuf 0 V=V(opd)
+Rout obuf buf 100
+.model NPNPWR NPN(IS=2e-14 BF=250 VAF=100 IKF=0.5 ISE=1e-13 NE=1.5 BR=10 RB=5 RC=0.3 RE=0.1 CJE=30p CJC=10p TF=0.4n TR=50n)
+.model NPNSML NPN(IS=7e-15 BF=300 VAF=100 IKF=0.2 ISE=2e-14 NE=1.5 BR=10 RB=10 RC=1 RE=0.5 CJE=11p CJC=5p TF=0.35n TR=40n)
+.model LASER D(IS=6.22e-9 N=4.78 RS=2.86 CJO=30p)
+.model SCHOTTKY D(IS=1e-8 N=1.05 RS=0.04 CJO=100p)
+Rc buf bnode 470
+Q1 cath bnode em NPNPWR
+Re em gnd 5
+Dlaser vcc cath LASER
+Dprot cath vcc SCHOTTKY
+* gating: Q4 inverter from PLUS, Q3 pulls the base node low when PLUS is low
+Rb4 plus b4 4.7k
+Q4 c4 b4 gnd NPNSML
+Rc4 vcc c4 4.7k
+Rb3 c4 b3 1k
+Q3 bnode b3 gnd NPNSML
+.tran 2n 9u 0 2n
+.end

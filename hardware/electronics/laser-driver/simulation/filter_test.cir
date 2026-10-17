@@ -1,0 +1,15 @@
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+* PWM filter test: real 100 kHz PWM (duty 0.5, then 0.8 at 8 ms) through R10, the cable and the two RC stages
+Vpwm pwm 0 PULSE(0 3.3 0 20n 20n 5u 10u)
+Rpwmout pwm pwm2 40
+R10 pwm2 ctrl_in 100
+Lctl ctrl_in ctrl 150n
+Rf1 ctrl n1 10k
+Rsh n1 gnd 22k
+Cf1 n1 gnd 100n
+Rf2 n1 nb 10k
+Cf2 nb gnd 100n
+Rg gnd 0 0.001
+.tran 100n 14m 0 100n
+.end

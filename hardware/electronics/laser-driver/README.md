@@ -1,0 +1,86 @@
+<!--
+SPDX-License-Identifier: CERN-OHL-S-2.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
+# Laser driver (5 V, through-hole), draft
+
+Status: simulated with generic models only (2026-10-17); not built or measured. It replaces the 8–28 V driver board and the 9 V boost
+(netlist draft, section 8, "Laser" decision).
+
+## What it does
+
+A small board in the laser housing, fed over the four-wire J_LASER cable from the camera-housing PCB: +5V_CAM, GND, PLUS and LASER_CTRL.
+PLUS (3.3 V logic from the PB2's PRU) gates the laser for the pulse. LASER_CTRL is a PWM from the PB2 (EHRPWM2_A on P1.36, through R10, straight
+to J_LASER pin 5) that sets the peak current: the duty cycle is the setting. The pulse width stays fixed. The laser is a 650 nm fibre-coupled diode with its case tied
+to its cathode (mount it on plastic, not carbon-fibre filament, so the case floats).
+
+Circuit (see `simulation/laser_driver.cir`):
+
+- A divider and two RC stages turn the PWM into a steady voltage: R1 10 kΩ in series, R2 22 kΩ to ground (scales 3.3 V to about 2.3 V at full duty, and
+  holds the line low when the PWM is off), C1 100 nF, then R8 10 kΩ and C4 100 nF.
+- An op-amp follower (LM358, DIP-8) buffers it; 470 Ω from its output feeds the base of Q1.
+- Q1 (small-power NPN, 0.8 A class such as a BC337) is the current sink: collector to the laser cathode, emitter through Re (two 10 Ω resistors in parallel, 5 Ω) to ground.
+  The current is about (base voltage − 0.85 V) / 5 Ω, so 100 % duty caps it near 0.18 A even if software fails.
+- Q4 inverts PLUS (4.7 kΩ base and collector resistors); Q3 pulls Q1's base to ground whenever PLUS is low, so the laser is off by default.
+- A Schottky diode across the laser protects it from reverse voltage; 100 µF and 100 nF decouple the 5 V at the board.
+
+## Simulation (ngspice from the KiCad Flatpak)
+
+`python3 simulation/run_sim.py` (needs the KiCad Flatpak and python3). Result, generic models, 150 nH cable inductance per line,
+the PWM's average level standing in for the PWM in the current runs and the real 100 kHz PWM in the filter run:
+
+| PWM duty | average | peak current | delay after PLUS | 10–90 % rise | overshoot |
+|---|---|---|---|---|---|
+| 0.3 | 0.99 V | 2 mA | 326 ns | 354 ns | none |
+| 0.4 | 1.32 V | 24 mA | 366 ns | 122 ns | none |
+| 0.5 | 1.65 V | 50 mA | 352 ns | 100 ns | none |
+| 0.6 | 1.98 V | 76 mA | 344 ns | 90 ns | none |
+| 0.7 | 2.31 V | 103 mA | 338 ns | 86 ns | none |
+| 0.8 | 2.64 V | 128 mA | 334 ns | 82 ns | none |
+| 0.9 | 2.97 V | 153 mA | 330 ns | 80 ns | none |
+| 1.0 | 3.30 V | 178 mA | 328 ns | 76 ns | none |
+
+Below about 0.3 duty the current is near zero. Above 0.4 the slope is about 0.26 A per unit of duty: with the PB2's PWM at 100 kHz that is a few mA per 1 % and about
+0.25 mA per count at 10 bits of resolution (the resolution is an estimate from the clock, not read from the kernel). At duty 0.6 the current moves from 72 mA at 0 °C to 80 mA at 50 °C
+(about ±5 %). With PLUS high for 5.00 µs the current is above half its peak for about 5.3 µs. The lowest cathode voltage is 2.4–3.4 V, so Q1 keeps more than 1.5 V across it.
+The real 100 kHz PWM at duty 0.5 settles to 5 % in 6.4 ms and 1 % in 9.4 ms, with 11 µV peak-to-peak of ripple left on the control voltage.
+
+Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resistor Kit" (1/4 W metal film: 10 Ω, 20 Ω, 47 Ω, 100 Ω, 220 Ω, 330 Ω, 470 Ω, 1 kΩ, 2.2 kΩ, 4.7 kΩ, 10 kΩ, 22 kΩ, 47 kΩ,
+100 kΩ, 220 kΩ, 470 kΩ, 1 MΩ); Re is two 10 Ω in parallel because the kit has nothing between 0 Ω and 10 Ω. The capacitors, transistors, op-amp and diode are not in the kit.
+
+## Optional manual current set (trimmer in place of the PWM)
+
+R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296 type) and R13 (100 kΩ) are drawn on the schematic but marked do-not-populate and left out of the
+simulation. Fitting them, with **R8 omitted**, sets the peak current by hand instead of from the PWM:
+
+- R11 and R12 in series (12.2 kΩ) from +5 V to the top of RV1; RV1's other end to GND. The top of RV1 sits at 2.25 V, the same as full PWM duty, so RV1 turns the
+  current from 0 to the same cap of about 178 mA.
+- The wiper goes to NB (the op-amp input); R8 is left out so that the PWM filter does not load or fight the wiper.
+  C4 stays and smooths the wiper.
+- R13 holds NB low if the wiper lifts off the track.
+- R1, R2 and C1 may stay fitted or be left out; with R8 omitted they no longer reach the op-amp. The CTRL line can stay connected to the PB2 with the PWM off.
+- PLUS gating is unchanged. Start with the wiper at the grounded end and raise it while watching the pulse (a resistor in place of the diode first).
+- The wiper has no pad of its own on the R8 footprint: fit RV1 on the board with a short wire from its wiper to the NB end of R8's footprint, until the layout of the board is drawn.
+
+The footprint on the schematic is `Potentiometer_Bourns_3296Y_Vertical` (the 3296Y: three pins in a triangle, 5.08 mm across the outer two).
+
+## Not yet known
+
+- The simulation uses generic transistor and op-amp models and a diode fitted to the bench readings (2.1 V at 50 mA, 2.7 V at 0.2 A); the real parts, the
+  cable and the laser's own dynamics will differ. Build it on a breadboard and check the edges on the scope, first into a resistor, then the diode.
+- The diode's rated current is unknown (the diode is unmarked). The 0.18 A cap is a design choice from the LDR curve, not a datasheet limit.
+- The PWM on P1.36 (EHRPWM2_A, `pwmchip1` on the PB2) was started from the command line on 2026-10-17; its levels and frequency still need a scope check, and the 3.3 V level is not a precision reference.
+
+## Looking at the simulation in KiCad
+
+1. Open `canary-laser-driver.kicad_pro` in KiCad 10, then open the schematic.
+2. Inspect, then Simulator. The analysis (`.tran 2n 9u 0 2n`, a text item on the sheet) is picked up; press Run.
+3. Add signals: use the probe tool on the sheet, clicking the emitter resistor R4 for the laser current (current probe), or a wire such as `/CATH` or `/PLUS` for a voltage.
+   Without a current probe, plot `v(/em)` and divide by 5 Ω.
+4. Change the current setting by editing the value of V3 (the PWM's average, duty × 3.3 V: 0.99 V to 3.3 V) and running again.
+5. V1 to V3, the simulation-only R10 (100 Ω) and the laser model D1 are marked not on the board; J2 (the real diode connector) is excluded from simulation.
+
+This schematic has no cable inductance and an ideal source, and the op-amp model's feedback is taken at the pin, so it gives slightly different currents than `simulation/run_sim.py` (81 mA against 76 mA at a PWM average of 1.98 V, duty 0.6).
+ERC reports only warnings: the ground symbol "0" and the label GND on one net (intended, the simulator needs node 0) and the flattened LM358 symbol not matching the library copy.
+The KiCad menu names above are from memory of recent versions and may differ slightly.

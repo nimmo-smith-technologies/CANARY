@@ -1,0 +1,11 @@
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+* Simple behavioural op-amp for the laser driver simulation: finite gain, single pole near 1 MHz, 100 ohm output
+* resistance, output limited between VEE and VCC - 1.5 V (LM358-like). Not the LM358's real model.
+.subckt OPFOLLOW INP INN OUT VCC VEE
+Eopa opin 0 INP INN 1e5
+Ropa opin opd 1k
+Copa opd 0 15.9n
+Bbuf obuf 0 V=min(max(V(opd),V(VEE)),V(VCC)-1.5)
+Rout obuf OUT 100
+.ends OPFOLLOW
