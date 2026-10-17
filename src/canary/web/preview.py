@@ -43,7 +43,7 @@ EXTRA_LIB = Path.home() / "canary-pylib"
 # docs/diagrams/power-usb-architecture.drawio; the refractive index is that of water. The offset (air-equivalent
 # distance from the sensor to the front of the sample volume) is NOT known yet: 0 is a placeholder until it is
 # measured or taken from the housing, and it can be set in the page.
-DEFAULTS = {"pixel_um": 3.0, "wavelength_nm": 565.0, "n": 1.33, "offset_mm": 0.0,
+DEFAULTS = {"pixel_um": 3.0, "wavelength_nm": 650.0, "n": 1.33, "offset_mm": 0.0,
             "zmin": 0.0, "zmax": 50.0, "zstep": 0.5}
 LIMITS = {"pixel_um": (0.5, 50.0), "wavelength_nm": (200.0, 1500.0), "n": (1.0, 2.0), "offset_mm": (0.0, 1000.0),
           "z": (-1000.0, 2000.0), "clip": (0.0, 20.0), "gamma": (0.1, 5.0)}
