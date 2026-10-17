@@ -158,6 +158,21 @@ The PRU trigger period is a compile-time constant, so there is one firmware per 
 10 s give none), so 0.1 Hz is every fifth frame of the 0.5 Hz trigger (`--keep-every`). Frame intervals measured on the board
 over a run at each rate: 5 Hz mean 0.1997 s (sd 4 ms), 1 Hz 0.9999 s (sd 6 ms), 0.5 Hz 1.9992 s (sd 4 ms), 0.1 Hz 9.996 s.
 
+### Sampling at boot
+
+The Config page's Sampling at boot section turns on sampling that starts by itself after a boot, at one of the four rates
+(`POST /api/autostart`, `{"enabled": true, "rate_hz": 1}`; saved in `/var/lib/canary/settings.json`, off by default). The web
+service starts it 10 s after the web service itself starts (`AUTOSTART_DELAY_S` in `canary/web/app.py`), by the same route as
+the Sampling card, so each boot makes a new run and a magnet shutdown stops it cleanly. The setting is read again when the 10 s
+are up, so turning it off in between cancels the start. A restart of the web service (deploy.sh) does not start sampling again
+(a marker in `/dev/shm`, which a reboot clears). It is not started below the low-battery warning level (3.5 V), or if the camera is
+in use or the service is missing; the Config page then says why. The Status page reports the state (`autostart` in the status).
+
+The camera LED (usr2) is the sign that the instrument is ready: it blinks slowly from the start of the status LED program until
+sampling has started and the camera is running, then glows steadily (2 Hz or faster) or flashes once per frame (slower rates).
+With `DARK_WHILE_SAMPLING=1` (see Status LEDs) it goes dark instead, so that setting should not be used together with sampling
+at boot if the LED is to be the ready signal.
+
 ### Status LEDs
 
 `canary/leds.py` (service `canary-leds`, installed by `leds/install.sh`) drives the user LEDs as status lights (issue #35):

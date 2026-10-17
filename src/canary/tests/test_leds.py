@@ -41,6 +41,22 @@ class PatternTests(unittest.TestCase):
         self.assertEqual(leds.patterns(status(camera_busy=True, acquisition={"running": False, "holder": "live preview (pid 5)"}))[2],
                          leds.SLOW)
 
+    def test_the_camera_light_blinks_while_sampling_at_boot_is_pending_and_changes_when_sampling_starts(self):
+        waiting = status(autostart={"enabled": True, "state": "waiting"})
+        self.assertEqual(leds.patterns(waiting)[2], leds.SLOW)                                   # booted, about to start
+        self.assertEqual(leds.patterns(status(camera_busy=True, autostart={"state": "started"}))[2], leds.SLOW)   # camera starting
+        for hz, pattern in ((5.0, leds.ON), (1.0, leds.PER_FRAME), (0.1, leds.PER_FRAME)):
+            st = sampling(hz)
+            st["autostart"] = {"enabled": True, "state": "started"}
+            self.assertEqual(leds.patterns(st)[2], pattern, hz)                                 # ready: solid or a flash per frame
+        self.assertEqual(leds.patterns(status(autostart={"enabled": False, "state": "off"}))[2], leds.OFF)
+        self.assertEqual(leds.patterns(status(autostart={"enabled": True, "state": "failed", "error": "x"}))[2], leds.OFF)
+
+    def test_the_camera_light_blinks_until_the_first_frame_has_arrived(self):
+        self.assertEqual(leds.patterns(sampling(5.0, frames=0))[2], leds.SLOW)
+        self.assertEqual(leds.patterns(sampling(0.1, frames=0))[2], leds.SLOW)
+        self.assertEqual(leds.patterns(sampling(0.1, frames=1))[2], leds.PER_FRAME)
+
     def test_the_wifi_light_shows_the_access_point_and_a_connected_client(self):
         self.assertEqual(leds.patterns(status(wifi=None))[3], leds.OFF)
         self.assertEqual(leds.patterns(status(wifi={"ssid": "x", "clients": 0}))[3], leds.ON)
@@ -89,7 +105,8 @@ class SysfsTests(unittest.TestCase):
         self.state = self.base / "state.json"
         self.now = [100.0]
         self.collector = FakeCollector(status())
-        self.l = leds.Leds(self.collector, self.base, clock=lambda: self.now[0], state_file=str(self.state))
+        self.l = leds.Leds(self.collector, self.base, clock=lambda: self.now[0], state_file=str(self.state),
+                            autostart_file=str(self.base / "autostart.json"))
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -107,6 +124,19 @@ class SysfsTests(unittest.TestCase):
         self.collector.st = sampling(5.0)
         self.l.step()
         self.assertEqual(self.read(2, "brightness"), "1")
+
+    def test_the_published_autostart_state_makes_the_camera_light_blink_unless_it_is_stale(self):
+        f = self.base / "autostart.json"
+        f.write_text(json.dumps({"state": "waiting"}))
+        os.utime(f, (100.0, 100.0))
+        self.now[0] = 105.0
+        self.assertEqual(self.l.step()[2], leds.SLOW)
+        self.now[0] = 100.0 + leds.AUTOSTART_STALE_S + 1                            # the web service never finished the wait
+        self.assertEqual(self.l.step()[2], leds.OFF)
+        f.write_text(json.dumps({"state": "started"}))
+        self.assertEqual(self.l.step()[2], leds.OFF)
+        f.write_text("not json")
+        self.assertEqual(self.l.step()[2], leds.OFF)
 
     def test_a_blink_toggles_with_the_right_on_and_off_times(self):
         self.collector.st = status(wifi={"ssid": "x", "clients": 1})               # fast: 250 ms on, 250 ms off

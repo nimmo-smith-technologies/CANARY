@@ -91,3 +91,8 @@ footer p { margin: 0; }
 #acqnote { margin: 0 0 10px; color: var(--muted); }
 #acqmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #acqmsg.bad { color: var(--bad); }
+#bootrates { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 10px; }
+#bootrates label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#bootrates input { width: 20px; height: 20px; }
+#bootmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
+#bootmsg.bad { color: var(--bad); }

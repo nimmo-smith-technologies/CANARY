@@ -18,6 +18,7 @@ async function poll() {
     lastStatus = st;
     showPower(st);
     showAcquisition(st);
+    showBoot(st);
     showClock(st);
     showWifi(st);
   } catch (e) {
@@ -153,6 +154,133 @@ async function acquisitionCall(action, body) {
 }
 $("acqstart").addEventListener("click", () => acquisitionCall("start", { rate_hz: chosenRate }));
 $("acqstop").addEventListener("click", () => acquisitionCall("stop"));
+
+// ---- sampling at boot --------------------------------------------------------------------------------------------
+let bootSaved = null, bootBusy = false, bootRate = 1;
+
+function drawBootRates() {
+  const box = $("bootrates");
+  if (box.childElementCount) return;
+  for (const hz of RATES_HZ) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "bootrate";
+    input.value = String(hz);
+    input.addEventListener("change", () => { bootRate = hz; bootFormState(); });
+    const text = document.createElement("span");
+    text.textContent = `${hz} Hz`;
+    label.append(input, text);
+    box.append(label);
+  }
+}
+
+function bootFormState() {
+  const dirty = !bootSaved || $("bootenable").checked !== bootSaved.enabled || bootRate !== bootSaved.rate_hz;
+  $("bootsave").disabled = bootBusy || !dirty;
+  for (const input of $("bootrates").querySelectorAll("input")) input.checked = Number(input.value) === bootRate;
+}
+
+function showBoot(st) {
+  drawBootRates();
+  $("bootcard").hidden = false;
+  const a = st.autostart;
+  if (!a) return;
+  if (!bootSaved) {                       // first look: show what is saved; later looks leave the form alone
+    $("bootenable").checked = a.enabled;
+    bootRate = a.rate_hz;
+  }
+  bootSaved = { enabled: a.enabled, rate_hz: a.rate_hz };
+  const msg = $("bootmsg");
+  if (!bootBusy && !msg.dataset.keep) {
+    msg.className = a.state === "failed" ? "bad" : "";
+    msg.textContent = a.state === "waiting" ? `Sampling at ${a.rate_hz} Hz starts in ${Math.ceil(a.seconds_left || 0)} s.`
+      : a.state === "started" ? `Sampling started automatically after this boot (${a.rate_hz} Hz).`
+      : a.state === "failed" ? `Sampling did not start after this boot: ${a.error}`
+      : a.enabled ? `On: after a boot, sampling starts at ${a.rate_hz} Hz about ${a.delay_s} s later.` : "Off: the instrument waits after a boot.";
+  }
+  bootFormState();
+}
+
+async function saveBoot() {
+  const msg = $("bootmsg");
+  bootBusy = true;
+  msg.dataset.keep = "1";
+  msg.className = "";
+  msg.textContent = "Saving…";
+  $("bootsave").disabled = true;
+  try {
+    const r = await fetch("/api/autostart", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                              body: JSON.stringify({ enabled: $("bootenable").checked, rate_hz: bootRate }) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    bootSaved = { enabled: body.autostart.enabled, rate_hz: body.autostart.rate_hz };
+    msg.textContent = bootSaved.enabled ? `Saved. After a boot, sampling starts at ${bootSaved.rate_hz} Hz about ${body.autostart.delay_s} s later.`
+                                         : "Saved. After a boot, the instrument waits.";
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not saved: ${e.message}`;
+  } finally {
+    bootBusy = false;
+    setTimeout(() => { delete msg.dataset.keep; }, 6000);
+    bootFormState();
+  }
+}
+$("bootenable").addEventListener("change", bootFormState);
+$("bootsave").addEventListener("click", saveBoot);
+
+// ---- WiFi settings: the root helper applies the change and restarts the access point (src/wifi) ----------------------------
+let wifiChanging = false;
+
+function showWifi(st) {
+  if (wifiChanging) return;
+  $("wificard").hidden = false;
+  const ok = !!st.wifi_change;
+  $("wifiform").hidden = !ok;
+  if (!ok && !$("wifimsg").textContent) $("wifimsg").textContent = "The WiFi settings cannot be changed from the page on this instrument (src/wifi/install.sh).";
+  else if (ok && $("wifimsg").textContent.startsWith("The WiFi settings cannot")) $("wifimsg").textContent = "";
+}
+
+function wifiFormState() {
+  const ssid = $("wifissid").value, pass = $("wifipass").value, rep = $("wifirepeat").value;
+  let problem = "";
+  if (!ssid && !pass) problem = "";
+  else if (ssid && (ssid.length > 32 || !/^[\x20-\x7e]+$/.test(ssid))) problem = "The network name must be 1 to 32 printable ASCII characters.";
+  else if (pass && (pass.length < 8 || pass.length > 63 || !/^[\x20-\x7e]+$/.test(pass))) problem = "The passphrase must be 8 to 63 printable ASCII characters.";
+  else if (pass && pass !== rep) problem = pass && rep ? "The two passphrases are not the same." : "";
+  $("wifigo").disabled = wifiChanging || !(ssid || pass) || !!problem || (!!pass && pass !== rep);
+  if (!wifiChanging) { $("wifimsg").className = problem ? "bad" : ""; $("wifimsg").textContent = problem; }
+}
+
+async function changeWifi() {
+  const ssid = $("wifissid").value, pass = $("wifipass").value;
+  const what = [ssid && `the network name to "${ssid}"`, pass && "the passphrase"].filter(Boolean).join(" and ");
+  if (!confirm(`Change ${what}? The WiFi restarts and every device is disconnected.`)) return;
+  const msg = $("wifimsg");
+  wifiChanging = true;
+  $("wifigo").disabled = true;
+  msg.className = "";
+  msg.textContent = "Sending the request…";
+  try {
+    const r = await fetch("/api/wifi", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                          body: JSON.stringify({ ssid, passphrase: pass, repeat: $("wifirepeat").value }) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    $("wifiform").hidden = true;
+    $("wifipass").value = $("wifirepeat").value = "";
+    msg.textContent = "The WiFi is restarting with the new settings. This page will lose the connection: join the network again" +
+      (ssid ? ` ("${ssid}")` : "") + " with the new settings, then reload.";
+  } catch (e) {
+    wifiChanging = false;
+    wifiFormState();
+    msg.className = "bad";
+    msg.textContent = `Not changed: ${e.message}`;
+  }
+}
+
+for (const id of ["wifissid", "wifipass", "wifirepeat"]) $(id).addEventListener("input", wifiFormState);
+$("wifishow").addEventListener("change", () => { $("wifipass").type = $("wifirepeat").type = $("wifishow").checked ? "text" : "password"; });
+$("wifigo").addEventListener("click", changeWifi);
 
 // ---- the clock: set from this device's time (before a deployment, say) -----------------------------------------------
 const CLOCK_WARN_S = 10;

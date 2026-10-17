@@ -40,6 +40,15 @@
     <p id="acqmsg" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="bootcard" aria-labelledby="h-boot" hidden>
+    <h2 id="h-boot">Sampling at boot</h2>
+    <p id="bootnote">When this is on, the instrument starts sampling by itself about 10 s after it boots, at the rate chosen here, and keeps going until it is shut down (with the magnet or from the Power section above) or stopped. Each boot starts a new run. Wait for the camera LED (usr2) to start flashing or glow steadily before deploying: it blinks slowly while the instrument starts up and the camera is being switched on.</p>
+    <p><label><input id="bootenable" type="checkbox"> Start sampling automatically after a boot</label></p>
+    <div id="bootrates" role="radiogroup" aria-label="Sampling rate at boot"></div>
+    <button id="bootsave" type="button" disabled>Save</button>
+    <p id="bootmsg" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="card" id="clockcard" aria-labelledby="h-clock">
     <h2 id="h-clock">Clock</h2>
     <p>Instrument (UTC): <b id="clockinst">…</b><br>This device (UTC): <b id="clockdev">…</b><br>Difference: <span id="clockdiff">…</span></p>

@@ -423,7 +423,9 @@ class AppAndServerTests(unittest.TestCase):
                           clock_setter=fake_set_clock, lock_path=str(self.lock), log=self.logs.append,
                           data_root=str(self.data), state_path=str(self.state),
                           power_check=lambda: self.can_off, poweroff=lambda: self.events.append("poweroff"), poweroff_delay=0.05,
-                          systemctl=fake_systemctl, wifi_request=str(self.data / "wifi-request.json"))
+                          systemctl=fake_systemctl, wifi_request=str(self.data / "wifi-request.json"),
+                          settings_path=str(self.data / "settings.json"), autostart_marker=str(self.data / "autostart-done"),
+                          autostart_delay=0.2, autostart_state_file=str(self.data / "autostart-state.json"))
         self.app.live.shutdown = lambda *a, **k: self.events.append("live stopped")
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
@@ -603,6 +605,75 @@ class AppAndServerTests(unittest.TestCase):
         self.assertIn("Access denied", json.loads(out)["error"])
         self.assertFalse((self.data / "wifi-request.json").exists())
 
+    def test_sampling_at_boot_is_off_by_default_and_the_setting_is_saved(self):
+        st = json.loads(self.req("/api/status")[2])["autostart"]
+        self.assertEqual((st["enabled"], st["rate_hz"], st["state"]), (False, 1.0, "off"))
+        self.assertEqual(self.post_json("/api/autostart", {"enabled": True, "rate_hz": 0.5}, headers={})[0], 403)
+        for body in ({}, {"enabled": "yes", "rate_hz": 1}, {"enabled": True, "rate_hz": 3}, {"enabled": True}, {"rate_hz": 1}):
+            code, _, out = self.post_json("/api/autostart", body)
+            self.assertEqual(code, 400, body)
+        code, _, out = self.post_json("/api/autostart", {"enabled": True, "rate_hz": 0.5})
+        self.assertEqual((code, json.loads(out)["autostart"]["rate_hz"]), (200, 0.5))
+        self.assertEqual(json.loads((self.data / "settings.json").read_text())["autostart"], {"enabled": True, "rate_hz": 0.5})
+        st = json.loads(self.req("/api/status")[2])["autostart"]
+        self.assertEqual((st["enabled"], st["rate_hz"]), (True, 0.5))
+        self.assertTrue(any("sampling at boot on (0.5 Hz)" in m for m in self.logs))
+
+    def test_sampling_starts_by_itself_after_the_delay_when_it_is_on_after_a_boot(self):
+        self.app.set_autostart(True, 5)
+        t0 = time.time()
+        thread = self.app.begin_autostart()
+        self.assertEqual(self.app.autostart_status()["state"], "waiting")
+        self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])              # not before the delay
+        self.assertEqual(json.loads((self.data / "autostart-state.json").read_text()), {"state": "waiting"})
+        thread.join(5)
+        self.assertGreaterEqual(time.time() - t0, 0.2)
+        self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [("start", "canary-acquisition@5.service")])
+        self.assertEqual(self.app.autostart_status()["state"], "started")
+        self.assertTrue(any("boot (Config page setting)" in m for m in self.logs))
+        self.assertEqual(json.loads((self.data / "autostart-state.json").read_text()), {"state": "started"})     # for the LEDs
+
+    def test_a_restart_of_the_service_does_not_start_sampling_again(self):
+        self.app.set_autostart(True, 1)
+        self.app.begin_autostart().join(5)                                                       # the boot
+        self.active_rate = None
+        self.systemctl_calls.clear()
+        self.assertIsNone(self.app.begin_autostart())                                            # the marker is there: a restart
+        time.sleep(0.4)
+        self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])
+
+    def test_nothing_starts_when_it_is_off_or_turned_off_before_the_delay_ends(self):
+        self.assertIsNone(self.app.begin_autostart())                                            # off
+        self.assertTrue((self.data / "autostart-done").exists())                                 # the boot was handled
+        (self.data / "autostart-done").unlink()
+        self.app.set_autostart(True, 1)
+        thread = self.app.begin_autostart()
+        self.app.set_autostart(False, 1)                                                         # turned off while waiting
+        thread.join(5)
+        self.assertEqual(self.app.autostart_status()["state"], "off")
+        self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])
+
+    def test_sampling_at_boot_reports_why_it_did_not_start(self):
+        self.app.set_autostart(True, 1)
+        self.installed = False
+        self.app.begin_autostart().join(5)
+        st = self.app.autostart_status()
+        self.assertEqual(st["state"], "failed")
+        self.assertIn("not installed", st["error"])
+        (self.data / "autostart-done").unlink()
+        self.installed = True
+        self.app._battery_mv = lambda: 3400.0
+        self.app.begin_autostart().join(5)
+        st = self.app.autostart_status()
+        self.assertEqual(st["state"], "failed")
+        self.assertIn("battery low", st["error"])
+        self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])
+
+    def test_the_config_page_has_the_sampling_at_boot_card(self):
+        page = self.req("/config")[2].decode()
+        for ident in ('id="bootcard"', 'id="bootenable"', 'id="bootrates"', 'id="bootsave"'):
+            self.assertIn(ident, page)
+
     def test_sampling_can_be_started_at_each_rate_and_stopped(self):
         st = json.loads(self.req("/api/status")[2])
         self.assertEqual(st["acquisition_service"], {"installed": True, "rate_hz": None})
@@ -651,7 +722,7 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_the_config_page_has_power_then_sampling_then_sampling_at_boot_then_clock_then_wifi(self):
         page = self.req("/config")[2].decode()
-        order = ['id="powercard"', 'id="acqcard"', 'id="clockcard"', 'id="wificard"']
+        order = ['id="powercard"', 'id="acqcard"', 'id="bootcard"', 'id="clockcard"', 'id="wificard"']
         positions = [page.index(x) for x in order]
         self.assertEqual(positions, sorted(positions))
         for ident in ('id="acqrates"', 'id="acqstart"', 'id="acqstop"', 'id="shutdown"', 'id="shuttext"', 'id="shutgo"', 'id="setclock"'):

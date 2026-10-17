@@ -38,6 +38,7 @@ Endpoints:
     POST /api/acquisition/start  start sampling at {"rate_hz": 5, 1, 0.5 or 0.1} as the canary-acquisition@ service;
                                  needs X-CANARY: 1; 409 if the camera is in use, 503 if the service is not installed
     POST /api/acquisition/stop   stop it (frames already written are kept); needs X-CANARY: 1
+    POST /api/autostart          save sampling at boot ({"enabled": true|false, "rate_hz": 5, 1, 0.5 or 0.1}); needs X-CANARY: 1
     POST /api/wifi               change the WiFi name and/or passphrase ({"ssid", "passphrase", "repeat"}); the access point
                                  restarts and every client is disconnected; needs X-CANARY: 1; 503 if not set up (src/wifi)
     POST /api/shutdown           stop the live camera and power the instrument off a moment later; needs X-CANARY: 1 and
@@ -225,7 +226,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             body = self.rfile.read(min(length, 4096)) if length else b""
             if length > 4096:
                 self.close_connection = True
-            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
+            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
                             "/api/preview/live/background"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
@@ -237,6 +238,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._shutdown(body)
             if path == "/api/wifi":
                 return self._wifi(body)
+            if path == "/api/autostart":
+                return self._autostart(body)
             if path.startswith("/api/acquisition/"):
                 return self._acquisition(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/preview/live/"):
@@ -250,6 +253,17 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except Exception as exc:
                 return self._json(500, {"ok": False, "error": "capture failed: {}".format(exc)})
             return self._json(200, {"ok": True, "meta": meta})
+
+        def _autostart(self, body):
+            """Save whether sampling starts by itself after a boot, and at which rate."""
+            try:
+                req = json.loads(body.decode() or "{}")
+                app.set_autostart(req.get("enabled"), req.get("rate_hz"), self.address_string())
+            except (ValueError, TypeError, UnicodeDecodeError, AttributeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the setting could not be saved: {}".format(exc)})
+            return self._json(200, {"ok": True, "autostart": app.autostart_status()})
 
         def _wifi(self, body):
             """Change the WiFi name and/or passphrase (the root helper applies it and restarts the access point)."""
@@ -452,6 +466,7 @@ def main():
     args = ap.parse_args()
     app = build_app(args)
     server = make_server(app, args.host, args.port)
+    app.begin_autostart()
     print("CANARY web interface on http://{}:{}/".format(args.host, args.port), flush=True)
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))   # systemd stop: leave through the cleanup below
     try:

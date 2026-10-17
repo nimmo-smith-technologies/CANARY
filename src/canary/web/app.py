@@ -25,6 +25,12 @@ from web.preview import PreviewService
 
 WIFI_REQUEST = "/var/lib/canary-wifi/request.json"      # read, and checked again, by src/wifi/canary-wifi-apply (root)
 WIFI_UNIT = "canary-wifi-apply.service"
+SETTINGS_PATH = "/var/lib/canary/settings.json"      # what the Config page saves; survives reboots
+AUTOSTART_MARKER = "/dev/shm/canary-autostart-done"  # in RAM, so it is gone after a reboot but not after a restart of this service
+AUTOSTART_DELAY_S = 10.0                             # from the start of this service to the start of sampling
+AUTOSTART_STATE_FILE = "/dev/shm/canary-autostart.json"   # read by the status LED program (canary/leds.py)
+AUTOSTART_MIN_MV = 3500.0                            # no automatic start below the low-battery warning level
+DEFAULT_AUTOSTART = {"enabled": False, "rate_hz": 1.0}
 SHUTDOWN_WORD = "shutdown"      # typed on the page to confirm
 POWEROFF_DELAY_S = 1.5          # lets the answer reach the page before the services stop
 CAN_POWEROFF_CACHE_S = 60.0
@@ -91,7 +97,8 @@ class WebApp:
                  lock_path=camera_lock.LOCK_FILE, log=lambda m: print(m, file=sys.stderr, flush=True),
                  data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None, live_hw_factory=None,
                  live_limits=None, power_check=can_power_off, poweroff=power_off, poweroff_delay=POWEROFF_DELAY_S,
-                 systemctl=run_systemctl, wifi_request=WIFI_REQUEST):
+                 systemctl=run_systemctl, wifi_request=WIFI_REQUEST, settings_path=SETTINGS_PATH,
+                 autostart_marker=AUTOSTART_MARKER, autostart_delay=AUTOSTART_DELAY_S, autostart_state_file=AUTOSTART_STATE_FILE):
         self.collector = collector
         self.grabber = grabber
         self.branding = branding or Branding()
@@ -107,6 +114,12 @@ class WebApp:
         self._wifi_request = wifi_request
         self._wifi_ok = None
         self._service = None
+        self._settings_path = settings_path
+        self._autostart_marker = autostart_marker
+        self._autostart_delay = autostart_delay
+        self._autostart_state = {"state": "off", "error": None, "due": None}
+        self._autostart_cancel = threading.Event()
+        self._autostart_file = autostart_state_file
         self._power_check = power_check
         self._poweroff = poweroff
         self._poweroff_delay = poweroff_delay
@@ -122,6 +135,7 @@ class WebApp:
         out = dict(self.collector.collect())
         out["acquisition_service"] = self.acquisition_service()
         out["wifi_change"] = self.wifi_change_available()
+        out["autostart"] = self.autostart_status()
         out["can_shutdown"] = self.can_shutdown()
         out["shutting_down"] = self._shutting_down
         return out
@@ -190,6 +204,102 @@ class WebApp:
                 pass
             raise WifiChangeRefused("could not start the WiFi change: {}".format((r.stderr or r.stdout).strip() or "systemctl failed"))
         self.log("WiFi {} change requested by {}".format(" and ".join("name" if k == "ssid" else "passphrase" for k in request), source))
+
+    # -- sampling at boot (the Config page) ------------------------------------------------------------------------
+    def autostart_settings(self):
+        """{"enabled": bool, "rate_hz": one of the selectable rates}: what is saved, or the defaults."""
+        out = dict(DEFAULT_AUTOSTART)
+        try:
+            with open(self._settings_path) as f:
+                saved = json.load(f).get("autostart", {})
+            if isinstance(saved.get("enabled"), bool):
+                out["enabled"] = saved["enabled"]
+            out["rate_hz"] = check_rate(float(saved.get("rate_hz", out["rate_hz"])))
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        return out
+
+    def set_autostart(self, enabled, rate_hz, source="unknown"):
+        """Save whether sampling starts by itself after a boot, and at which rate. ValueError for a rate that is not offered."""
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled must be true or false")
+        rate = check_rate(float(rate_hz))
+        try:
+            with open(self._settings_path) as f:
+                settings = json.load(f)
+            if not isinstance(settings, dict):
+                settings = {}
+        except (OSError, ValueError):
+            settings = {}
+        settings["autostart"] = {"enabled": enabled, "rate_hz": rate}
+        tmp = self._settings_path + ".new"
+        with open(tmp, "w") as f:
+            json.dump(settings, f)
+        os.replace(tmp, self._settings_path)
+        self.log("sampling at boot {} ({:g} Hz) set by {}".format("on" if enabled else "off", rate, source))
+
+    def autostart_status(self):
+        out = dict(self.autostart_settings())
+        st = self._autostart_state
+        out["state"] = st["state"]
+        out["error"] = st["error"]
+        out["seconds_left"] = None if st["due"] is None else max(0.0, round(st["due"] - time.monotonic(), 1))
+        out["delay_s"] = self._autostart_delay
+        return out
+
+    def _autostart_set(self, **kw):
+        """Change the autostart state and publish it for the status LEDs (best effort)."""
+        self._autostart_state.update(**kw)
+        if self._autostart_file:
+            try:
+                tmp = self._autostart_file + ".new"
+                with open(tmp, "w") as f:
+                    json.dump({"state": self._autostart_state["state"]}, f)
+                os.replace(tmp, self._autostart_file)
+            except OSError:
+                pass
+
+    def begin_autostart(self):
+        """Called once when this service starts. After a boot (the marker in RAM is not there yet) and if the Config page
+        has turned it on, sampling starts at the saved rate AUTOSTART_DELAY_S later; the settings are read again at that
+        moment, so turning it off in between cancels it. A restart of this service (deploy.sh) leaves the marker, so it does
+        not start sampling again."""
+        done = os.path.exists(self._autostart_marker)
+        try:
+            with open(self._autostart_marker, "w"):
+                pass
+        except OSError:
+            pass
+        if done:
+            self._autostart_set(state="off", error=None, due=None)
+            return None
+        if not self.autostart_settings()["enabled"]:
+            return None
+        self._autostart_set(state="waiting", error=None, due=time.monotonic() + self._autostart_delay)
+        t = threading.Thread(target=self._autostart_run, daemon=True, name="autostart")
+        t.start()
+        return t
+
+    def _autostart_run(self):
+        if self._autostart_cancel.wait(self._autostart_delay):
+            return
+        st = self._autostart_state
+        settings = self.autostart_settings()
+        if not settings["enabled"]:
+            self._autostart_set(state="off", due=None)
+            self.log("sampling at boot was turned off before it started")
+            return
+        mv = self._battery_mv()
+        if mv is not None and mv < AUTOSTART_MIN_MV:
+            self._autostart_set(state="failed", error="battery low ({:.0f} mV)".format(mv), due=None)
+            self.log("sampling at boot not started: " + st["error"])
+            return
+        try:
+            self.start_acquisition(settings["rate_hz"], "boot (Config page setting)")
+            self._autostart_set(state="started", error=None, due=None)
+        except (CameraBusy, AcquisitionError, AcquisitionNotInstalled, ValueError) as exc:
+            self._autostart_set(state="failed", error=str(exc), due=None)
+            self.log("sampling at boot not started: {}".format(exc))
 
     def start_acquisition(self, rate_hz, source="unknown"):
         """Start sampling at one of the selectable rates, as a service that outlives the web interface. ValueError for

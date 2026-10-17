@@ -9,7 +9,9 @@ proposal to be adjusted by the owner; the mapping from the instrument's state to
 
     usr1  system alive    the kernel heartbeat (left as it is; this program does not touch it)
     usr2  camera          off: idle; solid: sampling at 2 Hz or faster; one flash per frame when slower;
-                          slow blink (1 Hz): the camera is in use for something else (a capture, the live preview)
+                          slow blink (1 Hz): starting up, or the camera is in use for something else (a capture, the live preview):
+                          after a boot with sampling at boot turned on it blinks from the start of this program until
+                          sampling has started, which is the sign that the instrument is ready to deploy
     usr3  WiFi            off: the access point is down; solid: up; fast blink (2 Hz): a client is connected
     usr4  warning         off: all well; slow blink (1 Hz): the battery is low; fast blink (5 Hz): a fault (the camera
                           stalled and was recovered, the storage reserve is reached, a run's state has stopped
@@ -46,6 +48,8 @@ LOW_BATTERY_MV = 3500          # the warning level of the battery monitor (batte
 POLL_S = 1.0
 FRAME_POLL_S = 0.1             # how often the frame counter is read to flash once per frame
 STATE_FILE = "/dev/shm/canary-acquisition.json"
+AUTOSTART_FILE = "/dev/shm/canary-autostart.json"      # written by the web service (web/app.py)
+AUTOSTART_STALE_S = 60.0       # a "waiting" older than this is not believed (the wait is 10 s)
 FLASH_S = 0.12
 SOLID_AT_HZ = 2.0              # sampling at this rate or faster: solid rather than a flash per frame
 
@@ -61,9 +65,11 @@ def patterns(st, dark_while_sampling=False):
     sampling = bool(a.get("running"))
     out = {}
     # camera
-    if sampling:
+    if sampling and a.get("frames") == 0:
+        out[2] = SLOW                              # the camera is starting: no frame has arrived yet
+    elif sampling:
         out[2] = ON if (a.get("target_hz") or 0) >= SOLID_AT_HZ else PER_FRAME
-    elif st.get("camera_busy"):
+    elif st.get("camera_busy") or (st.get("autostart") or {}).get("state") == "waiting":
         out[2] = SLOW
     else:
         out[2] = OFF
@@ -158,9 +164,10 @@ def load_config(path=CONF):
 
 class Leds:
     def __init__(self, collector, base=LED_DIR, dark_while_sampling=False, battery_mv=None, clock=time.time,
-                 state_file=STATE_FILE):
+                 state_file=STATE_FILE, autostart_file=AUTOSTART_FILE):
         self.collector = collector
         self.state_file = state_file
+        self.autostart_file = autostart_file
         self.leds = {n: Led(n, base) for n in NAMES}
         self.dark = dark_while_sampling
         self.battery_override = battery_mv
@@ -171,6 +178,14 @@ class Leds:
     def step(self):
         """One look at the instrument's state; returns the patterns set."""
         st = dict(self.collector.collect())
+        try:
+            auto = json.loads(Path(self.autostart_file).read_text())
+            if auto.get("state") == "waiting" and self.clock() - os.stat(self.autostart_file).st_mtime > AUTOSTART_STALE_S:
+                auto = None                 # the web service went away while waiting: do not blink for ever
+            if auto:
+                st["autostart"] = auto
+        except (OSError, ValueError, AttributeError):
+            pass
         if self.battery_override is not None:
             st["battery_mv"] = self.battery_override
         now = self.clock()
