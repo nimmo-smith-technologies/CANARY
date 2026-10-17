@@ -14,6 +14,7 @@ scipy the first time it is used (see preview.py); the pages are plain HTML, CSS 
 Endpoints:
     GET  /                       the status page (and /app.js, /style.css, /common.js)
     GET  /data                   the data page: runs, downloads, deletion (and /data.js)
+    GET  /config                 the configuration page: WiFi name and passphrase (and /config.js)
     GET  /preview                the reconstruction preview page (and /preview.js, /preview.css)
     GET  /api/preview/info       JSON: whether the preview can run, its default settings, the latest capture
     GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
@@ -75,6 +76,8 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/common.js": ("common.js", "text/javascript; charset=utf-8"),
           "/data": ("data.html", "text/html; charset=utf-8"),
           "/data.js": ("data.js", "text/javascript; charset=utf-8"),
+          "/config": ("config.html", "text/html; charset=utf-8"),
+          "/config.js": ("config.js", "text/javascript; charset=utf-8"),
           "/preview": ("preview.html", "text/html; charset=utf-8"),
           "/preview.js": ("preview.js", "text/javascript; charset=utf-8"),
           "/preview.css": ("preview.css", "text/css; charset=utf-8")}

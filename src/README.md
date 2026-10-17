@@ -57,13 +57,13 @@ It is safe to re-run.
 
 The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (with
 the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve. It
-has three pages, linked under the logo. **Status** shows the system ID, time,
-battery, storage, pressure, temperature (not read while the camera is running),
-acquisition state and WiFi, offers to set the clock and to change the WiFi name and passphrase, and has a Power section that shuts the
-instrument down (below). **Preview** takes a triggered image or shows a recorded frame and
-reconstructs it one plane at a time (see Preview below); a captured image is a PNG
+has four pages, linked under the logo. **Status** is read-only: the system ID, time, battery, storage, absolute pressure,
+temperature (not read while the camera is running), acquisition state and WiFi. **Preview** takes a triggered image or shows a
+recorded frame and reconstructs it one plane at a time (see Preview below); a captured image is a PNG
 with the frame metadata embedded. **Data** lists the recorded runs and downloads or
-deletes them (see Data store and downloads). There is no login: the WiFi passphrase
+deletes them (see Data store and downloads). **Config** holds every control, in this order: Power (shutdown, below), Sampling
+(start and stop at one of four rates), Sampling at boot, Clock (set from the device in use) and WiFi settings (name and passphrase).
+There is no login: the WiFi passphrase
 is the only protection.
 
 `canary/web/server.py` uses only the Python standard library (apart from the preview below); the pages are plain
@@ -145,7 +145,7 @@ of the sample volume) is a placeholder until it is measured**; the wavelength is
 
 ### Sampling
 
-The Status page's Sampling section starts and stops sampling at one of four rates, 5, 1, 0.5 or 0.1 Hz (issue #31), and shows
+The Config page's Sampling section starts and stops sampling at one of four rates, 5, 1, 0.5 or 0.1 Hz (issue #31), and shows
 how long the free space lasts at each. It runs `canary/acquisition.py --rate N` as a systemd service (`canary-acquisition@N`,
 `acquisition/canary-acquisition@.service`, installed by `acquisition/install.sh` and not enabled at boot) that survives a
 restart of the web interface and stops cleanly on SIGTERM; a polkit rule in `web/49-canary-services.rules` lets the canary
@@ -175,7 +175,7 @@ records `pmic_irq_thread=ok|dead|NA`; shutting down from the page still works.
 
 ### WiFi settings
 
-The Status page's WiFi settings section changes the network name and/or the passphrase (blank fields keep the current
+The Config page's WiFi settings section changes the network name and/or the passphrase (blank fields keep the current
 values). The name must be 1 to 32 and the passphrase 8 to 63 printable ASCII characters, and the passphrase is typed twice;
 the page and `POST /api/wifi` (needs the `X-CANARY` header) both check this. `/etc/canary/wifi.conf` holds the passphrase and
 is readable by root only, so the web service (user `canary`) cannot write it. It writes a request file,
@@ -191,7 +191,7 @@ variables) and `tests/test_web.py`.
 
 ### Shutdown
 
-The Status page's Power section shuts the instrument down: "Shut down instrument…", a warning of what it does
+The Config page's Power section shuts the instrument down: "Shut down instrument…", a warning of what it does
 (the WiFi goes away and only a magnet tap on the reed switch wakes it), and a field in which the word `shutdown`
 must be typed before "Shut down now" is enabled. `POST /api/shutdown` needs the `X-CANARY` header and the same word,
 and the server checks both. It stops the live camera cleanly (camera supply and triggers off), then runs

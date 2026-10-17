@@ -44,3 +44,14 @@ async function brand(suffix) {
     $("notice-text").textContent = b.notice || "";
   } catch (e) { /* the page works without branding */ }
 }
+
+function fmtDuration(s) {
+  if (s == null) return "unknown";
+  s = Math.round(s);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d) return `${d} d ${h} h`;
+  if (h) return `${h} h ${m} min`;
+  return `${m} min ${s % 60} s`;
+}
+
+const utcText = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");

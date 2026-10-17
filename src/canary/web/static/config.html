@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANARY</title>
+<meta name="theme-color" content="#f1f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1420" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="brand">
+  <h1 id="brand">CANARY</h1>
+  <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview">Preview</a><a href="/data">Data</a><a href="/config" aria-current="page">Config</a></nav>
+</header>
+<main>
+  <p id="conn" class="notice" role="status" hidden>Connection lost; retrying…</p>
+
+  <section class="card" id="powercard" aria-labelledby="h-power" hidden>
+    <h2 id="h-power">Power</h2>
+    <button id="shutdown" type="button" class="secondary">Shut down instrument…</button>
+    <div id="shutconfirm" hidden>
+      <p id="shutwarn"></p>
+      <p><label for="shuttext">Type <b>shutdown</b> to confirm:</label>
+        <input id="shuttext" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></p>
+      <button id="shutgo" type="button" disabled>Shut down now</button>
+      <button id="shutcancel" type="button" class="secondary">Cancel</button>
+    </div>
+    <p id="shutmsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="acqcard" aria-labelledby="h-acq" hidden>
+    <h2 id="h-acq">Sampling</h2>
+    <div id="acqrates" role="radiogroup" aria-label="Sampling rate"></div>
+    <p id="acqnote"></p>
+    <button id="acqstart" type="button">Start sampling</button>
+    <button id="acqstop" type="button" class="secondary" hidden>Stop sampling</button>
+    <p id="acqmsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="clockcard" aria-labelledby="h-clock">
+    <h2 id="h-clock">Clock</h2>
+    <p>Instrument (UTC): <b id="clockinst">…</b><br>This device (UTC): <b id="clockdev">…</b><br>Difference: <span id="clockdiff">…</span></p>
+    <button id="setclock" type="button">Set the instrument clock from this device</button>
+    <p id="clockbusy" hidden>The clock cannot be changed while the camera is in use.</p>
+    <p id="clockmsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="wificard" aria-labelledby="h-wifi" hidden>
+    <h2 id="h-wifi">WiFi settings</h2>
+    <p id="wifinote">Changing the network name or passphrase restarts the instrument's WiFi: every device is disconnected and must join again with the new settings. A passphrase that is lost cannot be recovered from the page.</p>
+    <div id="wifiform">
+      <p><label for="wifissid">New network name (blank to keep it)</label><br>
+        <input id="wifissid" type="text" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></p>
+      <p><label for="wifipass">New passphrase, 8 to 63 characters (blank to keep it)</label><br>
+        <input id="wifipass" type="password" maxlength="63" autocomplete="new-password"></p>
+      <p><label for="wifirepeat">Passphrase again</label><br>
+        <input id="wifirepeat" type="password" maxlength="63" autocomplete="new-password"></p>
+      <p><label><input id="wifishow" type="checkbox"> Show the passphrase</label></p>
+      <button id="wifigo" type="button" disabled>Change WiFi settings</button>
+    </div>
+    <p id="wifimsg" role="status" aria-live="polite"></p>
+  </section>
+
+</main>
+<footer>
+  <p id="notice-text"></p>
+</footer>
+<script src="/common.js"></script>
+<script src="/config.js"></script>
+</body>
+</html>

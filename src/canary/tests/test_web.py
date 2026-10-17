@@ -447,7 +447,8 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_the_page_and_its_files_are_served(self):
         for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css"),
-                            ("/common.js", "text/javascript"), ("/data", "text/html"), ("/data.js", "text/javascript")):
+                            ("/common.js", "text/javascript"), ("/data", "text/html"), ("/data.js", "text/javascript"),
+                            ("/config", "text/html"), ("/config.js", "text/javascript")):
             code, headers, body = self.req(path)
             self.assertEqual(code, 200, path)
             self.assertTrue(headers["Content-Type"].startswith(ctype), path)
@@ -486,7 +487,7 @@ class AppAndServerTests(unittest.TestCase):
     def test_the_source_tree_holds_no_canary_artwork_or_trademark_wording(self):
         static = Path(server.STATIC_DIR)
         self.assertEqual(sorted(p.name for p in static.iterdir()),
-                         ["app.js", "common.js", "data.html", "data.js", "index.html", "preview.css", "preview.html",
+                         ["app.js", "common.js", "config.html", "config.js", "data.html", "data.js", "index.html", "preview.css", "preview.html",
                           "preview.js", "style.css"])
         for path in ("/", "/preview", "/data"):
             page = self.req(path)[2].decode()
@@ -648,15 +649,30 @@ class AppAndServerTests(unittest.TestCase):
         self.assertIn("live camera", json.loads(out)["error"])
         self.app.live.state = "stopped"
 
-    def test_the_status_page_has_the_sampling_card(self):
-        page = self.req("/")[2].decode()
-        for ident in ('id="acqcard"', 'id="acqrates"', 'id="acqstart"', 'id="acqstop"'):
+    def test_the_config_page_has_power_then_sampling_then_sampling_at_boot_then_clock_then_wifi(self):
+        page = self.req("/config")[2].decode()
+        order = ['id="powercard"', 'id="acqcard"', 'id="clockcard"', 'id="wificard"']
+        positions = [page.index(x) for x in order]
+        self.assertEqual(positions, sorted(positions))
+        for ident in ('id="acqrates"', 'id="acqstart"', 'id="acqstop"', 'id="shutdown"', 'id="shuttext"', 'id="shutgo"', 'id="setclock"'):
             self.assertIn(ident, page)
 
-    def test_the_status_page_has_the_power_card(self):
+    def test_the_status_page_is_for_reading_only(self):
         page = self.req("/")[2].decode()
-        for ident in ('id="powercard"', 'id="shutdown"', 'id="shuttext"', 'id="shutgo"'):
-            self.assertIn(ident, page)
+        self.assertNotIn("<button", page)
+        self.assertNotIn("<input", page)
+        for ident in ('id="acqcard"', 'id="powercard"', 'id="setclock"', 'id="wificard"', 'id="bootcard"'):
+            self.assertNotIn(ident, page)
+        self.assertIn('href="/config#clockcard"', page)
+
+    def test_the_wifi_settings_are_on_the_config_page_and_not_the_status_page(self):
+        status_page = self.req("/")[2].decode()
+        config_page = self.req("/config")[2].decode()
+        for ident in ('id="wificard"', 'id="wifissid"', 'id="wifipass"', 'id="wifirepeat"', 'id="wifigo"'):
+            self.assertIn(ident, config_page)
+            self.assertNotIn(ident, status_page)
+        for page in (status_page, config_page, self.req("/data")[2].decode(), self.req("/preview")[2].decode()):
+            self.assertIn('<a href="/config"', page)
 
     def test_the_status_reports_a_crashed_pmic_interrupt_thread(self):
         from web import status as status_mod

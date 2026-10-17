@@ -109,7 +109,12 @@ async function render() {
   if (resp.status === 409) {
     const body = await resp.json().catch(() => ({}));
     if (body.superseded) return;
-    throw new Error(body.error || "the preview is not available now");
+    // a request for the live camera that was already on its way when it was stopped (or ended): nothing to report here, the
+    // live status line says why the camera is off
+    if (q.get("src") === "live" && /not yours/.test(body.error || "")) return;
+    const err = new Error(body.error || "the preview is not available now");
+    err.blocked = !body.error || /camera is in use/.test(body.error);
+    throw err;
   }
   if (!resp.ok) throw new Error(await errorText(resp));
   const blob = await resp.blob(), t1 = performance.now();
@@ -126,11 +131,47 @@ async function render() {
     `${(blob.size / 1024).toFixed(0)} kB  cache ${resp.headers.get("X-Cache")}\n${resp.headers.get("Server-Timing") || ""}`;
 }
 
+// ---- the camera is in use (sampling is running): say so on the canvas, and carry on by itself when it stops ----------
+let blockedTimer = null;
+
+function showBlocked(msg) {
+  const full = `${msg}. Stop sampling on the Config page; this page carries on by itself once the camera is free.`;
+  note(full);
+  cur = null;
+  sizeCanvas();
+  const s = dpr();
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = "#fff";
+  ctx.font = `${17 * s}px system-ui`;
+  ctx.textAlign = "center";
+  const lines = [];
+  let line = "";
+  for (const w of full.split(" ")) {
+    if (line && ctx.measureText(line + " " + w).width > cv.width * 0.8) { lines.push(line); line = w; } else line = line ? line + " " + w : w;
+  }
+  lines.push(line);
+  lines.forEach((t, i) => ctx.fillText(t, cv.width / 2, cv.height / 2 + (i - (lines.length - 1) / 2) * 24 * s));
+  if (!blockedTimer) blockedTimer = setInterval(checkUnblocked, 3000);
+}
+
+async function checkUnblocked() {
+  try {
+    const r = await fetch("/api/preview/info?cid=" + cid, { cache: "no-store" });
+    const i = await r.json();
+    if (i.busy) return;
+    clearInterval(blockedTimer);
+    blockedTimer = null;
+    note("");
+    schedule();
+  } catch (e) { /* keep waiting */ }
+}
+
 function schedule() {
   wait(true);
   if (busy) { pending = true; return; }
   busy = true;
-  render().catch((e) => note(e.message)).finally(() => {
+  render().catch((e) => { if (e.blocked) showBlocked(e.message); else note(e.message); }).finally(() => {
     busy = false;
     if (pending) { pending = false; schedule(); } else if (!draft) wait(false);
   });
@@ -593,7 +634,7 @@ async function init() {
   await loadRuns();
   modeButtons();
   ready = true;
-  if (info.busy && !(info.live && info.live.owner)) note(`The preview is not available while the camera is in use by ${info.busy}.`);
+  if (info.busy && !(info.live && info.live.owner)) showBlocked(`The preview is not available while the camera is in use by ${info.busy}`);
   await chooseSource();
   pollLive();
 }
