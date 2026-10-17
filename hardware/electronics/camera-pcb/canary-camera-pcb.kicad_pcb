@@ -96,7 +96,7 @@
 			(outputdirectory "")
 		)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "04db42b7-abe3-452f-8941-1b07911ed204")
 		(at 88 93 180)
@@ -158,7 +158,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/949d0119-9def-4577-8b9a-f02a84ba0bec")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -252,6 +261,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_TS")
+			(pintype "passive")
 			(uuid "75458a9d-7805-4a81-85ab-adf4b3ef5b6a")
 		)
 		(pad "2" thru_hole circle
@@ -261,6 +271,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pintype "passive")
 			(uuid "103f97a4-7434-4edf-bba5-17581b9234ce")
 		)
 		(embedded_fonts no)
@@ -276,7 +287,198 @@
 			)
 		)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+		(layer "F.Cu")
+		(uuid "0a16f012-bf21-44c7-a537-eee0a41c2612")
+		(at 118.575 67.025)
+		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=10.16mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
+		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 10.16mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
+		(property "Reference" "R8"
+			(at 5.08 -2.37 0)
+			(layer "F.SilkS")
+			(uuid "7831b8a4-d215-49f1-b291-e6050614cde5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "100k"
+			(at 5.08 2.37 0)
+			(layer "F.Fab")
+			(uuid "fcc06937-052a-46ad-8cfb-36ca0f2bc02f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e6c0ab0d-b263-4ef7-bdc8-458119f372ef")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Dock sense divider, upper"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "04f493e4-27f1-49e0-9cf9-8f4a4f50427a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "KiLib_Generator" "resistor/THT"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "ff4ae602-e3ff-4062-a2a8-bff28103d236")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property ki_fp_filters "R_*")
+		(path "/e4490c6d-0fff-4682-95e5-8b9e3c64feeb")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start 1.04 0)
+			(end 1.81 0)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "fe2d7224-d46c-4185-b787-5a5d3fa48bd2")
+		)
+		(fp_line
+			(start 9.12 0)
+			(end 8.35 0)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "289f1ef0-758a-4f66-9518-e0698d1029dd")
+		)
+		(fp_rect
+			(start 1.81 -1.37)
+			(end 8.35 1.37)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "696688f2-d9a1-4b98-a2d8-c50ffd6e5c6d")
+		)
+		(fp_rect
+			(start -1.05 -1.5)
+			(end 11.21 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "7d16d669-26c1-408c-98ec-3a4a57775961")
+		)
+		(fp_line
+			(start 0 0)
+			(end 1.93 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "ae2b4820-36cf-467b-a424-64d88e7544f2")
+		)
+		(fp_line
+			(start 10.16 0)
+			(end 8.23 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "a64e39d5-97fd-4a7e-be04-3a5f24c9e73d")
+		)
+		(fp_rect
+			(start 1.93 -1.25)
+			(end 8.23 1.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "6b05ffee-e0d1-4a0d-96af-29bf1332fd54")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 5.08 0 0)
+			(layer "F.Fab")
+			(uuid "b38a5516-da15-481e-a22b-5b7d3449ac9c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 1.6 1.6)
+			(drill 0.8)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/USB_5V")
+			(pintype "passive")
+			(uuid "84eaa2e9-b260-43f2-88c4-ef56beb37602")
+		)
+		(pad "2" thru_hole circle
+			(at 10.16 0)
+			(size 1.6 1.6)
+			(drill 0.8)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/DOCK_SENSE")
+			(pintype "passive")
+			(uuid "f141b795-eb0f-47b1-9e27-53e7fe450263")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_THT.3dshapes/R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "11438a8c-14d8-42ca-bcdb-cda8f33e8d8d")
 		(at 135.42 88.5)
@@ -338,7 +540,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/be55277b-60c1-4f50-88c3-851484353a7a")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -432,6 +643,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VBAT")
+			(pintype "passive")
 			(uuid "caeab765-5f63-4e14-827a-5b6a562c425f")
 		)
 		(pad "2" thru_hole circle
@@ -441,6 +653,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_SENSE")
+			(pintype "passive")
 			(uuid "ab410c02-f221-4915-b6f1-de31d9e3f52f")
 		)
 		(embedded_fonts no)
@@ -456,7 +669,7 @@
 			)
 		)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "19ceab3d-e21d-4e05-90bf-2dfdcd644d59")
 		(at 125.08 59 180)
@@ -518,7 +731,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/127be53b-d2b3-457a-b1f7-aa2e3b328bc9")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -612,6 +834,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/SHDN_5V")
+			(pintype "passive")
 			(uuid "96a37163-b68a-422b-b603-0d94cc271cd6")
 		)
 		(pad "2" thru_hole circle
@@ -621,6 +844,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pintype "passive")
 			(uuid "f7958a4e-a27b-4d13-b584-5dfed2211506")
 		)
 		(embedded_fonts no)
@@ -636,7 +860,7 @@
 			)
 		)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "1f5329d1-17c0-4433-a294-0409ef33503d")
 		(at 139 53 90)
@@ -645,7 +869,6 @@
 		(property "Reference" "TP8"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "79af4576-e303-4d29-b512-99bc11de95c8")
 			(effects
 				(font
@@ -655,15 +878,14 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "490e050a-ae6f-4315-a164-989735a4f834")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify right)
 			)
 		)
 		(property "Datasheet" ""
@@ -692,8 +914,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/62cf873e-98e1-4d84-87fe-5032108a5b77")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -733,11 +963,13 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/GND")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "f4c69c39-a2a0-41e8-bf97-b30e796cf1b2")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "233aff39-40bd-4e88-a458-29b2514187da")
 		(at 142.5 59 -90)
@@ -746,7 +978,6 @@
 		(property "Reference" "TP3"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "3746a6ba-95ec-4614-b76e-cdb6cdb01fee")
 			(effects
 				(font
@@ -756,15 +987,14 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "c9b9cc86-b1cc-4535-8201-eabaec3acdcf")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify left)
 			)
 		)
 		(property "Datasheet" ""
@@ -793,8 +1023,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/ae7bfb7e-8e9a-499d-af81-eb11d0315d20")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -834,20 +1072,22 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/+5V_CAM")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "442b3380-5314-49ce-b65c-f2ad81b9d851")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
-		(uuid "27d1f01e-7cfa-413f-a757-391254dbcae2")
-		(at 91.87 93)
+		(uuid "2c22dee8-f771-463b-bd17-1e5f9627f678")
+		(at 118.575 75.125)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=10.16mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 10.16mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
-		(property "Reference" "R7"
+		(property "Reference" "R10"
 			(at 5.08 -2.37 0)
 			(layer "F.SilkS")
-			(uuid "265298ea-d8aa-435c-9d3d-d6b54b65545c")
+			(uuid "17002a48-cce1-4e22-a128-3845f3d0d006")
 			(effects
 				(font
 					(size 1 1)
@@ -855,10 +1095,10 @@
 				)
 			)
 		)
-		(property "Value" "10k (TBD)"
+		(property "Value" "100"
 			(at 5.08 2.37 0)
 			(layer "F.Fab")
-			(uuid "48c729f8-88b6-4709-acbb-aaf261e407ef")
+			(uuid "efd67023-8f50-447d-970a-ca027387bbf2")
 			(effects
 				(font
 					(size 1 1)
@@ -870,18 +1110,18 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "55f804ae-c175-4f37-9621-ec2787109f94")
+			(uuid "c9525c91-58f6-4da7-a49b-b05495e165ab")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Series resistor in the PWM line to the laser board (limits the PB2 pin current and edge ringing on the cable)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "dc1593f3-3bad-4d6f-a523-a5067d81ec3c")
+			(uuid "78374014-4753-47a0-aa2d-703393316bc0")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -892,7 +1132,7 @@
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
-			(uuid "cec187b5-d65e-4ba7-aa97-64f4494eee2d")
+			(uuid "92360106-0f25-4afd-b365-52524f8c844c")
 			(effects
 				(font
 					(size 1 1)
@@ -900,7 +1140,16 @@
 				)
 			)
 		)
-		(path "/4214d1da-4c0a-432b-b47b-64aab2cb9aeb")
+		(property ki_fp_filters "R_*")
+		(path "/7838080e-ad47-469e-b7fc-b4af32d3830b")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -911,7 +1160,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "60bb3839-18a2-4bd7-9ed4-e7b6f3d954ef")
+			(uuid "ec0421db-b631-474a-ae3b-f1224800890b")
 		)
 		(fp_line
 			(start 9.12 0)
@@ -921,7 +1170,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "db383ad7-b43c-4eb8-a78d-a5f862b1eb95")
+			(uuid "d5726da8-6055-425e-89bf-ddbcf77e8a49")
 		)
 		(fp_rect
 			(start 1.81 -1.37)
@@ -932,7 +1181,7 @@
 			)
 			(fill no)
 			(layer "F.SilkS")
-			(uuid "ab3e9aef-b76b-42f0-a742-ab5802cbbfde")
+			(uuid "49684e7e-d821-42ce-85b4-11d76a14b56c")
 		)
 		(fp_rect
 			(start -1.05 -1.5)
@@ -943,7 +1192,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "1b96442b-7eb4-4fef-87e4-3e9eebe2b0bc")
+			(uuid "333cd360-e005-4ac3-8481-af71b171fd67")
 		)
 		(fp_line
 			(start 0 0)
@@ -953,7 +1202,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "d67d18b4-9d07-4187-983d-9a379af4b5aa")
+			(uuid "f6cfa32e-8308-4012-8aae-e610f14679ee")
 		)
 		(fp_line
 			(start 10.16 0)
@@ -963,7 +1212,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "22a44661-e742-4f1d-ad33-4d56a12c1c1e")
+			(uuid "7bad49d2-11bd-4ab3-b480-27502afcd714")
 		)
 		(fp_rect
 			(start 1.93 -1.25)
@@ -974,12 +1223,12 @@
 			)
 			(fill no)
 			(layer "F.Fab")
-			(uuid "d9aba273-9774-4632-956c-9e17e37e698a")
+			(uuid "b8fd176a-b448-4ca9-bd83-5604e016f472")
 		)
 		(fp_text user "${REFERENCE}"
 			(at 5.08 0 0)
 			(layer "F.Fab")
-			(uuid "a795acdb-3d6e-412c-bdef-a4f0dd543551")
+			(uuid "ad084f11-5f97-48b7-8365-c469a1135088")
 			(effects
 				(font
 					(size 1 1)
@@ -993,8 +1242,9 @@
 			(drill 0.8)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/LASER_DRV_EN")
-			(uuid "dfe440c3-8044-4cd9-9085-e05306a956af")
+			(net "/LASER_PWM")
+			(pintype "passive")
+			(uuid "59caf7c2-6277-45bc-a1a9-418429116fd8")
 		)
 		(pad "2" thru_hole circle
 			(at 10.16 0)
@@ -1002,8 +1252,9 @@
 			(drill 0.8)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/GND")
-			(uuid "4a4c2dc8-65b1-4256-80c3-9ffec01f4a62")
+			(net "/LASER_SET")
+			(pintype "passive")
+			(uuid "ca8bf365-bb34-4c35-84f6-74753eee498d")
 		)
 		(embedded_fonts no)
 		(model "${KICAD10_3DMODEL_DIR}/Resistor_THT.3dshapes/R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal.step"
@@ -1110,7 +1361,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "44c3d002-a816-4923-9164-a53c8983a200")
 		(at 107.84 93)
@@ -1172,7 +1423,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/d2762e95-816e-423c-986d-856d6936bcee")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1266,6 +1526,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/LASER_PLUS")
+			(pintype "passive")
 			(uuid "07c5909e-f07e-448b-be6c-93d3ba99000c")
 		)
 		(pad "2" thru_hole circle
@@ -1275,6 +1536,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pintype "passive")
 			(uuid "0123fab5-0127-4542-9915-62a0ddcfc6de")
 		)
 		(embedded_fonts no)
@@ -1290,7 +1552,7 @@
 			)
 		)
 	)
-	(footprint "Reed_Littelfuse_MDCG-4_P20.32mm_Horizontal"
+	(footprint "canary:Reed_Littelfuse_MDCG-4_P20.32mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "467559aa-375c-4333-be09-c242bd4f32eb")
 		(at 67 52)
@@ -1341,6 +1603,14 @@
 			)
 		)
 		(path "/6b1a0f71-7712-4753-b629-c845c66a8735")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
@@ -1394,6 +1664,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/PWR_BTN")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "4cea7550-b524-4eb0-983e-ccd0e8796541")
 		)
 		(pad "2" thru_hole circle
@@ -1403,11 +1675,13 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "2_2")
+			(pintype "passive")
 			(uuid "d888ba75-e3aa-452f-8b50-fabdd7fbfdc6")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "PB2_P1_P2_Male_Headers"
+	(footprint "canary:PB2_P1_P2_Male_Headers"
 		(layer "F.Cu")
 		(uuid "4ee89d0e-8f36-4198-a61c-a3c02c3a89d5")
 		(at 58.565 90.025)
@@ -1458,6 +1732,28 @@
 			)
 		)
 		(path "/a435d6d0-9a20-4965-ac23-89742acd0c13")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "P1.01" "P1.03" "P1.05" "P1.07" "P1.09" "P1.11" "P1.13" "P1.15"
+					"P1.17" "P1.19" "P1.21" "P1.23" "P1.25" "P1.27" "P1.29" "P1.31" "P1.33"
+					"P1.35" "P1.02" "P1.04" "P1.06" "P1.08" "P1.10" "P1.12" "P1.14" "P1.16"
+					"P1.18" "P1.20" "P1.22" "P1.24" "P1.26" "P1.28" "P1.30" "P1.32" "P1.34"
+					"P1.36"
+				)
+			)
+			(unit
+				(name "B")
+				(pins "P2.01" "P2.03" "P2.05" "P2.07" "P2.09" "P2.11" "P2.13" "P2.15"
+					"P2.17" "P2.19" "P2.21" "P2.23" "P2.25" "P2.27" "P2.29" "P2.31" "P2.33"
+					"P2.35" "P2.02" "P2.04" "P2.06" "P2.08" "P2.10" "P2.12" "P2.14" "P2.16"
+					"P2.18" "P2.20" "P2.22" "P2.24" "P2.26" "P2.28" "P2.30" "P2.32" "P2.34"
+					"P2.36"
+				)
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
@@ -1544,6 +1840,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-VIN_5V-PadP1.01)")
+			(pinfunction "VIN_5V_P1.01")
+			(pintype "power_in+no_connect")
 			(uuid "cb4516b0-df3c-481d-b202-292605f7b462")
 		)
 		(pad "P1.02" thru_hole circle
@@ -1552,6 +1851,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AA19-PadP1.02)")
+			(pinfunction "AA19_P1.02")
+			(pintype "bidirectional+no_connect")
 			(uuid "6e50b588-90c6-45e6-82ab-b99126aec024")
 		)
 		(pad "P1.03" thru_hole circle
@@ -1560,6 +1862,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-F18-PadP1.03)")
+			(pinfunction "F18_P1.03")
+			(pintype "bidirectional+no_connect")
 			(uuid "93e47fac-5baf-46e0-9c6c-0174e5b594c9")
 		)
 		(pad "P1.04" thru_hole circle
@@ -1568,6 +1873,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-D20-PadP1.04)")
+			(pinfunction "D20_P1.04")
+			(pintype "bidirectional+no_connect")
 			(uuid "d492fd9c-07f7-44dc-b60d-686a2039a8f4")
 		)
 		(pad "P1.05" thru_hole circle
@@ -1576,6 +1884,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AB10-PadP1.05)")
+			(pinfunction "AB10_P1.05")
+			(pintype "bidirectional+no_connect")
 			(uuid "8e2c54ec-b079-4080-9745-fe71f71042ea")
 		)
 		(pad "P1.06" thru_hole circle
@@ -1584,6 +1895,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AD18-PadP1.06)")
+			(pinfunction "AD18_P1.06")
+			(pintype "bidirectional+no_connect")
 			(uuid "195ff478-378d-4aae-adc8-c453ee1f62db")
 		)
 		(pad "P1.07" thru_hole circle
@@ -1593,6 +1907,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/USB_5V")
+			(pinfunction "USB_5V_P1.07")
+			(pintype "power_in")
 			(uuid "75164dcc-c307-4c9d-be8b-b9ba4b250264")
 		)
 		(pad "P1.08" thru_hole circle
@@ -1601,6 +1917,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-A20-PadP1.08)")
+			(pinfunction "A20_P1.08")
+			(pintype "bidirectional+no_connect")
 			(uuid "25347e35-d4d9-4a62-9eae-221a6692b3ef")
 		)
 		(pad "P1.09" thru_hole circle
@@ -1610,6 +1929,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/USB1_DM")
+			(pinfunction "USB1_DM_P1.09")
+			(pintype "bidirectional")
 			(uuid "7fd31dbd-74cb-4735-a727-165c6e91e321")
 		)
 		(pad "P1.10" thru_hole circle
@@ -1618,6 +1939,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-A18-PadP1.10)")
+			(pinfunction "A18_P1.10")
+			(pintype "bidirectional+no_connect")
 			(uuid "4667decd-2e74-401d-a6bd-476f4d72ed44")
 		)
 		(pad "P1.11" thru_hole circle
@@ -1627,6 +1951,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/USB1_DP")
+			(pinfunction "USB1_DP_P1.11")
+			(pintype "bidirectional")
 			(uuid "4dffac4d-07c8-408b-8e80-6376ef8c9076")
 		)
 		(pad "P1.12" thru_hole circle
@@ -1635,6 +1961,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-A19-PadP1.12)")
+			(pinfunction "A19_P1.12")
+			(pintype "bidirectional+no_connect")
 			(uuid "5f0d96b6-2b69-400c-bec8-343cbaad8bf6")
 		)
 		(pad "P1.13" thru_hole circle
@@ -1643,6 +1972,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-N20-PadP1.13)")
+			(pinfunction "N20_P1.13")
+			(pintype "bidirectional+no_connect")
 			(uuid "836d3640-85ef-4956-8ba0-f0c061ec9774")
 		)
 		(pad "P1.14" thru_hole circle
@@ -1651,6 +1983,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-VDD_3V3-PadP1.14)")
+			(pinfunction "VDD_3V3_P1.14")
+			(pintype "power_out+no_connect")
 			(uuid "98a2c4b5-d600-4627-bc1d-f97a7807254d")
 		)
 		(pad "P1.15" thru_hole circle
@@ -1660,6 +1995,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_P1.15")
+			(pintype "power_in")
 			(uuid "6c187aca-f375-431a-be80-7f0844e9879e")
 		)
 		(pad "P1.16" thru_hole circle
@@ -1669,6 +2006,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_P1.16")
+			(pintype "power_in")
 			(uuid "237c6a86-82d7-4ed0-a6e6-492c90d029a0")
 		)
 		(pad "P1.17" thru_hole circle
@@ -1678,6 +2017,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_P1.17")
+			(pintype "power_in")
 			(uuid "61b5036a-ec82-4d0d-b7e2-f0154cbbcecd")
 		)
 		(pad "P1.18" thru_hole circle
@@ -1686,6 +2027,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-N17752861-PadP1.18)")
+			(pinfunction "N17752861_P1.18")
+			(pintype "bidirectional+no_connect")
 			(uuid "ec1abb88-ad1e-41bd-a523-a6458473b386")
 		)
 		(pad "P1.19" thru_hole circle
@@ -1695,6 +2039,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_SENSE")
+			(pinfunction "AD22_P1.19")
+			(pintype "bidirectional")
 			(uuid "8399c1cc-964f-40b6-a7de-47763bb02cac")
 		)
 		(pad "P1.20" thru_hole circle
@@ -1703,6 +2049,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-Y24-PadP1.20)")
+			(pinfunction "Y24_P1.20")
+			(pintype "bidirectional+no_connect")
 			(uuid "2b9686a0-f279-4b9c-8627-089c44caaead")
 		)
 		(pad "P1.21" thru_hole circle
@@ -1711,6 +2060,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AE22-PadP1.21)")
+			(pinfunction "AE22_P1.21")
+			(pintype "bidirectional+no_connect")
 			(uuid "0f3ce2b0-0251-47bd-b054-9f47e28a8e8f")
 		)
 		(pad "P1.22" thru_hole circle
@@ -1720,6 +2072,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_P1.22")
+			(pintype "power_in")
 			(uuid "ac0df2bc-2928-4fe7-96be-e549c0c0d7b0")
 		)
 		(pad "P1.23" thru_hole circle
@@ -1728,6 +2082,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AC21-PadP1.23)")
+			(pinfunction "AC21_P1.23")
+			(pintype "bidirectional+no_connect")
 			(uuid "968660e8-ab99-4547-bdba-eec4f82de045")
 		)
 		(pad "P1.24" thru_hole circle
@@ -1736,6 +2093,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-VSYS-PadP1.24)")
+			(pinfunction "VSYS_P1.24")
+			(pintype "power_out+no_connect")
 			(uuid "131e8cee-fa05-4cdc-9287-90b0fa54cda8")
 		)
 		(pad "P1.25" thru_hole circle
@@ -1744,6 +2104,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AB20-PadP1.25)")
+			(pinfunction "AB20_P1.25")
+			(pintype "bidirectional+no_connect")
 			(uuid "55af425b-d2f4-4f7e-bfe5-673f35cbf0ed")
 		)
 		(pad "P1.26" thru_hole circle
@@ -1753,6 +2116,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SDA")
+			(pinfunction "D6_P1.26")
+			(pintype "bidirectional")
 			(uuid "a37d64ec-9706-4ac7-a0a2-79421313ba03")
 		)
 		(pad "P1.27" thru_hole circle
@@ -1761,6 +2126,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AE23-PadP1.27)")
+			(pinfunction "AE23_P1.27")
+			(pintype "bidirectional+no_connect")
 			(uuid "4da9aa26-8581-475c-b364-5f539e8e4029")
 		)
 		(pad "P1.28" thru_hole circle
@@ -1770,6 +2138,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SCL")
+			(pinfunction "B3_P1.28")
+			(pintype "bidirectional")
 			(uuid "1396151b-deae-49aa-b7df-ef903315dfa8")
 		)
 		(pad "P1.29" thru_hole circle
@@ -1778,6 +2148,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-Y20-PadP1.29)")
+			(pinfunction "Y20_P1.29")
+			(pintype "bidirectional+no_connect")
 			(uuid "80386dfc-3758-4bd4-8157-72c17b99813d")
 		)
 		(pad "P1.30" thru_hole circle
@@ -1786,6 +2159,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-E14-PadP1.30)")
+			(pinfunction "E14_P1.30")
+			(pintype "bidirectional+no_connect")
 			(uuid "6d28bcef-e502-40d5-aea9-c124791a8755")
 		)
 		(pad "P1.31" thru_hole circle
@@ -1794,6 +2170,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-Y22-PadP1.31)")
+			(pinfunction "Y22_P1.31")
+			(pintype "bidirectional+no_connect")
 			(uuid "20fcc9f7-d1f3-4e42-96f7-31df59a5ae1c")
 		)
 		(pad "P1.32" thru_hole circle
@@ -1802,6 +2181,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-D14-PadP1.32)")
+			(pinfunction "D14_P1.32")
+			(pintype "bidirectional+no_connect")
 			(uuid "85367473-c38d-49ec-b5bb-7d0c974b3c30")
 		)
 		(pad "P1.33" thru_hole circle
@@ -1810,6 +2192,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-A17-PadP1.33)")
+			(pinfunction "A17_P1.33")
+			(pintype "bidirectional+no_connect")
 			(uuid "b4d8bfc1-6f69-4985-8e6f-e2ed9f453d51")
 		)
 		(pad "P1.34" thru_hole circle
@@ -1818,6 +2203,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AD23-PadP1.34)")
+			(pinfunction "AD23_P1.34")
+			(pintype "bidirectional+no_connect")
 			(uuid "9be9e7d8-75de-4166-80dd-bd8987374a4c")
 		)
 		(pad "P1.35" thru_hole circle
@@ -1826,6 +2214,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1A-AE21-PadP1.35)")
+			(pinfunction "AE21_P1.35")
+			(pintype "bidirectional+no_connect")
 			(uuid "73551ea6-656a-43a3-a3e3-dd42e69cf968")
 		)
 		(pad "P1.36" thru_hole circle
@@ -1834,6 +2225,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "/LASER_PWM")
+			(pinfunction "B17_P1.36")
+			(pintype "bidirectional")
 			(uuid "e51d6641-4dbc-40d6-aa65-5fa3b2cd7687")
 		)
 		(pad "P2.01" thru_hole rect
@@ -1842,6 +2236,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AD24-PadP2.01)")
+			(pinfunction "AD24_P2.01")
+			(pintype "bidirectional+no_connect")
 			(uuid "44e456fb-7b9c-464f-af4c-b714589af1df")
 		)
 		(pad "P2.02" thru_hole circle
@@ -1851,6 +2248,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/LASER_PLUS")
+			(pinfunction "U22_P2.02")
+			(pintype "bidirectional")
 			(uuid "0f8f2ccf-4e82-41c9-830b-4e714777471f")
 		)
 		(pad "P2.03" thru_hole circle
@@ -1859,6 +2258,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AB22-PadP2.03)")
+			(pinfunction "AB22_P2.03")
+			(pintype "bidirectional+no_connect")
 			(uuid "b0003d62-866f-452e-912a-fc8209049d60")
 		)
 		(pad "P2.04" thru_hole circle
@@ -1868,6 +2270,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/CAM_TRIG")
+			(pinfunction "V24_P2.04")
+			(pintype "bidirectional")
 			(uuid "41b0ba64-e9f1-4a6c-bb2b-4405f2e37ad2")
 		)
 		(pad "P2.05" thru_hole circle
@@ -1876,6 +2280,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-B5-PadP2.05)")
+			(pinfunction "B5_P2.05")
+			(pintype "bidirectional+no_connect")
 			(uuid "2d247fc1-10da-4ead-97bc-c3e7c8ccf7a0")
 		)
 		(pad "P2.06" thru_hole circle
@@ -1885,6 +2292,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/SHDN_5V")
+			(pinfunction "W25_P2.06")
+			(pintype "bidirectional")
 			(uuid "5575b8f7-f13e-4b99-b1e4-64f97c08541a")
 		)
 		(pad "P2.07" thru_hole circle
@@ -1893,6 +2302,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-A5-PadP2.07)")
+			(pinfunction "A5_P2.07")
+			(pintype "bidirectional+no_connect")
 			(uuid "368b8087-2779-4477-be74-e1d9cbf1b5ee")
 		)
 		(pad "P2.08" thru_hole circle
@@ -1901,7 +2313,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/EN_9V")
+			(net "unconnected-(U1B-W24-PadP2.08)")
+			(pinfunction "W24_P2.08")
+			(pintype "bidirectional+no_connect")
 			(uuid "2e1ff2d9-1940-4426-a6f8-c6db7faf113f")
 		)
 		(pad "P2.09" thru_hole circle
@@ -1910,6 +2324,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-A15-PadP2.09)")
+			(pinfunction "A15_P2.09")
+			(pintype "bidirectional+no_connect")
 			(uuid "fc3d3d29-bb1c-4c5f-b67d-57b78f3b3a42")
 		)
 		(pad "P2.10" thru_hole circle
@@ -1919,6 +2336,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/LASER_DRV_EN")
+			(pinfunction "AD21_P2.10")
+			(pintype "bidirectional")
 			(uuid "5fdf34c6-8779-4f3a-88ef-3bc07663c44f")
 		)
 		(pad "P2.11" thru_hole circle
@@ -1927,6 +2346,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-B15-PadP2.11)")
+			(pinfunction "B15_P2.11")
+			(pintype "bidirectional+no_connect")
 			(uuid "ebf21e2e-b3b4-4f14-9376-79f8d41500bc")
 		)
 		(pad "P2.12" thru_hole circle
@@ -1936,6 +2358,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/PWR_BTN")
+			(pinfunction "PWR_BTN_P2.12")
+			(pintype "input")
 			(uuid "15577a02-a510-494c-8a8f-fa5e6963d01c")
 		)
 		(pad "P2.13" thru_hole circle
@@ -1944,6 +2368,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-VSYS-PadP2.13)")
+			(pinfunction "VSYS_P2.13")
+			(pintype "power_out+no_connect")
 			(uuid "76b50511-11dd-4fe6-b5e7-279653984ceb")
 		)
 		(pad "P2.14" thru_hole circle
@@ -1953,6 +2380,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VBAT")
+			(pinfunction "VBAT_P2.14")
+			(pintype "power_in")
 			(uuid "b2aa660a-73c6-43ca-9720-aadc28add591")
 		)
 		(pad "P2.15" thru_hole circle
@@ -1962,6 +2391,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_P2.15")
+			(pintype "power_in")
 			(uuid "ce4079ef-71fb-492b-a34c-b1cdca4fbe35")
 		)
 		(pad "P2.16" thru_hole circle
@@ -1971,6 +2402,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_TS")
+			(pinfunction "BAT_TS_P2.16")
+			(pintype "passive")
 			(uuid "31d19867-7ca4-4f1a-9972-27afe7de8b2e")
 		)
 		(pad "P2.17" thru_hole circle
@@ -1979,6 +2412,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AC24-PadP2.17)")
+			(pinfunction "AC24_P2.17")
+			(pintype "bidirectional+no_connect")
 			(uuid "03d101e1-e5b9-48ef-8cdb-5ee4f83eb763")
 		)
 		(pad "P2.18" thru_hole circle
@@ -1987,6 +2423,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-V21-PadP2.18)")
+			(pinfunction "V21_P2.18")
+			(pintype "bidirectional+no_connect")
 			(uuid "02c697f0-71d9-4223-ae59-8003e216e691")
 		)
 		(pad "P2.19" thru_hole circle
@@ -1995,6 +2434,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AC20-PadP2.19)")
+			(pinfunction "AC20_P2.19")
+			(pintype "bidirectional+no_connect")
 			(uuid "a2660802-1bea-462e-8c4f-ae943b17b7c8")
 		)
 		(pad "P2.20" thru_hole circle
@@ -2003,6 +2445,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-Y25-PadP2.20)")
+			(pinfunction "Y25_P2.20")
+			(pintype "bidirectional+no_connect")
 			(uuid "0d5690ea-3b18-45c2-9a63-396e968ff2f5")
 		)
 		(pad "P2.21" thru_hole circle
@@ -2012,6 +2457,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_P2.21")
+			(pintype "power_in")
 			(uuid "4b393537-8b45-4cfe-87dc-5499cc464c98")
 		)
 		(pad "P2.22" thru_hole circle
@@ -2020,6 +2467,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AC25-PadP2.22)")
+			(pinfunction "AC25_P2.22")
+			(pintype "bidirectional+no_connect")
 			(uuid "e6021d6c-d525-42db-b73d-55b6e668f2f5")
 		)
 		(pad "P2.23" thru_hole circle
@@ -2029,6 +2479,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VDD_3V3")
+			(pinfunction "VDD_3V3_P2.23")
+			(pintype "power_out")
 			(uuid "1cf05ad6-4e65-4146-8d8d-bf322eda5dc4")
 		)
 		(pad "P2.24" thru_hole circle
@@ -2037,6 +2489,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-Y23-PadP2.24)")
+			(pinfunction "Y23_P2.24")
+			(pintype "bidirectional+no_connect")
 			(uuid "b549ab39-0e24-4ba6-862c-38c1b01f3c67")
 		)
 		(pad "P2.25" thru_hole circle
@@ -2045,6 +2500,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-B14-PadP2.25)")
+			(pinfunction "B14_P2.25")
+			(pintype "bidirectional+no_connect")
 			(uuid "321fa73d-0eee-42b0-96b2-af6bc46ae093")
 		)
 		(pad "P2.26" thru_hole circle
@@ -2053,6 +2511,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-NRESET-PadP2.26)")
+			(pinfunction "NRESET_P2.26")
+			(pintype "input+no_connect")
 			(uuid "f3321072-5219-4cb9-9d1f-aaab68f30625")
 		)
 		(pad "P2.27" thru_hole circle
@@ -2061,6 +2522,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-B13-PadP2.27)")
+			(pinfunction "B13_P2.27")
+			(pintype "bidirectional+no_connect")
 			(uuid "266955ed-1614-416c-848e-669431c7b442")
 		)
 		(pad "P2.28" thru_hole circle
@@ -2069,6 +2533,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AB24-PadP2.28)")
+			(pinfunction "AB24_P2.28")
+			(pintype "bidirectional+no_connect")
 			(uuid "ba390520-25f6-4a53-8007-31cb9f9c8311")
 		)
 		(pad "P2.29" thru_hole circle
@@ -2077,6 +2544,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-A14-PadP2.29)")
+			(pinfunction "A14_P2.29")
+			(pintype "bidirectional+no_connect")
 			(uuid "a2bb3137-7f6a-4853-b22d-77e21166e54b")
 		)
 		(pad "P2.30" thru_hole circle
@@ -2085,6 +2555,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AA24-PadP2.30)")
+			(pinfunction "AA24_P2.30")
+			(pintype "bidirectional+no_connect")
 			(uuid "2534ab21-3dde-4e8c-8a4f-d85b9af192eb")
 		)
 		(pad "P2.31" thru_hole circle
@@ -2093,6 +2566,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-A13-PadP2.31)")
+			(pinfunction "A13_P2.31")
+			(pintype "bidirectional+no_connect")
 			(uuid "65be6fc8-5ad0-48d4-a4ec-e78c30c0c2c9")
 		)
 		(pad "P2.32" thru_hole circle
@@ -2101,6 +2577,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AB25-PadP2.32)")
+			(pinfunction "AB25_P2.32")
+			(pintype "bidirectional+no_connect")
 			(uuid "c8d8d390-6b92-4e85-bd90-771d7f332bd6")
 		)
 		(pad "P2.33" thru_hole circle
@@ -2109,6 +2588,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AA25-PadP2.33)")
+			(pinfunction "AA25_P2.33")
+			(pintype "bidirectional+no_connect")
 			(uuid "ab56edb7-0e7f-42b2-a7b3-7f4b31b94c69")
 		)
 		(pad "P2.34" thru_hole circle
@@ -2117,6 +2599,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AA21-PadP2.34)")
+			(pinfunction "AA21_P2.34")
+			(pintype "bidirectional+no_connect")
 			(uuid "cbc57f0c-43c5-4929-8892-b54beac28aa3")
 		)
 		(pad "P2.35" thru_hole circle
@@ -2125,6 +2610,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "/DOCK_SENSE")
+			(pinfunction "AIN5_P2.35")
+			(pintype "bidirectional")
 			(uuid "e833d13f-b644-41e1-8f10-2a6f0bb2af9f")
 		)
 		(pad "P2.36" thru_hole circle
@@ -2133,11 +2621,14 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U1B-AIN7-PadP2.36)")
+			(pinfunction "AIN7_P2.36")
+			(pintype "bidirectional+no_connect")
 			(uuid "5d4cc683-960a-40ef-8f5d-004ffcc574a8")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "56dc14dc-7c40-4cf5-86c3-d2efd8e7da2e")
 		(at 139 62 90)
@@ -2146,7 +2637,6 @@
 		(property "Reference" "TP5"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "b15ad55d-35e4-4057-9cb7-44691f1e7376")
 			(effects
 				(font
@@ -2156,15 +2646,14 @@
 			)
 		)
 		(property "Value" "3V3"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "5016e6db-4b76-492a-8b6a-b72565d65d32")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify right)
 			)
 		)
 		(property "Datasheet" ""
@@ -2193,8 +2682,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/e13318ff-9650-43b0-bede-8dc1b1292b05")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -2234,11 +2731,13 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/VDD_3V3")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "c7b17f02-935b-463a-a7ac-2d6b52dd419e")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "C_Disc_D5.0mm_W2.5mm_P5.00mm"
+	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "5a378b4f-7ed2-495b-8b09-7b5e189c9e8d")
 		(at 145.5 84.5 180)
@@ -2300,7 +2799,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/619e2daf-7d80-403c-a970-67b772378b90")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2403,6 +2911,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_SENSE")
+			(pintype "passive")
 			(uuid "d24e2f78-29cc-43a8-b34c-a468ebf64c54")
 		)
 		(pad "2" thru_hole circle
@@ -2412,6 +2921,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pintype "passive")
 			(uuid "59327c12-68e1-4408-8925-7ab8cc3a0e5f")
 		)
 		(embedded_fonts no)
@@ -2427,7 +2937,7 @@
 			)
 		)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "5f84fcda-29e7-4f37-a372-7ba570e0d7cb")
 		(at 142.5 62 -90)
@@ -2436,7 +2946,6 @@
 		(property "Reference" "TP4"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "12d9dc74-b08a-4031-9712-21bbf4adbd02")
 			(effects
 				(font
@@ -2445,16 +2954,15 @@
 				)
 			)
 		)
-		(property "Value" "+9V"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+		(property "Value" "LASER_CTRL"
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "570e8f3f-a793-4be6-bca1-1859af5cb34d")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify left)
 			)
 		)
 		(property "Datasheet" ""
@@ -2483,8 +2991,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/2feb4894-4cab-405d-b2a1-4c66dcc36c52")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -2523,12 +3039,14 @@
 			(at 0 0 270)
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
-			(net "/+9V_LASER")
+			(net "/LASER_CTRL")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "b117f9f9-44b2-46c5-9b59-1e6d57753759")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "69387c28-4417-42c0-a225-8443f5054686")
 		(at 142.5 53 -90)
@@ -2537,7 +3055,6 @@
 		(property "Reference" "TP1"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "1bb6d030-93c2-40dc-8f32-1e917b48ef9f")
 			(effects
 				(font
@@ -2547,15 +3064,14 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "a9c487b5-5309-4077-bdcd-121da2b0b515")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify left)
 			)
 		)
 		(property "Datasheet" ""
@@ -2584,8 +3100,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/6dfedece-e792-440b-895f-ecd34360f498")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -2625,11 +3149,13 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/GND")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "2f831dd3-5d26-4a49-8f14-97b32f6350d2")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "7c8ca5dd-2b0d-458e-8c78-f887d36dc194")
 		(at 139 59 90)
@@ -2638,7 +3164,6 @@
 		(property "Reference" "TP6"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "336ce65e-a0d0-4200-9dbe-3c7dc4eb85d7")
 			(effects
 				(font
@@ -2648,15 +3173,14 @@
 			)
 		)
 		(property "Value" "PWR_BTN"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "44a60509-5496-4423-bb29-57c0a8d990df")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify right)
 			)
 		)
 		(property "Datasheet" ""
@@ -2685,8 +3209,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/b7359212-d341-4675-bb94-f48a08b3f2db")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -2726,20 +3258,22 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/PWR_BTN")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "f0ec8e77-4b8b-4db1-bb16-26dfbe523377")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
-		(uuid "9b3baff7-61c0-4c79-846e-98c52aaf8462")
-		(at 60.84 93)
+		(uuid "ac16a839-3680-46f6-a984-562da08ee972")
+		(at 118.575 71.075)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=10.16mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 10.16mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
-		(property "Reference" "R2"
+		(property "Reference" "R9"
 			(at 5.08 -2.37 0)
 			(layer "F.SilkS")
-			(uuid "dd85e340-e963-4fed-a74f-f141921778ac")
+			(uuid "518e9b73-ed4a-48fd-b149-79f6458ee385")
 			(effects
 				(font
 					(size 1 1)
@@ -2747,10 +3281,10 @@
 				)
 			)
 		)
-		(property "Value" "TBD (under about 3k)"
+		(property "Value" "100k"
 			(at 5.08 2.37 0)
 			(layer "F.Fab")
-			(uuid "cb3bf616-4d06-4d4c-a1bd-5d69b10b05e4")
+			(uuid "905762f3-eef7-424c-b0ab-c9f6090e503e")
 			(effects
 				(font
 					(size 1 1)
@@ -2762,18 +3296,18 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "607488a9-d61a-4c04-bb5d-e4c811505e8d")
+			(uuid "9980a1e7-5d1f-43f0-a9fa-d234d5d0fd83")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Dock sense divider, lower"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "64e16969-5000-4886-bf96-01258c22f2ea")
+			(uuid "e6d53633-758a-4b22-bf1a-365760037eda")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2784,7 +3318,7 @@
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
-			(uuid "44f7eb5d-5824-45ee-a270-10673c8ea284")
+			(uuid "5a9be243-5c4d-4923-a006-bffb8d16dbb6")
 			(effects
 				(font
 					(size 1 1)
@@ -2792,7 +3326,16 @@
 				)
 			)
 		)
-		(path "/4b5d0576-8510-4829-aa75-c4f3834794d0")
+		(property ki_fp_filters "R_*")
+		(path "/243e6566-726d-4328-a372-2ed00df3a73b")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2803,7 +3346,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "2143da59-c444-41ef-90de-c453b205eec1")
+			(uuid "2d917983-666f-42ac-b3d9-a862141538e5")
 		)
 		(fp_line
 			(start 9.12 0)
@@ -2813,7 +3356,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "91528204-8662-42c9-8c26-8a035f03cb82")
+			(uuid "cc6689ae-a7dd-4ed9-8d5c-1a03f9eb5e54")
 		)
 		(fp_rect
 			(start 1.81 -1.37)
@@ -2824,7 +3367,7 @@
 			)
 			(fill no)
 			(layer "F.SilkS")
-			(uuid "3cabd840-adcb-41ae-b44b-9430291aa405")
+			(uuid "c1fd322a-8089-46a3-9df6-e93847fb95b8")
 		)
 		(fp_rect
 			(start -1.05 -1.5)
@@ -2835,7 +3378,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "aa30c3d1-d77c-45dd-adc0-9f06f9fd9d71")
+			(uuid "f678365e-b9e2-4d17-abc1-589f94d77d74")
 		)
 		(fp_line
 			(start 0 0)
@@ -2845,7 +3388,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "da335e69-c391-4a00-89d4-d99463ba4c8c")
+			(uuid "13e26607-f8c7-4005-893d-9bda907e92df")
 		)
 		(fp_line
 			(start 10.16 0)
@@ -2855,7 +3398,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "38bc5679-8078-4660-a7e2-bbb255f61db8")
+			(uuid "a747e87f-65ef-4d83-ae47-2fcfa60fc15c")
 		)
 		(fp_rect
 			(start 1.93 -1.25)
@@ -2866,12 +3409,12 @@
 			)
 			(fill no)
 			(layer "F.Fab")
-			(uuid "ddd4bed9-66e2-4cdc-bcbf-9a5eac14244a")
+			(uuid "0121d5a6-a2b2-48a7-80bf-742c63b91b1b")
 		)
 		(fp_text user "${REFERENCE}"
 			(at 5.08 0 0)
 			(layer "F.Fab")
-			(uuid "71c52d4b-90e5-46bf-9226-00718ee3439d")
+			(uuid "7d3a9869-3b8d-47bd-a6ab-99f09be8d544")
 			(effects
 				(font
 					(size 1 1)
@@ -2885,8 +3428,9 @@
 			(drill 0.8)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/EN_9V")
-			(uuid "83860133-052e-40eb-88bd-106a94d0cdd3")
+			(net "/DOCK_SENSE")
+			(pintype "passive")
+			(uuid "1db9c040-d112-4e0c-b21d-d68078f47cae")
 		)
 		(pad "2" thru_hole circle
 			(at 10.16 0)
@@ -2895,7 +3439,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
-			(uuid "ecdb54ea-b17b-4fd1-a374-7231d8265e20")
+			(pintype "passive")
+			(uuid "aee0bf5d-7783-4908-ac16-c306bd817ca5")
 		)
 		(embedded_fonts no)
 		(model "${KICAD10_3DMODEL_DIR}/Resistor_THT.3dshapes/R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal.step"
@@ -2910,7 +3455,7 @@
 			)
 		)
 	)
-	(footprint "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "ac22b9f6-9263-48f1-90fa-1d925fb6a19d")
 		(at 145.58 92.5 180)
@@ -2972,7 +3517,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/8bef43a5-2fd3-4de4-8429-8e0b8bf43df5")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -3066,6 +3620,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_SENSE")
+			(pintype "passive")
 			(uuid "163ef29d-42a0-4c4d-a346-0c3e59657c12")
 		)
 		(pad "2" thru_hole circle
@@ -3075,6 +3630,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pintype "passive")
 			(uuid "893b3b62-0186-4454-8061-40db55e0508a")
 		)
 		(embedded_fonts no)
@@ -3090,7 +3646,207 @@
 			)
 		)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
+		(layer "F.Cu")
+		(uuid "b84952a7-1326-40d2-9b4c-a3be970a71b3")
+		(at 118.575 79.175)
+		(descr "C, Disc series, Radial, pin pitch=5.00mm, diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
+		(tags "C Disc series Radial pin pitch 5.00mm diameter 5mm width 2.5mm Capacitor")
+		(property "Reference" "C2"
+			(at 2.5 -2.5 0)
+			(layer "F.SilkS")
+			(uuid "326cdf52-2020-4f18-a464-d8918811002c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "TBD"
+			(at 2.5 2.5 0)
+			(layer "F.Fab")
+			(uuid "20f592dc-dfac-4a28-a8d8-eebff4acd79b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2edda69f-8266-42b7-8952-e2b722af70a8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Dock sense filter capacitor, value TBD as for the battery sense (C1)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a3ae21d1-2c87-42ed-9a90-97d1126a0932")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "KiLib_Generator" "capacitor/THT/other"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "45301e8f-5a91-47a9-9047-aecf051d6c5a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property ki_fp_filters "C_*")
+		(path "/140d608c-c83a-4eeb-8c4c-e624b21695d6")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.12 -1.37)
+			(end 5.12 -1.37)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "0594c79d-02e6-4f68-8e2a-a2be417b2e0b")
+		)
+		(fp_line
+			(start -0.12 -1.033)
+			(end -0.12 -1.37)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "88ec711e-8738-49ac-8753-7cd598f3efd8")
+		)
+		(fp_line
+			(start -0.12 1.37)
+			(end -0.12 1.033)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "b5a073ed-ad07-42f9-93fe-92776627510c")
+		)
+		(fp_line
+			(start 5.12 -1.37)
+			(end 5.12 -1.033)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "7311e3c1-2b03-4829-a257-8f9748441a7c")
+		)
+		(fp_line
+			(start 5.12 1.033)
+			(end 5.12 1.37)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "4b8decc1-8a55-45f3-ab4e-61d02c011ebe")
+		)
+		(fp_line
+			(start 5.12 1.37)
+			(end -0.12 1.37)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "f62392f1-929b-49f8-b3b7-c2156233b5dc")
+		)
+		(fp_rect
+			(start -1.05 -1.5)
+			(end 6.05 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "115c6212-e3e2-46d2-81c1-977adf1d3181")
+		)
+		(fp_rect
+			(start 0 -1.25)
+			(end 5 1.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "5b046ee2-0676-4bb4-8038-0703b8a30301")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 2.5 0 0)
+			(layer "F.Fab")
+			(uuid "73c34b22-7600-4048-951c-c1eccf661ed8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 1.6 1.6)
+			(drill 0.8)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/DOCK_SENSE")
+			(pintype "passive")
+			(uuid "5a3cb1f5-3434-4ce0-8aa9-a5ebfe1d64d9")
+		)
+		(pad "2" thru_hole circle
+			(at 5 0)
+			(size 1.6 1.6)
+			(drill 0.8)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/GND")
+			(pintype "passive")
+			(uuid "9be0d9e3-2485-4723-a8ac-13aeb7ca98ab")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Capacitor_THT.3dshapes/C_Disc_D5.0mm_W2.5mm_P5.00mm.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "d91368e0-35b2-425a-b85c-9399662f9def")
 		(at 139 56 90)
@@ -3099,7 +3855,6 @@
 		(property "Reference" "TP7"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "f2dc8478-edfc-4fdf-ace5-5f8b5e5e06d9")
 			(effects
 				(font
@@ -3109,15 +3864,14 @@
 			)
 		)
 		(property "Value" "PLUS"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "912f1840-d77e-4f57-abfc-75c6dcef9cf7")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify right)
 			)
 		)
 		(property "Datasheet" ""
@@ -3146,8 +3900,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/55ae756d-422f-49b3-912c-0dad8451adb5")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -3187,11 +3949,13 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/LASER_PLUS")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "8b75e629-04f8-4efa-9bad-0c2d368aa532")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "TestPoint_Pad_D1.5mm"
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
 		(uuid "fbec6352-676a-4985-ba17-c9d9985ee3dd")
 		(at 142.5 56 -90)
@@ -3200,7 +3964,6 @@
 		(property "Reference" "TP2"
 			(at 0 -1.648 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "37d31aff-350a-433e-8c04-32d8fce07891")
 			(effects
 				(font
@@ -3210,15 +3973,14 @@
 			)
 		)
 		(property "Value" "VBAT"
-			(at 0 -1 0)
-			(layer "F.SilkS")
+			(at 0 1.75 90)
+			(layer "F.Fab")
 			(uuid "9e61ac56-be45-414e-a0cc-2a586889aa9d")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
-				(justify left)
 			)
 		)
 		(property "Datasheet" ""
@@ -3247,8 +4009,16 @@
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/1e446df5-613d-417a-a779-2c9e38d66727")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 0 0)
@@ -3288,18 +4058,20 @@
 			(size 1.5 1.5)
 			(layers "F.Cu" "F.Mask")
 			(net "/VBAT")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "e6cec3c5-c110-45d2-9659-59596ebd51b5")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "Pololu_U1V11x_1x04_P2.54mm"
+	(footprint "canary:Pololu_U1V11x_1x04_P2.54mm"
 		(layer "B.Cu")
 		(uuid "254a183f-4bae-4509-a687-d53407e9851a")
 		(at 145.33 65.33 180)
 		(descr "Pololu U1V11F5 5 V step-up regulator module, 4 header holes (SHDN, VIN, GND, VOUT in the module's order). Fitted with the module's component side toward the PCB (the module turned over), so pad 1 is the hole at the far end of the row from where it would be with the component side up. Board 11.4 x 15.2 mm, 1.02 mm thick, components up to 1.8 mm. Source: Pololu dimension drawing reg12a (30 Nov 2018, https://www.pololu.com/file/0J1674/step-up-voltage-regulator-u1v11x-dimensions.pdf).")
 		(tags "Pololu module step-up regulator header")
 		(property "Reference" "U2"
-			(at 18.33 15.43 0)
+			(at 3.83 15.43 0)
 			(layer "B.SilkS")
 			(uuid "30b620be-ce0f-4187-bcae-fddf090570bb")
 			(effects
@@ -3347,6 +4119,14 @@
 			)
 		)
 		(path "/6b3f1b00-e75a-4712-aecb-3bbee1c87ee9")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
@@ -3413,6 +4193,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/SHDN_5V")
+			(pinfunction "SHDN_1")
+			(pintype "input")
 			(uuid "936257d7-0724-41ca-a474-63f221cfc4ef")
 		)
 		(pad "2" thru_hole circle
@@ -3422,6 +4204,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VBAT")
+			(pinfunction "VIN_2")
+			(pintype "power_in")
 			(uuid "e27fb3cc-c8f6-40c8-b302-4de02c23ff84")
 		)
 		(pad "3" thru_hole circle
@@ -3431,6 +4215,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_3")
+			(pintype "power_in")
 			(uuid "e4780303-a686-454e-8a6d-3bebc3d370dd")
 		)
 		(pad "4" thru_hole circle
@@ -3440,11 +4226,13 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/+5V_CAM")
+			(pinfunction "VOUT_4")
+			(pintype "power_out")
 			(uuid "9481d5e4-5235-47a1-8121-98ab7934f0bf")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "DFRobot_DFR0819_RTC_1x07_P2.54mm"
+	(footprint "canary:DFRobot_DFR0819_RTC_1x07_P2.54mm"
 		(layer "B.Cu")
 		(uuid "4bcb4b9e-c617-4dad-bbb7-446cd3d6735b")
 		(at 117 62.75 -90)
@@ -3499,6 +4287,14 @@
 			)
 		)
 		(path "/8c639aca-4b0c-464a-bbab-248fa90887f0")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4" "5" "6" "7")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
@@ -3651,6 +4447,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VDD_3V3")
+			(pinfunction "VCC_1")
+			(pintype "power_in")
 			(uuid "570b5442-e23b-4600-b218-6bc586ca969d")
 		)
 		(pad "2" thru_hole circle
@@ -3660,6 +4458,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "GND_2")
+			(pintype "power_in")
 			(uuid "94b9113d-1c0e-441d-9746-c0885a737b2f")
 		)
 		(pad "3" thru_hole circle
@@ -3669,6 +4469,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SCL")
+			(pinfunction "SCL_3")
+			(pintype "bidirectional")
 			(uuid "0607edd3-ac23-4b7f-9bc4-03eec2765436")
 		)
 		(pad "4" thru_hole circle
@@ -3678,6 +4480,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SDA")
+			(pinfunction "SDA_4")
+			(pintype "bidirectional")
 			(uuid "bbac1112-4434-4495-84f0-f00934f7cf41")
 		)
 		(pad "5" thru_hole circle
@@ -3686,6 +4490,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U4-INT-Pad5)")
+			(pinfunction "INT_5")
+			(pintype "open_collector+no_connect")
 			(uuid "cf726cea-e75e-4769-bc85-4f32e2d29f39")
 		)
 		(pad "6" thru_hole circle
@@ -3694,6 +4501,9 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U4-RST-Pad6)")
+			(pinfunction "RST_6")
+			(pintype "bidirectional+no_connect")
 			(uuid "3f7adcf4-a52c-41ba-99bd-9d5f29391c86")
 		)
 		(pad "7" thru_hole circle
@@ -3702,11 +4512,14 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(U4-32K-Pad7)")
+			(pinfunction "32K_7")
+			(pintype "open_collector+no_connect")
 			(uuid "d4259fd5-7565-48a7-834d-859eb798b26a")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "SolderWire-0.5sqmm_1x02_P4.6mm_D0.9mm_OD2.1mm"
+	(footprint "Connector_Wire:SolderWire-0.5sqmm_1x02_P4.6mm_D0.9mm_OD2.1mm"
 		(layer "B.Cu")
 		(uuid "537a27d6-8c4d-4927-8b8c-185f30cdd0a4")
 		(at 126.5 88 -90)
@@ -3773,8 +4586,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/99ac1188-899a-408e-91ca-208e94616bc1")
-		(attr exclude_from_pos_files exclude_from_bom)
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
 			(start -1.8 1.58)
@@ -3840,6 +4661,8 @@
 			(remove_unused_layers no)
 			(roundrect_rratio 0.116279)
 			(net "/BAT_POS")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "ade5ac4c-8076-4d1c-8996-3eed8ab59fc3")
 		)
 		(pad "2" thru_hole circle
@@ -3849,6 +4672,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "53c849fe-e169-44f2-b7c2-05ad7f2b3d8f")
 		)
 		(embedded_fonts no)
@@ -3864,14 +4689,14 @@
 			)
 		)
 	)
-	(footprint "JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical"
+	(footprint "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical"
 		(layer "B.Cu")
 		(uuid "7411d83a-cc7f-429c-be0a-bb70b9bc7e29")
 		(at 145 79 90)
 		(descr "JST PH series connector, B5B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf)")
 		(tags "connector JST PH vertical")
 		(property "Reference" "J3"
-			(at 4 2.9 270)
+			(at 4 2.9 90)
 			(layer "B.SilkS")
 			(uuid "9b007271-1f24-4dc7-bd62-35cd57754dec")
 			(effects
@@ -3883,7 +4708,7 @@
 			)
 		)
 		(property "Value" "J_CAM (camera)"
-			(at 4 -4 270)
+			(at 4 -4 90)
 			(layer "B.Fab")
 			(uuid "7ee96cdb-077d-4317-9483-71ce177cc1b0")
 			(effects
@@ -3895,7 +4720,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 270)
+			(at 0 0 90)
 			(layer "B.Fab")
 			(hide yes)
 			(uuid "c344b8ae-f94c-4797-b285-e9ae3c74a820")
@@ -3907,7 +4732,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 270)
+			(at 0 0 90)
 			(layer "B.Fab")
 			(hide yes)
 			(uuid "d0c6c16c-02c2-4106-b1ff-c035f999f000")
@@ -3919,7 +4744,7 @@
 			)
 		)
 		(property "KiLib_Generator" "connector/JST"
-			(at 0 0 270)
+			(at 0 0 90)
 			(layer "B.SilkS")
 			(hide yes)
 			(uuid "33a13ef4-9cf0-42f8-8360-1bef27d97364")
@@ -3931,7 +4756,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/d7b17424-1b1b-4c5b-bfa8-5bbd13b97d39")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4" "5")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -4318,7 +5152,7 @@
 			(uuid "56b371f1-cbfc-42ac-b7f7-514f87014845")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 4 -1.5 270)
+			(at 4 -1.5 90)
 			(layer "B.Fab")
 			(uuid "e7fc9c96-a251-4e21-8dd0-fae356d1c0d2")
 			(effects
@@ -4337,6 +5171,8 @@
 			(remove_unused_layers no)
 			(roundrect_rratio 0.208333)
 			(net "/+5V_CAM")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "d40c73ef-ebcb-47d2-aa39-1388a5aed4ec")
 		)
 		(pad "2" thru_hole oval
@@ -4346,6 +5182,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "353217e7-81f7-42ee-9bf4-2e640ea3734b")
 		)
 		(pad "3" thru_hole oval
@@ -4355,6 +5193,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/USB1_DP")
+			(pinfunction "Pin_3_3")
+			(pintype "passive")
 			(uuid "a334fa54-2259-41bb-87ca-96cb54b45316")
 		)
 		(pad "4" thru_hole oval
@@ -4364,6 +5204,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/USB1_DM")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "ac9a86f6-7a79-491d-9d5c-b03cfe4e8396")
 		)
 		(pad "5" thru_hole oval
@@ -4373,6 +5215,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/CAM_TRIG")
+			(pinfunction "Pin_5_5")
+			(pintype "passive")
 			(uuid "adddc499-e26d-4f64-b53d-5d797b51e7a2")
 		)
 		(embedded_fonts no)
@@ -4388,177 +5232,7 @@
 			)
 		)
 	)
-	(footprint "Pololu_U3V40Fx_1x06_P2.54mm"
-		(layer "B.Cu")
-		(uuid "7a5c07c0-a690-4ee6-99f8-c2434c3992c1")
-		(at 64.5 79.62 90)
-		(descr "Pololu U3V40F9 9 V step-up regulator module, 6 header holes (VIN and GND duplicated, EN, VOUT; order read from the module). Board 15.2 x 15.2 mm, 1.02 mm thick, components up to 4.5 mm. Source: Pololu dimension drawing reg28a (16 Nov 2021, https://www.pololu.com/file/0J1844/step-up-voltage-regulator-u3v40fx-dimensions.pdf).")
-		(tags "Pololu module step-up regulator header")
-		(property "Reference" "U3"
-			(at 6.35 15.43 90)
-			(layer "B.SilkS")
-			(uuid "264d6d4e-26fd-4071-81ab-d7051bb1f147")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
-			)
-		)
-		(property "Value" "Pololu_U3V40F9"
-			(at 6.35 -3.77 90)
-			(layer "B.Fab")
-			(uuid "ab3ac560-e885-4293-9611-b192867e5cf5")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 90)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "d463c17a-5959-47a7-a860-e39f8f33aba1")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify mirror)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 90)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "216a98ef-4b82-4b28-8e60-4f7d129bdb0f")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify mirror)
-			)
-		)
-		(path "/002cedc0-a4cf-4250-b60c-5b07d46cd7e0")
-		(attr through_hole)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_rect
-			(start -1.25 13.93)
-			(end 13.95 -1.27)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(fill no)
-			(layer "B.SilkS")
-			(uuid "01ee1f20-08c5-4294-a96b-a7780de25363")
-		)
-		(fp_rect
-			(start -1.5 14.18)
-			(end 14.2 -1.52)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(fill no)
-			(layer "B.CrtYd")
-			(uuid "30644af8-f5dd-4436-9af4-a6b962b4c8ce")
-		)
-		(fp_rect
-			(start -1.25 13.93)
-			(end 13.95 -1.27)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(fill no)
-			(layer "B.Fab")
-			(uuid "a469f302-35ad-4b61-b619-212bbc775dd9")
-		)
-		(fp_text user "component side up; pad 1 = leftmost hole, hole row at the bottom"
-			(at 6.35 -7 90)
-			(layer "B.Fab")
-			(uuid "5dfdf611-ce66-4c10-89ce-74ef257b8676")
-			(effects
-				(font
-					(size 0.7 0.7)
-					(thickness 0.1)
-				)
-				(justify mirror)
-			)
-		)
-		(fp_text user "U3V40Fx 15.2 x 15.2 mm"
-			(at 6.35 -5.5 90)
-			(layer "B.Fab")
-			(uuid "98dd84a5-6c14-4d77-9d5b-a333adacbe9a")
-			(effects
-				(font
-					(size 0.7 0.7)
-					(thickness 0.1)
-				)
-				(justify mirror)
-			)
-		)
-		(pad "1" thru_hole rect
-			(at 0 0 90)
-			(size 1.7 1.7)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/EN_9V")
-			(uuid "c011fd7c-24e6-41fb-b8a6-9fac8a79f280")
-		)
-		(pad "2" thru_hole circle
-			(at 2.54 0 90)
-			(size 1.7 1.7)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/VBAT")
-			(uuid "d006a09d-80a2-4cb9-897f-ea7a8309535c")
-		)
-		(pad "3" thru_hole circle
-			(at 5.08 0 90)
-			(size 1.7 1.7)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/VBAT")
-			(uuid "2ffb1456-ca9b-4993-8473-24eb65b1353f")
-		)
-		(pad "4" thru_hole circle
-			(at 7.62 0 90)
-			(size 1.7 1.7)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/GND")
-			(uuid "1b743763-8e2c-45dd-9ff4-a420ffc1b09e")
-		)
-		(pad "5" thru_hole circle
-			(at 10.16 0 90)
-			(size 1.7 1.7)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/GND")
-			(uuid "963fd1de-4518-4a15-9394-8feb77615c0c")
-		)
-		(pad "6" thru_hole circle
-			(at 12.7 0 90)
-			(size 1.7 1.7)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/+9V_LASER")
-			(uuid "46fcdfb3-73da-4be9-9225-779dfca76303")
-		)
-		(embedded_fonts no)
-	)
-	(footprint "JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
+	(footprint "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
 		(layer "B.Cu")
 		(uuid "c62eada8-faae-4493-b8d0-2d25ad8c25b6")
 		(at 56 59 90)
@@ -4625,7 +5299,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/11ac5d41-4053-4d88-81b6-0c51ea384d75")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -4991,6 +5674,8 @@
 			(remove_unused_layers no)
 			(roundrect_rratio 0.208333)
 			(net "/VDD_3V3")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "629f80f4-5496-45fc-b4f4-028d716d7600")
 		)
 		(pad "2" thru_hole oval
@@ -5000,6 +5685,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SCL")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "d859f1af-5bb4-42e4-9783-09fd004be898")
 		)
 		(pad "3" thru_hole oval
@@ -5009,6 +5696,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SDA")
+			(pinfunction "Pin_3_3")
+			(pintype "passive")
 			(uuid "181e37b8-cca1-48a6-bae0-1fdf3523e163")
 		)
 		(pad "4" thru_hole oval
@@ -5018,6 +5707,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "0e736511-cf11-4e0c-ab8d-137b2b7b6bde")
 		)
 		(embedded_fonts no)
@@ -5033,7 +5724,7 @@
 			)
 		)
 	)
-	(footprint "JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical"
+	(footprint "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical"
 		(layer "B.Cu")
 		(uuid "cdafe6f9-b036-4200-bbdc-39899b62653e")
 		(at 94.5 53.55)
@@ -5100,7 +5791,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/b2a57c34-b5f3-4fa4-93f9-b3b1b3c1d8e1")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5386,6 +6086,8 @@
 			(remove_unused_layers no)
 			(roundrect_rratio 0.208333)
 			(net "/USB_5V")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "0b4af710-e69a-49e3-b9e9-eb1633f1b878")
 		)
 		(pad "2" thru_hole oval
@@ -5395,6 +6097,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "1b2e7873-a476-4899-bcc5-03f7fb116f05")
 		)
 		(embedded_fonts no)
@@ -5410,7 +6114,7 @@
 			)
 		)
 	)
-	(footprint "JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
+	(footprint "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
 		(layer "B.Cu")
 		(uuid "d970612f-9e03-40bb-aec1-9cd8a1231c62")
 		(at 56 70.5 90)
@@ -5477,7 +6181,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/14010c00-233d-4f5e-ad4d-15b275e6ceb5")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5843,6 +6556,8 @@
 			(remove_unused_layers no)
 			(roundrect_rratio 0.208333)
 			(net "/VDD_3V3")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "d776e8e0-3cf3-4e81-9781-d86cd7f58c23")
 		)
 		(pad "2" thru_hole oval
@@ -5852,6 +6567,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SCL")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "1c20d65a-d18d-4287-b60d-0935f22c7831")
 		)
 		(pad "3" thru_hole oval
@@ -5861,6 +6578,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/I2C_SDA")
+			(pinfunction "Pin_3_3")
+			(pintype "passive")
 			(uuid "b6dc3bec-d2b2-4c60-b292-4b8ce45a4cc6")
 		)
 		(pad "4" thru_hole oval
@@ -5870,6 +6589,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "b5a8ed3f-676e-4ed1-8099-9937295e5aab")
 		)
 		(embedded_fonts no)
@@ -5885,14 +6606,14 @@
 			)
 		)
 	)
-	(footprint "PTC_Bourns_MF-RHT200_P5.1mm_Flat"
+	(footprint "canary:PTC_Bourns_MF-RHT200_P5.1mm_Flat"
 		(layer "B.Cu")
 		(uuid "f3d0ef36-fdea-4c54-8b8c-b98a0762bf06")
 		(at 102.5 75.05 90)
 		(descr "Bourns MF-RHT200/32 resettable fuse (PPTC), radial disk, leads bent so the disk lies flat on the board. Pads on the 5.1 mm lead pitch (nominal, +/-0.7 mm), 0.51 mm leads, 0.8 mm holes. The outline is the datasheet envelope (disk up to 9.4 mm wide and 3.0 mm thick, body up to 14.0 mm from the lead exit), lying along +y from the pad row. The same two holes take a bare wire link in place of the fuse. Source: Bourns MF-RHT series datasheet, product dimensions (styles 1-3).")
 		(tags "resettable fuse PPTC radial MF-RHT")
 		(property "Reference" "F1"
-			(at 2.55 2.2 270)
+			(at 2.55 2.2 90)
 			(layer "B.SilkS")
 			(uuid "91e5d743-7f6a-40d3-a779-f050bb23b889")
 			(effects
@@ -5904,7 +6625,7 @@
 			)
 		)
 		(property "Value" "MF-RHT200/32"
-			(at 2.55 -16.2 270)
+			(at 2.55 -16.2 90)
 			(layer "B.Fab")
 			(uuid "f4a22c65-28da-43e1-ba6d-fcf0b35186c8")
 			(effects
@@ -5916,7 +6637,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 270)
+			(at 0 0 90)
 			(layer "B.Fab")
 			(hide yes)
 			(uuid "dd381657-970d-4ed7-bbc8-b914fdde1da2")
@@ -5928,7 +6649,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 270)
+			(at 0 0 90)
 			(layer "B.Fab")
 			(hide yes)
 			(uuid "ee126b38-7d9f-4496-bafd-641c12b9a35d")
@@ -5939,7 +6660,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "*polyfuse* *PTC*")
 		(path "/69be8d98-5788-42a5-a66e-332aa2af3000")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
@@ -5976,7 +6706,7 @@
 			(uuid "12b1cfe6-5cd3-47e2-bc74-82113afa568f")
 		)
 		(fp_text user "disk lies flat, leads bent at the pads; max 14.0 x 9.4 x 3.0 mm"
-			(at 2.55 -7 180)
+			(at 2.55 -7 0)
 			(layer "B.Fab")
 			(uuid "3a9a9a88-4025-449b-bf60-6d02a5d1fce4")
 			(effects
@@ -5994,6 +6724,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/BAT_POS")
+			(pintype "passive")
 			(uuid "e19faade-7530-47fb-b909-85c51e11bb9a")
 		)
 		(pad "2" thru_hole circle
@@ -6003,11 +6734,12 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VBAT")
+			(pintype "passive")
 			(uuid "f9ccb415-d7ad-4093-8fdc-047eb6a41d10")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "JST_PH_B6B-PH-K_1x06_P2.00mm_Vertical"
+	(footprint "Connector_JST:JST_PH_B6B-PH-K_1x06_P2.00mm_Vertical"
 		(layer "B.Cu")
 		(uuid "f867859b-3463-4c5c-857e-59523197415f")
 		(at 56 92 90)
@@ -6074,7 +6806,16 @@
 				(justify mirror)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/a423da49-36a8-499c-965e-6adde754ccbc")
+		(sheetname "/")
+		(sheetfile "canary-camera-pcb.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4" "5" "6")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -6519,6 +7260,9 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(roundrect_rratio 0.208333)
+			(net "unconnected-(J4-Pin_1-Pad1)")
+			(pinfunction "Pin_1_1")
+			(pintype "passive+no_connect")
 			(uuid "56e6d6bb-d580-437c-b55c-cf6cd820a224")
 		)
 		(pad "2" thru_hole oval
@@ -6527,7 +7271,9 @@
 			(drill 0.75)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/+9V_LASER")
+			(net "/+5V_CAM")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "d56f6958-1b80-4bb3-8f03-6bc1d936916c")
 		)
 		(pad "3" thru_hole oval
@@ -6537,6 +7283,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/GND")
+			(pinfunction "Pin_3_3")
+			(pintype "passive")
 			(uuid "8213db49-5331-4d74-87a3-99eb76bc5054")
 		)
 		(pad "4" thru_hole oval
@@ -6546,6 +7294,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/LASER_PLUS")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "2b19b397-3b20-4292-beef-b89d0805d6f4")
 		)
 		(pad "5" thru_hole oval
@@ -6554,7 +7304,9 @@
 			(drill 0.75)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/LASER_DRV_EN")
+			(net "/LASER_CTRL")
+			(pinfunction "Pin_5_5")
+			(pintype "passive")
 			(uuid "05b65ccb-5b10-4c02-8bdf-ab807c0c7361")
 		)
 		(pad "6" thru_hole oval
@@ -6563,6 +7315,9 @@
 			(drill 0.75)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
+			(net "unconnected-(J4-Pin_6-Pad6)")
+			(pinfunction "Pin_6_6")
+			(pintype "passive+no_connect")
 			(uuid "973cd6a5-1ece-4a82-8759-f3cddef18d91")
 		)
 		(embedded_fonts no)

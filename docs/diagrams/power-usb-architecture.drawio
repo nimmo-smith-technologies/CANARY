@@ -30,13 +30,10 @@
                 <mxCell id="camera" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F1FB;strokeColor=#185FA5;fontSize=13;" value="Arducam OV9281&#xa;5-pin PCB header:&#xa;USB1 · 5V · TRIG+" vertex="1">
                     <mxGeometry height="70" width="180" x="380" y="360" as="geometry"/>
                 </mxCell>
-                <mxCell id="boost9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAEEDA;strokeColor=#BA7517;fontSize=13;" value="U3V40F9 boost&#xa;9V step-up, EN P2.08" vertex="1">
-                    <mxGeometry height="60" width="160" x="40" y="566" as="geometry"/>
+                <mxCell id="driver" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser driver board (5 V, through-hole)&#xa;current sink: peak current set by&#xa;LASER_CTRL; PLUS gates the pulse" vertex="1">
+                    <mxGeometry height="100" width="180" x="780" y="540" as="geometry"/>
                 </mxCell>
-                <mxCell id="driver" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser driver board&#xa;VDC 8-28V · PLUS pulse in · EN&#xa;1A max, constant current" vertex="1">
-                    <mxGeometry height="80" width="180" x="780" y="540" as="geometry"/>
-                </mxCell>
-                <mxCell id="laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser diode (OEM)&#xa;565 nm, 50 mW" vertex="1">
+                <mxCell id="laser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3DE;strokeColor=#639922;fontSize=13;" value="Laser diode (OEM)&#xa;650 nm, 50 mW" vertex="1">
                     <mxGeometry height="50" width="180" x="780" y="660" as="geometry"/>
                 </mxCell>
                 <mxCell id="e-batt-pb2" edge="1" parent="1" source="battery" target="pb2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;exitX=1;exitY=0.375;entryX=0;entryY=0.125;" value="VBAT (P2.14) / GND">
@@ -60,9 +57,6 @@
                 <mxCell id="e-batt-boost" edge="1" parent="1" source="battery" target="boost" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;exitX=0.25;exitY=1;entryX=0.25;entryY=0;" value="">
                     <mxGeometry relative="1" as="geometry"></mxGeometry>
                 </mxCell>
-                <mxCell id="e-batt-boost9" edge="1" parent="1" source="battery" target="boost9" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" value="">
-                    <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="20" y="80"/><mxPoint x="20" y="596"/></Array></mxGeometry>
-                </mxCell>
                 <mxCell id="e-boost-camera" edge="1" parent="1" source="boost" target="camera" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="5V (direct,&#xa;not via PB2 VBUS)">
                     <mxGeometry relative="1" y="-22" as="geometry"></mxGeometry>
                 </mxCell>
@@ -75,22 +69,19 @@
                 <mxCell id="e-pb2-shdn" edge="1" parent="1" source="pb2" target="boost" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#5F5E5A;strokeWidth=2;fontSize=11;dashed=1;exitX=0;exitY=0.45;entryX=0.75;entryY=0;" value="GPIO enable (SHDN)">
                     <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="160" y="148"/></Array></mxGeometry>
                 </mxCell>
-                <mxCell id="e-pb2-en9" edge="1" parent="1" source="pb2" target="boost9" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#5F5E5A;strokeWidth=2;fontSize=11;dashed=1;exitX=0;exitY=0.6375;entryX=0.75;entryY=0;" value="GPIO enable (EN)">
-                    <mxGeometry relative="1" x="-0.6" as="geometry"><Array as="points"><mxPoint x="215" y="193"/><mxPoint x="215" y="540"/><mxPoint x="160" y="540"/></Array></mxGeometry>
-                </mxCell>
                 <mxCell id="e-pb2-plus" edge="1" parent="1" source="pb2" target="driver" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#639922;strokeWidth=2;fontSize=11;dashed=1;exitX=0.8;exitY=1;entryX=0;entryY=0.3;" value="PLUS (PRU0 GPO8)">
                     <mxGeometry relative="1" x="-0.2" as="geometry"><mxPoint x="-58" y="0" as="offset"/><Array as="points"><mxPoint x="556" y="564"/></Array></mxGeometry>
                 </mxCell>
-                <mxCell id="e-pb2-laseren" edge="1" parent="1" source="pb2" target="driver" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#534AB7;strokeWidth=2;fontSize=11;dashed=1;exitX=0.95;exitY=1;entryX=0;entryY=0.1;" value="EN (P2.10, GPIO)">
+                <mxCell id="e-pb2-laseren" edge="1" parent="1" source="pb2" target="driver" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#534AB7;strokeWidth=2;fontSize=11;dashed=1;exitX=0.95;exitY=1;entryX=0;entryY=0.1;" value="LASER_CTRL (PWM, P1.36)">
                     <mxGeometry relative="1" x="-0.1" as="geometry"><mxPoint x="62" y="0" as="offset"/></mxGeometry>
                 </mxCell>
-                <mxCell id="e-boost9-driver" edge="1" parent="1" source="boost9" target="driver" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.7;" value="9V to VDC">
-                    <mxGeometry relative="1" as="geometry"></mxGeometry>
+                <mxCell id="e-boost-driver" edge="1" parent="1" source="boost" target="driver" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BA7517;strokeWidth=2;fontSize=11;exitX=0.5;exitY=1;entryX=0;entryY=0.7;" value="5V to the laser board">
+                    <mxGeometry relative="1" x="-0.5" as="geometry"><Array as="points"><mxPoint x="120" y="596"/></Array></mxGeometry>
                 </mxCell>
                 <mxCell id="e-driver-laser" edge="1" parent="1" source="driver" target="laser" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#639922;strokeWidth=2;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" value="LD+/LD-">
                     <mxGeometry relative="1" as="geometry"></mxGeometry>
                 </mxCell>
-                <mxCell id="note" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;whiteSpace=wrap;" value="A disabled U3V40F9 passes its input voltage through to its output, so the driver VDC pin sits at about battery voltage when the 9V boost is off. The battery voltage is read at P1.19 through a 100k / 100k divider, and the dock-sense input (P2.35, AIN5) reads USB_5V through the same kind of divider; both are on the PCB. There is no reverse-polarity protection on the battery input. Dashed = control or sense signal. Colour = power (amber), USB (blue), PRU trigger / laser (green), control GPIO / wake input (purple), I2C (coral)." vertex="1">
+                <mxCell id="note" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;whiteSpace=wrap;" value="The laser board is fed from the 5V boost, so it is unpowered whenever the camera supply is off (the 5V boost has no pass-through when disabled). The battery voltage is read at P1.19 through a 100k / 100k divider, and the dock-sense input (P2.35, AIN5) reads USB_5V through the same kind of divider; both are on the PCB. There is no reverse-polarity protection on the battery input. Dashed = control or sense signal. Colour = power (amber), USB (blue), PRU trigger / laser (green), control GPIO / wake input (purple), I2C (coral)." vertex="1">
                     <mxGeometry height="70" width="900" x="40" y="740" as="geometry"/>
                 </mxCell>
             </root>

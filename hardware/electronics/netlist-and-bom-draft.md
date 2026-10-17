@@ -48,11 +48,12 @@ All six GND pins (P1.15, P1.16, P1.17, P1.22, P2.15, P2.21) connect to ground. E
 | P1.19 | ball AD22 | Battery sense (AIN0, #25) | Divider midpoint |
 | P1.26 | ball D6 | I2C SDA (bench-verified, #13/#30) | RTC module, both sensor connectors |
 | P1.28 | ball B3 | I2C SCL (bench-verified, #13/#30) | RTC module, both sensor connectors |
+| P1.36 | ball B17 (EHRPWM2_A) | Laser current-set PWM (LASER_PWM) | R10 (100 Ω), then J_LASER pin 5 (net LASER_CTRL). The header pin joins two SoC pads (B17 and V20); only B17 is used. |
 | P2.02 | ball U22 | Laser driver PLUS (PRU0 GPO8) | Laser connector, via pull-down |
 | P2.04 | ball V24 | Camera FSIN (PRU0 GPO9), TRIG+ | Camera connector |
 | P2.06 | ball W25 | 5 V boost SHDN | U1V11F5, with 4.7 kΩ pull-down |
-| P2.08 | ball W24 | 9 V boost enable | U3V40F9, with pull-down under about 3 kΩ |
-| P2.10 | ball AD21 (GPIO0_91) | Laser driver EN (LASER_DRV_EN) | J_LASER pin 5, with a pull-down to GND (value **TBD** until the driver's EN polarity, threshold and pull are measured) |
+| P2.08 | ball W24 | Unused (was the 9 V boost enable; the 9 V boost was removed on 2026-10-17) | No-connect |
+| P2.10 | ball AD21 (GPIO0_91) | Unused (was the laser driver EN; removed 2026-10-18 with jumper J7 and the EN pull-down R7) | No-connect |
 | P2.12 | PWR_BTN | Power button / wake | Reed switch to GND |
 | P2.14 | VBAT | Battery positive | Battery pad, boost inputs |
 | P2.16 | BAT_TS | Charger temperature-sense pin | 10 kΩ to GND (no NTC) |
@@ -73,17 +74,17 @@ Exact manufacturer part numbers are **TBD**.
 | J_RX | Wireless receiver | 2 | USB_5V, GND (2-pin PH from the connector kit in hand) |
 | J_BAR, J_CEL | Bar30, Celsius (identical, same I2C bus) | 4 | VDD_3V3, SCL, SDA, GND |
 | J_CAM | Camera | 5 | +5V_CAM, GND, USB1_DP, USB1_DM, TRIG+ |
-| J_LASER | Laser housing | 6 (four populated, two blank cavities) | +9V, GND (shared return), PLUS, EN (pin 5, from P2.10) |
+| J_LASER | Laser housing | 6 (four populated, two blank cavities) | +5V_CAM (pin 2, from the 5 V boost), GND (shared return), PLUS, LASER_CTRL (pin 5: the current-set PWM from P1.36 through R10) |
 | Battery pads | Battery pigtail | solder pads | BAT+, BAT− |
 
 - The Blue Robotics sensor cables are re-terminated with PH plugs.
-- J_LASER is fed by the Blue Robotics Ping cable (BR-100452: four conductors, 24 AWG). The 9 V return and the PLUS return share one wire.
+- J_LASER is fed by the Blue Robotics Ping cable (BR-100452: four conductors, 24 AWG). The 5 V supply return and the PLUS return share one wire.
 - The battery connects through a PH two-pin pigtail soldered to through-hole pads, so the connector on the cell
   side can be re-pinned for locally sourced batteries. The pads are sized for the 22 AWG pigtail wire, with a cable-tie slot
   or hole for strain relief.
 - **No reverse-polarity protection** on the battery input (decision of 2026-10-08). The user documentation must state
   this prominently (section 6).
-- F1, resettable fuse (PPTC) Bourns MF-RHT200/32 in series with BAT+ (between the battery pads and the VBAT node). Datasheet values at 23 °C: hold 2.0 A, trip 3.8 A, 32 V, 50 A maximum fault current, 0.045–0.110 Ω, maximum trip time 3.0 s at 12.5 A; hold current falls with temperature (the datasheet's MF-RHT200/32 derating row is internally inconsistent at the cold end; the MF-RHT200 row gives 1.46 A at 60 °C and 1.11 A at 85 °C). Radial disk, lead pitch 5.1 mm, 0.51 mm leads, body up to 9.4 x 14.0 x 3.0 mm, so it is mounted lying flat on the underside between the 9 V boost and the RTC module. The footprint's two holes take a bare wire link in place of the fuse. The cell datasheet gives no overcurrent protection figures (the cell is described only as "with PCM"). The fuse does not protect against seawater ingress.
+- F1, resettable fuse (PPTC) Bourns MF-RHT200/32 in series with BAT+ (between the battery pads and the VBAT node). Datasheet values at 23 °C: hold 2.0 A, trip 3.8 A, 32 V, 50 A maximum fault current, 0.045–0.110 Ω, maximum trip time 3.0 s at 12.5 A; hold current falls with temperature (the datasheet's MF-RHT200/32 derating row is internally inconsistent at the cold end; the MF-RHT200 row gives 1.46 A at 60 °C and 1.11 A at 85 °C). Radial disk, lead pitch 5.1 mm, 0.51 mm leads, body up to 9.4 x 14.0 x 3.0 mm, so it is mounted lying flat on the underside where the removed 9 V boost was, next to the RTC module. The footprint's two holes take a bare wire link in place of the fuse. The cell datasheet gives no overcurrent protection figures (the cell is described only as "with PCM"). The fuse does not protect against seawater ingress.
 - Reed switch (P2.12 to GND): on the board, on a long edge (section 4); see placement constraints below.
 
 ## 4. Modules and parts
@@ -91,28 +92,27 @@ Exact manufacturer part numbers are **TBD**.
 | Part | Use | Notes |
 |---|---|---|
 | Pololu U1V11F5 5 V boost | Camera supply | Pins VIN, GND, SHDN, VOUT: four ø1.02 mm holes at 2.54 mm pitch, 1.27 mm from the lower board edge, the first 1.91 mm from the side edge; board 11.4 x 15.2 mm, 1.02 mm thick, components up to 1.8 mm high (Pololu dimension drawing, reg12a). Input 0.5–5.5 V, 1.2 A input-current limit; SHDN pulled up to VIN by 100 kΩ on the module, disabled below 0.4 V when VIN is above 1.5 V; shutdown current under 100 µA typical; no pass-through when disabled; **no reverse-voltage protection** (The Pi Hut product page). Pin order along the edge (read from the module): SHDN, VIN, GND, VOUT. Mounted on the underside with its components toward the PCB (module turned over), so pad 1 is the hole at the far end of the row from where it would be with the components away. Input from VBAT |
-| Pololu U3V40F9 9 V boost | Laser driver supply | Six ø1.02 mm holes at 2.54 mm pitch, 1.27 mm from the lower board edge and from the first side edge (pins VIN and GND are duplicated, with EN and VOUT); board 15.2 x 15.2 mm, 1.02 mm thick, components up to 4.5 mm high (Pololu dimension drawing, reg28a; drill guide DXF and STEP model downloaded). Input 1.3–9 V, 2.7 V minimum start-up; 30 kΩ pull-up from EN to VIN, disabled below 0.4 V; disabled current typically about 35 µA per volt on VIN (about 150 µA at 4.2 V); passes VIN to VOUT when disabled; reverse-voltage protection not mentioned (The Pi Hut product page). Input from VBAT (feeding it from the 5 V boost was considered and not adopted pending the driver's input current: the 5 V module's input limit is 1.2 A). Pin order along the edge (read from the module): EN, VIN, VIN, GND, GND, VOUT. Mounted on the underside with its components (one is 4.5 mm tall) away from the PCB |
+| *(removed 2026-10-17)* Pololu U3V40F9 9 V boost | Was the laser driver supply | Removed with R2, C4, C5 and the +9V_LASER test point: the laser is driven from the 5 V rail by a simple 5 V current-sink driver (see the laser decision below). The PB2 pin P2.08 that enabled it is unused. |
+| *(no part)* Laser current-set PWM | Laser current-set voltage | The PCF8591 originally planned for this is no longer manufactured, so there is no DAC chip. The PB2's EHRPWM2_A on header pin P1.36 (ball B17; enabled in the PB2 device tree, `pwmchip1`) makes a 100 kHz PWM; R10 (100 Ω) goes straight to J_LASER pin 5, and the laser board filters it (two RC stages) into the current-set voltage. The 30 kΩ shunt on the laser board holds the line low when the PWM is off. Duty resolution is about 10 bits (about 0.3 mA per step). |
 | DFRobot DFR0819 RTC module (DS3231) | RTC | 22.5 x 21 mm, seven pins VCC, GND, SCL, SDA, INT, RST, 32K; 10 kΩ pull-ups to VCC on SCL, SDA, INT and 32kHz, 100 nF on VCC and VBAT, two mounting holes (DFR0819 schematic V1.0). DS3231 datasheet: temperature in registers 11h and 12h at 0.25 °C resolution, ±3 °C accuracy, updated every 64 s. Measured on the module (2026-10-08): pin pitch 2.54 mm, pin row 1.5 mm from its long edge, VCC and the first mounting hole both 3.0 mm from the end edge; two mounting holes 2.5 mm diameter, 15 mm apart, centred 2.2 mm from the edge opposite the pins; the module lies flat on its header with its back (the battery holder) facing away from the PCB so the cell can be replaced; overall height 8.5 mm. DFRobot's DFR0819 dimension drawing is not published. Footprint `DFRobot_DFR0819_RTC_1x07_P2.54mm`. The module's pull-ups are the only I2C pull-ups |
 | Littelfuse MDCG-4-17-23 reed switch | Wake and shutdown (P2.12 to GND) | Axial glass switch, body 15.24 mm max x 2.28 mm max dia, 0.5 mm leads, 17–23 ampere-turn pull-in range (part-number suffix; datasheet LFSI-S-A0001309905-1 covers the MDCG-4 family); contact resistance 0.1 Ω max, carry 1.2 A, switching 0.5 A. Leads bent to a 20.32 mm hole spacing (the spacing already used on the bench). On a long edge of the board in the margin beside the PB2, body parallel to the edge. The magnet distance and orientation needed through the wall are **TBD** (bench test, #25) |
 | Passives | See below | |
 
 Passives:
 - SHDN pull-down 4.7 kΩ to GND (P2.06).
-- 9 V boost enable pull-down under about 3 kΩ (P2.08); a switched default-off arrangement is an alternative.
+- (Removed 2026-10-17: the 9 V boost enable pull-down R2.)
 - Laser PLUS pull-down: value **TBD** from bench measurement (open-circuit level, input current at 3.3 V, turn-on threshold).
-- Laser driver EN pull-down to GND (R7, 10 kΩ placeholder): value and polarity **TBD** from the driver's EN input specification.
 - BAT_TS: 10 kΩ to GND.
 - Battery sense: 100 kΩ / 100 kΩ divider (R4, R5) from VBAT to P1.19, plus a filter capacitor (C1, value **TBD**).
 - Dock sense (decision of 2026-10-16; R8 and R9 100 kΩ, filter capacitor C2): a 100 kΩ / 100 kΩ divider from the USB_5V net (the receiver output at P1.07) to P2.35 (AIN5), plus a filter capacitor (value **TBD**, as for the battery sense). No firmware-readable signal tells whether the board is docked otherwise: the netlist has no charger status line, and the battery voltage alone cannot show it (on the 2026-10-09 dock run, 3663 mV at +0.03 A net and 3576 mV at -0.13 A net, about 0.5 Ω, against the cell's spread with state of charge). The ADC's scale in the board's driver is 0.8057 mV per count (3.3 V full scale for 4096 counts), and the battery divider's midpoint already reaches 2.1 V at 4.2 V, so the same divider is within range: 5.04 V (the receiver's high state) gives about 2.5 V, 4.4 V (the low state on a running board) about 2.2 V, and an absent receiver 0 V. Firmware (issue #24) treats a reading above about 1.5 V at the pin (3 V on USB_5V) as docked. The 200 kΩ load is about 25 µA at 5 V and only while the receiver is powered. P2.36 (AIN7) stays free.
-- Supply decoupling at the laser driver's supply input (C5): **TBD** from bench measurement at the 1 A pulse. Pololu recommends at least 33 µF of electrolytic capacitance close to each boost module's input (C3 at the 5 V boost, C4 at the 9 V boost); the capacitors are to be ordered and their footprints added. The schematic carries C3 to C5 as placeholders with no footprint assigned.
-- Test points (pads, 1.5 mm, top face at the far end of the board, short silkscreen names): GND (two), VBAT, +5V_CAM, +9V_LASER, VDD_3V3, PWR_BTN, LASER_PLUS (TP1–TP8).
+- Bulk capacitance at the 5 V boost input (C3): 100 µF 16 V aluminium electrolytic, radial, 5 mm diameter and 2.0 mm pitch (footprint `CP_Radial_D5.0mm_P2.00mm`; the kit's "5x11" is taken as diameter x length, to be confirmed on the part). Pololu recommends at least 33 µF close to the module input. C1 and C2 (the sense-divider filters) are 100 nF ceramic, 3 mm lead pitch (footprint `canary:C_Ceramic_P3.00mm`, measured on the kit's parts). C4 and C5 (9 V side) were removed. The DAC part and C6 were dropped on 2026-10-17 (PCF8591 no longer manufactured).
+- Test points (pads, 1.5 mm, top face at the far end of the board, short silkscreen names): GND (two), VBAT, +5V_CAM, LASER_CTRL (J_LASER pin 5), VDD_3V3, PWR_BTN, LASER_PLUS (TP1–TP8).
 - Off-state current contributions from vendor figures (not measured): PMIC about 15–22 µA; U1V11F5 under 100 µA
-  typical with SHDN low, plus about 40 µA through its pull-up and the 4.7 kΩ pull-down at 4.2 V; U3V40F9 about
-  150 µA disabled, plus VIN / (30 kΩ + R) through its EN network (about 135 µA with R = 1 kΩ). The sum is about
-  0.45 mA, roughly six months from a full 2000 mAh cell (arithmetic, ignoring self-discharge). Switching the supply
-  to the 9 V module would remove about 0.28 mA of that.
-- The 5 V boost output must not connect to USB_5V, and the 9 V rail must not reach any 5 V net. The driver's own
-  +5V pin is an output and stays unconnected.
+  typical with SHDN low, plus about 40 µA through its pull-up and the 4.7 kΩ pull-down at 4.2 V. With the laser driver
+  fed from the 5 V boost (which has no pass-through when disabled), the driver's 6–10 mA idle drain (measured on the bench,
+  not reduced by grounding EN) flows only while the camera supply is on.
+- The 5 V boost output must not connect to USB_5V.
+  The laser driver's own +5V pin (if a driver with one is used) is an output and stays unconnected.
 
 ## 5. Mechanical constraints
 
@@ -136,7 +136,7 @@ stack fit (PCB, headers, PB2, battery) has not been computed yet; the battery al
 
 - The battery input has no reverse-polarity protection. The pigtail's polarity must be checked against the cell before
   connecting; JST-style connectors and cells do not share a standard pin polarity. A reversed battery will damage the
-  boost regulators (the U1V11F5 is stated to have no reverse-voltage protection; none is mentioned for the U3V40F9)
+  boost regulators (the U1V11F5 is stated to have no reverse-voltage protection)
   and possibly the PB2.
 - Use protected cells only (with a protection circuit). The low-battery cutoff is software; a cell without
   protection can be over-discharged if the software fails.
@@ -149,7 +149,7 @@ Accepted (2026-10-08):
 
 - Bulk capacitance close to both boost inputs, for their start-up surge (parts to be ordered; section 4).
 - Wide copper on VBAT: the `Power_VBAT` net class (1.5 mm tracks) covers it; the battery return is the GND pours.
-- Test points on VBAT, +5V_CAM, +9V_LASER, VDD_3V3, GND (two), PWR_BTN (P2.12) and LASER_PLUS (section 4).
+- Test points on VBAT, +5V_CAM, LASER_CTRL, VDD_3V3, GND (two), PWR_BTN (P2.12) and LASER_PLUS (section 4).
 - A resettable fuse in series with BAT+ (section 3), with a wire link as the option to omit it.
 
 Not adopted (2026-10-08):
@@ -164,11 +164,9 @@ Still a placement consideration:
 
 ## 8. Open items
 
-- Bench measurements: laser PLUS characterisation, the laser driver's EN input (polarity, threshold, internal pull) and
-  its input current at 9 V (idle and during a pulse), driver behaviour at the disabled-boost pass-through voltage,
-  decoupling at the 1 A pulse (including ground bounce on the shared return with the real cable), off-state current.
+- Laser (decision of 2026-10-17): the diode is 650 nm, with its case tied to its cathode (grounded-cathode arrangement) and a forward voltage of about 1.9 V at 20 mA, 2.1 V at 50 mA, 2.3 V at 0.1 A and 2.7 V at 0.2 A (bench supply in current-limit mode); its rated current is unknown (unmarked). Output on an LDR flattened above about 0.1 A. A 5 V current-sink driver on a separate small board in the laser housing replaces the 8–28 V driver and the 9 V boost; the peak current is set by a PWM duty cycle on J_LASER pin 5 (filtered on the laser board) and the pulse by PLUS (the pulse width stays fixed). Bench measurements still needed: the diode's power against current (camera or power meter), the driver's pulse rise time against a resistor and then the diode, and the PLUS threshold.
 - Dock sense: **unverified** — what the PB2 does on USB_5V with no input (whether the pin ever carries a voltage from the board when running on the battery, which would read as docked) is not checked against the PB2 RevA schematic or on the bench; the maximum voltage the ADC pin tolerates is also not checked against a vendor document (the 3.3 V full scale is the driver's reported scale). A breadboard test of the divider on P2.35 with the dock on and off settles both.
-- Choices: the default-off arrangement for the 9 V enable, the value of the driver EN pull-down, the divider filter
+- Choices: the J_LASER and other JST part numbers, and #26. Values set from the Pi Hut resistor, ceramic and electrolytic kits (2026-10-18): R6 10 kΩ, C1 and C2 100 nF, C3 100 µF 16 V. J7 (the PWM/EN jumper) and R7 (the EN pull-down) were dropped on 2026-10-18. Still to check: the PWM output on P1.36 with a scope, and the PWM permissions after a reboot (the canary user could export and drive the channel on 2026-10-17 without root).
   capacitor value, the bulk capacitor parts and footprints, the J_LASER and other JST part numbers, and #26.
 - Mechanical checks: PH header height, wire-bend space under the PH connectors against the battery, dongle clearance over
   the top-face test points and C1, the underside clearance of the flat-mounted fuse against the PB2 header pin tails.
