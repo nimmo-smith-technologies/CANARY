@@ -30,6 +30,7 @@ import time
 from pathlib import Path
 
 WIDTH = 1280
+PIXEL_UM = 3.0      # the OV9281's pixel pitch, micrometres: written into every frame's metadata (acquisition.py, web/capture.py)
 HEIGHT = 800
 RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 

@@ -63,6 +63,23 @@ class FrameHashTests(unittest.TestCase):
         pix, _ = verify_frames.parse_frame(path.read_bytes())
         self.assertEqual(pix, pixels(0))
 
+    def test_the_tiff_resolution_tags_give_the_pixel_pitch(self):
+        import struct
+        path = self.dir / "res.tiff"
+        acquisition.write_tiff_gray8(path, pixels(0), DESC.format(0))
+        data = path.read_bytes()
+        ifd = struct.unpack("<I", data[4:8])[0]
+        tags = {}
+        for i in range(struct.unpack("<H", data[ifd:ifd + 2])[0]):
+            tag, typ, count, val = struct.unpack("<HHII", data[ifd + 2 + 12 * i:ifd + 14 + 12 * i])
+            tags[tag] = (typ, val)
+        for tag in (282, 283):
+            num, den = struct.unpack("<II", data[tags[tag][1]:tags[tag][1] + 8])
+            self.assertAlmostEqual(num / den, 1e4 / 3.0, places=1)                 # pixels per centimetre for 3 um pixels
+        self.assertEqual(tags[296][1] & 0xFFFF, 3)                                    # ResolutionUnit: centimetre
+        pix, _ = verify_frames.parse_frame(data)
+        self.assertEqual(pix, pixels(0))                                              # still a valid frame
+
     def test_a_damaged_pixel_is_detected(self):
         path = self.write(0)
         data = bytearray(path.read_bytes())

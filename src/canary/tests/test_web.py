@@ -49,6 +49,18 @@ def decode_png(data):
 
 
 class PngTests(unittest.TestCase):
+    def test_a_pixel_pitch_is_written_as_a_physical_size_chunk(self):
+        data = png.encode_gray8(4, 2, bytes(8), pixel_um=3.0)
+        pos, found = 8, None
+        while pos < len(data):
+            n, tag = struct.unpack(">I4s", data[pos:pos + 8])
+            if tag == b"pHYs":
+                found = struct.unpack(">IIB", data[pos + 8:pos + 8 + n])
+            pos += 12 + n
+        self.assertEqual(found, (333333, 333333, 1))                  # pixels per metre, unit: metre
+        self.assertEqual(decode_png(data)[:3], (4, 2, bytes(8)))
+        self.assertNotIn(b"pHYs", png.encode_gray8(4, 2, bytes(8)))
+
     def test_round_trip(self):
         pixels = bytes((x * 3 + y * 5) % 256 for y in range(7) for x in range(11))
         w, h, back, _ = decode_png(png.encode_gray8(11, 7, pixels))
@@ -132,6 +144,7 @@ class GrabberTests(unittest.TestCase):
         self.assertFalse(camera_lock.is_held(self.lock))
         self.assertEqual(cap.meta["system_id"], "canary-98038e9f22e5")
         self.assertEqual(cap.meta["laser"], "not enabled")
+        self.assertEqual(cap.meta["pixel_um"], 3.0)
 
     def test_the_image_is_the_y_plane_and_carries_its_metadata(self):
         hw = FakeHw()
@@ -144,6 +157,7 @@ class GrabberTests(unittest.TestCase):
         self.assertIn("pressure_dbar=10.132", desc)
         self.assertIn("temperature_c=19.700", desc)
         self.assertIn("source=web_capture", desc)
+        self.assertIn(";pixel_um=3;", desc)
 
     def test_everything_is_put_back_when_the_stream_fails(self):
         hw = FakeHw(fail_at="start_stream")

@@ -260,7 +260,7 @@ class SensorMetadataTests(unittest.TestCase):
         self.assertEqual(acq.received, 11)                                    # frames 0, 5 and 10 were kept
         texts = [f.read_text() for f in files]
         self.assertEqual([t.split(";")[0] for t in texts], ["seq=0", "seq=1", "seq=2"])   # numbered by the frames kept
-        self.assertTrue(all(";rate_hz=0.1;" in t for t in texts))
+        self.assertTrue(all(";rate_hz=0.1;pixel_um=3;" in t for t in texts))                 # the sensor's pixel pitch is in every frame
         self.assertAlmostEqual(acq.stall_s, 6.0)                              # judged on the 2 s trigger period, not the 10 s sampling period
 
     def test_frames_show_na_without_a_system_id(self):

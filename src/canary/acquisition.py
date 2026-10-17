@@ -75,7 +75,7 @@ import shutil
 import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
-from hardware import HEIGHT, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, keep_every
+from hardware import HEIGHT, PIXEL_UM, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, keep_every
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
 
@@ -130,7 +130,7 @@ def write_tiff_gray8(path, pixel_bytes, description):
         (270, TYPE_ASCII, len(desc_bytes), None), (273, TYPE_LONG, 1, pixel_offset),
         (277, TYPE_SHORT, 1, 1), (278, TYPE_LONG, 1, HEIGHT),
         (279, TYPE_LONG, 1, len(pixel_bytes)),
-        (282, TYPE_RATIONAL, 1, None), (283, TYPE_RATIONAL, 1, None), (296, TYPE_SHORT, 1, 2),
+        (282, TYPE_RATIONAL, 1, None), (283, TYPE_RATIONAL, 1, None), (296, TYPE_SHORT, 1, 3),
     ]
     ifd_size = 2 + len(tag_defs) * 12 + 4
     extra_offset = ifd_offset + ifd_size
@@ -138,8 +138,9 @@ def write_tiff_gray8(path, pixel_bytes, description):
     offsets[270] = cur; extra += desc_bytes; cur += len(desc_bytes)
     if len(desc_bytes) % 2:
         extra += b"\x00"; cur += 1
-    offsets[282] = cur; extra += struct.pack("<II", 72, 1); cur += 8
-    offsets[283] = cur; extra += struct.pack("<II", 72, 1); cur += 8
+    per_cm = struct.pack("<II", int(round(1e4 / PIXEL_UM * 1000)), 1000)      # pixels per centimetre (ResolutionUnit 3)
+    offsets[282] = cur; extra += per_cm; cur += 8
+    offsets[283] = cur; extra += per_cm; cur += 8
 
     out = bytearray(struct.pack("<2sHI", b"II", 42, ifd_offset))
     out += pixel_bytes
@@ -345,8 +346,8 @@ class Acquisition:
                 fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
-                desc = "seq={};unix_ts={:.6f};rate_hz={:g};{};system_id={}".format(
-                    self.written, now, self.target_hz, format_fields(p, t, age), self.system_id or "NA")
+                desc = "seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};{};system_id={}".format(
+                    self.written, now, self.target_hz, PIXEL_UM, format_fields(p, t, age), self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, y_plane, desc)
                 try:
                     self.frame_bytes = os.path.getsize(self.output_dir / fname)
