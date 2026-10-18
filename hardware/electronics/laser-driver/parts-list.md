@@ -23,9 +23,8 @@ Every resistor below is in the Pi Hut Ultimate Resistor Kit (1/4 W metal film); 
 | R5, R6 | 2 | 4.7 kΩ, 0.25 W, 1 % | axial | Inverter. |
 | R7 | 1 | 1 kΩ, 0.25 W, 1 % | axial | Q3 base. |
 | C1, C3, C4 | 3 | 100 nF ceramic (marked 104), 63 V or less | radial, 3 mm lead pitch (`canary:C_Ceramic_P3.00mm`) | PWM filter (C1, C4) and decoupling (C3). |
-| C2 | 1 | 100 µF, 16 V, aluminium electrolytic | radial, 5 mm diameter (5x11 in the kit), 2.0 mm pitch | Bulk. Mind the polarity. |
-| R11, R12, R13 | 3 | 10 kΩ, 2.2 kΩ, 100 kΩ, 0.25 W | axial | Optional manual current set (do not populate by default). |
-| RV1 | 1 | 10 kΩ multi-turn trimmer, Bourns 3296 type | 3 pins, 2.54 mm | Optional manual current set; replaces the PWM path with R8 omitted. |
+| C2 | 1 | 100 µF, 16 V, aluminium electrolytic | radial, 5 mm diameter (5x11 in the kit), 2.0 mm pitch, lying on its side (`canary:CP_Radial_D5.0mm_P2.00mm_Lying`) | Bulk. Mind the polarity (pad 1, square, is +). |
+| J3 | 1 | 3-pin header, 2.54 mm, vertical (do not populate unless the manual current set is used) | 2.54 mm | +5 V, NB, GND for an off-board trimmer network (R11 10 kΩ, R12 2.2 kΩ, R13 100 kΩ, RV1 10 kΩ Bourns 3296Y trimmer; see README). |
 | J1 | 1 | JST PH header, 4 pins, vertical, through-hole (B4B-PH-K) | 2.00 mm | Cable. Needs mating housing and crimps. |
 | J2 | 1 | JST PH header, 2 pins, vertical, through-hole (B2B-PH-K) | 2.00 mm | Laser diode. |
 

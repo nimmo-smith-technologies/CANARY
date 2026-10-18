@@ -51,19 +51,16 @@ Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resisto
 
 ## Optional manual current set (trimmer in place of the PWM)
 
-R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296 type) and R13 (100 kΩ) are drawn on the schematic but marked do-not-populate and left out of the
-simulation. Fitting them, with **R8 omitted**, sets the peak current by hand instead of from the PWM:
+R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296Y) and R13 (100 kΩ) are drawn on the schematic but are **not on the board**. They are built off the board (a small piece of
+stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omitted**:
 
-- R11 and R12 in series (12.2 kΩ) from +5 V to the top of RV1; RV1's other end to GND. The top of RV1 sits at 2.25 V, the same as full PWM duty, so RV1 turns the
+- R11 and R12 in series (12.2 kΩ) from +5 V to one end of RV1; RV1's other end to GND. That end of RV1 sits at 2.25 V, the same as full PWM duty, so RV1 turns the
   current from 0 to the same cap of about 178 mA.
-- The wiper goes to NB (the op-amp input); R8 is left out so that the PWM filter does not load or fight the wiper.
-  C4 stays and smooths the wiper.
-- R13 holds NB low if the wiper lifts off the track.
+- RV1's wiper goes to J3 pin 2 (NB, the op-amp input). R8 is left out so that the PWM filter does not load or fight the wiper; C4 stays and smooths the wiper.
+- R13 (100 kΩ from NB to GND) holds NB low if the wiper lifts off the track.
 - R1, R2 and C1 may stay fitted or be left out; with R8 omitted they no longer reach the op-amp. The CTRL line can stay connected to the PB2 with the PWM off.
 - PLUS gating is unchanged. Start with the wiper at the grounded end and raise it while watching the pulse (a resistor in place of the diode first).
-- The wiper has no pad of its own on the R8 footprint: fit RV1 on the board with a short wire from its wiper to the NB end of R8's footprint, until the layout of the board is drawn.
-
-The footprint on the schematic is `Potentiometer_Bourns_3296Y_Vertical` (the 3296Y: three pins in a triangle, 5.08 mm across the outer two).
+- J3 is do-not-populate by default; the header is soldered in only when the option is used.
 
 ## Not yet known
 
@@ -84,3 +81,12 @@ The footprint on the schematic is `Potentiometer_Bourns_3296Y_Vertical` (the 329
 This schematic has no cable inductance and an ideal source, and the op-amp model's feedback is taken at the pin, so it gives slightly different currents than `simulation/run_sim.py` (81 mA against 76 mA at a PWM average of 1.98 V, duty 0.6).
 ERC reports only warnings: the ground symbol "0" and the label GND on one net (intended, the simulator needs node 0) and the flattened LM358 symbol not matching the library copy.
 The KiCad menu names above are from memory of recent versions and may differ slightly.
+
+## Board (draft layout)
+
+`canary-laser-driver.kicad_pcb`: 100 × 20 mm (the length of the camera-housing board), lying along the tube axis against the wall and held by its short ends, with a 2 mm keep-out strip
+at each end (no parts, tracks or copper) for the mounts to grip. All 22 board parts (including the do-not-populate header J3) are placed with resistors flat and the 100 µF capacitor lying on its side
+(`canary:CP_Radial_D5.0mm_P2.00mm_Lying`, leads bent down at the two pads). The placement was found by an automatic packer (no courtyard overlaps; wire length minimised; parts ordered along the
+board as cable, gating, filter, op-amp, output stage, laser connector). Nothing is routed. The silkscreen carries the reference designators, and the same name, revision and licence block as the camera
+board (`canary:Brand_CANARY_laser-driver`: CANARY, "laser driver v" and the title-block revision, CERN-OHL-S-2.0); the CANARY name is a registered trademark, so derivative boards should delete or replace it (see `docs/branding`).
+The ground net is named `0` in the netlist because the simulation's ground symbol is named `0`. A bottom-layer ground pour is drawn.

@@ -2,7 +2,7 @@
 	(version 20260306)
 	(generator "eeschema")
 	(generator_version "10.0")
-	(uuid "27843559-50de-48c6-aa16-2999da364117")
+	(uuid "912ec4f0-5379-42af-94cd-b3dee7ab596f")
 	(paper "A3")
 	(title_block
 		(title "CANARY laser driver board (5 V)")
@@ -1427,6 +1427,193 @@
 				)
 				(embedded_fonts no)
 			)
+		(symbol "Connector_Generic:Conn_01x03"
+				(pin_names
+					(offset 1.016)
+					(hide yes)
+				)
+				(exclude_from_sim no)
+				(in_bom yes)
+				(on_board yes)
+				(in_pos_files yes)
+				(duplicate_pin_numbers_are_jumpers no)
+				(property "Reference" "J"
+					(at 0 5.08 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Value" "Conn_01x03"
+					(at 0 -5.08 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Footprint" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Datasheet" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_keywords" "connector"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_fp_filters" "Connector*:*_1x??_*"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(symbol "Conn_01x03_1_1"
+					(rectangle
+						(start -1.27 3.81)
+						(end 1.27 -3.81)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type background)
+						)
+					)
+					(rectangle
+						(start -1.27 2.667)
+						(end 0 2.413)
+						(stroke
+							(width 0.1524)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(rectangle
+						(start -1.27 0.127)
+						(end 0 -0.127)
+						(stroke
+							(width 0.1524)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(rectangle
+						(start -1.27 -2.413)
+						(end 0 -2.667)
+						(stroke
+							(width 0.1524)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(pin passive line
+						(at -5.08 2.54 0)
+						(length 3.81)
+						(name "Pin_1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at -5.08 0 0)
+						(length 3.81)
+						(name "Pin_2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at -5.08 -2.54 0)
+						(length 3.81)
+						(name "Pin_3"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "3"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+				)
+				(embedded_fonts no)
+			)
 		(symbol "Simulation_SPICE:VDC"
 				(pin_numbers
 					(hide yes)
@@ -2590,7 +2777,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "521ccc90-aa7a-448c-a8bb-c6973fbaf4a5")
+		(uuid "5d2724c0-a316-485e-8302-1597d74ffb7b")
 	)
 	(text "Fed over the J_LASER cable from the camera-housing PCB. PLUS gates the laser; CTRL is a PWM (from P1.36) that R1, R2, R8, C1 and C4 turn into the current-set voltage. Simulation sources V1-V3 and the laser model D1 are not on the board."
 		(exclude_from_sim yes)
@@ -2601,7 +2788,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e8ff085e-7d7e-4e0a-b166-8c156e4c6c7d")
+		(uuid "4d0bb542-bcad-4cba-8737-8102d8d3f164")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x04")
@@ -2613,7 +2800,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "be81b37b-5296-4257-8908-52937bb64718")
+		(uuid "469173ed-d529-41ca-adf0-0c03a940828d")
 		(property "Reference" "J1"
 			(at 40.64 59.69 0)
 			(show_name no)
@@ -2673,20 +2860,20 @@
 			)
 		)
 		(pin "1"
-			(uuid "d6ba249d-a4c1-4fce-918b-93252df562d1")
+			(uuid "695b7505-4604-47c1-8614-6c832944332a")
 		)
 		(pin "2"
-			(uuid "74029486-2cf7-4aa3-9dd7-10b828b25354")
+			(uuid "6ac4f47c-5ad1-4fa7-a236-caf6623e5857")
 		)
 		(pin "3"
-			(uuid "aa90bd5c-87a1-4ae5-87b8-dbeeac31a01b")
+			(uuid "5adedd44-5326-4629-9868-9a7e52386ae4")
 		)
 		(pin "4"
-			(uuid "edc5c74b-c2d4-417e-a494-9a727f99ba74")
+			(uuid "440ad82d-4e72-466c-b2eb-3e6b01568f03")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "J1")
 					(unit 1)
 				)
@@ -2701,7 +2888,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f92c3464-a0d5-4bd8-8a3c-60c38a43b7bd")
+		(uuid "10db57f2-1410-4d0a-81cc-9946e6386e41")
 	)
 	(label "+5V"
 		(at 30.48 60.96 180)
@@ -2711,7 +2898,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "80687767-b566-480f-8312-e33f6e24539c")
+		(uuid "2a38ff7e-644c-49b7-8594-241d5fa39530")
 	)
 	(wire
 		(pts
@@ -2721,7 +2908,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "0c0dbcc9-b72a-47a9-8f70-21a1a8b1e774")
+		(uuid "b35ec888-38a1-4585-85ff-c7184be45ca8")
 	)
 	(label "GND"
 		(at 30.48 63.5 180)
@@ -2731,7 +2918,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "11127907-f11d-410f-b6af-058bb4d29787")
+		(uuid "f1a8a0c9-2e9f-43df-856c-c7cd9fa582ab")
 	)
 	(wire
 		(pts
@@ -2741,7 +2928,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3fb4872d-c472-4b3d-83c7-982b7ec50e18")
+		(uuid "cad4d00e-e761-4253-beca-50b8cc31db74")
 	)
 	(label "PLUS"
 		(at 30.48 66.04 180)
@@ -2751,7 +2938,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "fd4384bf-d672-4949-89ff-8ecabfc75b70")
+		(uuid "b6e43a60-1deb-49e8-ae22-47ac2116faa8")
 	)
 	(wire
 		(pts
@@ -2761,7 +2948,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ff16bbd5-3ee0-4d8d-a1fc-108fb86907f9")
+		(uuid "5a21362b-71dd-4408-bd54-bc42d533f27d")
 	)
 	(label "CTRL"
 		(at 30.48 68.58 180)
@@ -2771,7 +2958,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "336bcac6-a323-4e07-935b-c951b9d30c8a")
+		(uuid "162f4de4-6100-44d0-a4b7-60e041ff250d")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
@@ -2783,7 +2970,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "48ba2d4b-8322-44b7-9a7a-0640ed2c6391")
+		(uuid "5d695a33-b0b6-487b-b900-aa6f31b89bf9")
 		(property "Reference" "J2"
 			(at 40.64 87.63 0)
 			(show_name no)
@@ -2843,14 +3030,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "34de6d99-ae0b-4354-a33f-466407aa8c91")
+			(uuid "3cfc4573-cdb9-4d0f-8fee-6a6d8c3b183c")
 		)
 		(pin "2"
-			(uuid "aa35b7f6-b670-4198-be45-3e1a9175529e")
+			(uuid "8cdd7a6c-1ca0-4248-8df4-22559dccb1b1")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "J2")
 					(unit 1)
 				)
@@ -2865,7 +3052,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "2c719b6f-9b61-451b-b59c-90332c6cadf3")
+		(uuid "f0f98b7f-7093-42e9-89a1-eb78ea06c302")
 	)
 	(label "+5V"
 		(at 30.48 91.44 180)
@@ -2875,7 +3062,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "97834a7f-0767-4c06-8924-de9437b20282")
+		(uuid "0ed5640a-5370-4362-9731-2929c68b36aa")
 	)
 	(wire
 		(pts
@@ -2885,7 +3072,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "b227c23b-0b5f-438d-8d90-5bec40d58590")
+		(uuid "311f589c-b787-44b3-a1bf-72e10fd987be")
 	)
 	(label "CATH"
 		(at 30.48 93.98 180)
@@ -2895,7 +3082,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "28b998a3-685e-45a5-864a-ea7e769168d2")
+		(uuid "361572f0-476b-4cba-a4f5-e560629d8e09")
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -2907,7 +3094,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "c34c1a4e-15d6-4b7b-b19f-6b1f0c3406f8")
+		(uuid "42dd8800-cde3-4ee7-a351-b3030eee5a4f")
 		(property "Reference" "V1"
 			(at 66.04 59.69 0)
 			(show_name no)
@@ -2967,14 +3154,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "875d7ce8-7636-4dea-b9dd-7179c04146ae")
+			(uuid "79d7cb13-240d-4518-a1b0-ac566efab6cd")
 		)
 		(pin "2"
-			(uuid "aac71b44-68c2-4389-bfd7-5a44532e6a4a")
+			(uuid "aac5fc89-91c9-441e-bcac-cf112f8a333e")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "V1")
 					(unit 1)
 				)
@@ -2989,7 +3176,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1fff2b55-da74-4367-a367-6537d2cb9742")
+		(uuid "2fca9bf5-c28e-4a5d-a1e6-050f00d49fbc")
 	)
 	(label "+5V"
 		(at 63.5 55.88 0)
@@ -2999,7 +3186,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8783594d-4745-4009-923e-c4f0bd89285f")
+		(uuid "984e8c16-8371-40c7-a3c1-654e043abb7c")
 	)
 	(wire
 		(pts
@@ -3009,7 +3196,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "48e6794a-f52f-4748-b910-92914f34ad9a")
+		(uuid "379f4f90-7b82-480e-84a4-e33e22376931")
 	)
 	(label "GND"
 		(at 63.5 71.12 0)
@@ -3019,7 +3206,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "fd56152d-6a52-4328-be16-f63e42cb76e2")
+		(uuid "4645def4-1c30-49f0-a0b4-57c203dcdf2e")
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VPULSE")
@@ -3031,7 +3218,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "9dc5b507-32aa-4735-a3df-53f0e3346f3b")
+		(uuid "49d8ce1e-e587-48f6-88de-df6224db7299")
 		(property "Reference" "V2"
 			(at 81.28 59.69 0)
 			(show_name no)
@@ -3139,14 +3326,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "331dedff-a87f-49b8-bdb4-d08261ae08dd")
+			(uuid "23de077f-06fa-452b-a330-dfc36433e248")
 		)
 		(pin "2"
-			(uuid "bff11bef-7065-43d2-b946-0a3185e18a02")
+			(uuid "7f01bc8e-0254-4bf0-8df4-f41233593447")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "V2")
 					(unit 1)
 				)
@@ -3161,7 +3348,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3a2e62c9-f99f-44c5-855f-1f79818fceb0")
+		(uuid "afce6f92-4aaf-4560-8483-6730895a55f1")
 	)
 	(label "PLUS"
 		(at 78.74 55.88 0)
@@ -3171,7 +3358,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ff8aaec1-0aa4-42e3-ac54-5664bba4fe35")
+		(uuid "7aebc6c4-1d6b-461e-87ca-9919fc679bbd")
 	)
 	(wire
 		(pts
@@ -3181,7 +3368,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "2953230b-106a-4589-abee-af97185ff239")
+		(uuid "280c9042-75df-4ade-9498-47991e6b0e82")
 	)
 	(label "GND"
 		(at 78.74 71.12 0)
@@ -3191,7 +3378,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "5ff18413-3d53-4192-8570-bc17ccb832a8")
+		(uuid "7a04fd28-de4e-4840-8307-c65ecb1f6d4a")
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -3203,7 +3390,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "ecc46cf4-02fb-4d74-a502-2f56edcf5a98")
+		(uuid "e10d3a57-6da2-4612-aa73-70c3e4e70811")
 		(property "Reference" "V3"
 			(at 96.52 59.69 0)
 			(show_name no)
@@ -3263,14 +3450,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "f61d4b16-766d-48eb-a597-67beb883ad5d")
+			(uuid "0a658e6e-f31a-4afe-b8ac-812fc6a49121")
 		)
 		(pin "2"
-			(uuid "58a875e7-8f68-460b-809b-131eb2317d6c")
+			(uuid "a5833bf4-cb52-4cd7-b100-877cc59dfe27")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "V3")
 					(unit 1)
 				)
@@ -3285,7 +3472,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "4ec3a7bc-ed1c-4175-ba12-ba9428583943")
+		(uuid "6a2e7c2d-0e22-4af4-9a09-e6efc9b815ba")
 	)
 	(label "PWM"
 		(at 93.98 55.88 0)
@@ -3295,7 +3482,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4117770b-1d36-4138-957f-546bd89aada6")
+		(uuid "af10eff3-8c66-49d4-b54e-7e93c2ebd73b")
 	)
 	(wire
 		(pts
@@ -3305,7 +3492,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "82bf937d-0a9f-41b8-981d-4ebb6b04a161")
+		(uuid "9e68c0de-61ef-40db-b014-4648d7b83ad5")
 	)
 	(label "GND"
 		(at 93.98 71.12 0)
@@ -3315,7 +3502,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "8b041c70-62a5-4b92-95f6-70926153bd09")
+		(uuid "2e25edd3-8f36-44fa-a415-e5ef609064bf")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3327,7 +3514,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "a20f205d-28c3-48ee-998b-6125f4112a6f")
+		(uuid "6cad64d0-903d-43a6-9f72-dffc78e64499")
 		(property "Reference" "R10"
 			(at 109.22 59.69 0)
 			(show_name no)
@@ -3387,14 +3574,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "caa166fc-b104-4738-a555-84bbfb0742fe")
+			(uuid "f7f16a99-c36d-4d89-97a3-db55033fa398")
 		)
 		(pin "2"
-			(uuid "3b178d57-0ae6-4f31-858d-77b383602c75")
+			(uuid "1d0e5fc5-55e1-404a-ac6b-f0c753e80537")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R10")
 					(unit 1)
 				)
@@ -3409,7 +3596,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "9b378eab-54ee-4450-9202-d6b6f99496df")
+		(uuid "79b87d7b-d021-449d-8af7-64a387b7b9b1")
 	)
 	(label "PWM"
 		(at 106.68 57.15 0)
@@ -3419,7 +3606,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "76f3ce6b-6a23-4b32-b8da-c4421b2c470a")
+		(uuid "adc25f89-6690-42ac-9d48-7bf8888e7e79")
 	)
 	(wire
 		(pts
@@ -3429,7 +3616,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "e683afbe-f0b4-45b4-8698-f94e9b88c0df")
+		(uuid "bd3b922f-dec1-4dd8-8436-e366a2bd0888")
 	)
 	(label "CTRL"
 		(at 106.68 69.85 0)
@@ -3439,7 +3626,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "be8e3834-5c27-4618-a206-a2b0dfdf1010")
+		(uuid "971ddbe6-31a6-44ac-aadc-247b48edefd7")
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:0")
@@ -3451,7 +3638,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "7c9ea7d2-0be4-4f6d-a489-b3f38cee522c")
+		(uuid "80fa3102-3bc0-49be-977d-3363a8d2fa97")
 		(property "Reference" "#GND01"
 			(at 66.04 77.47 0)
 			(show_name no)
@@ -3511,11 +3698,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "9f0eeb14-1da5-46f6-b16c-3fd2878980ca")
+			(uuid "2ed12106-dc39-4ee7-9fc5-5b3432112112")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "#GND01")
 					(unit 1)
 				)
@@ -3530,7 +3717,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4a5b3a2e-9710-4734-99ac-fd6b2e4f6185")
+		(uuid "a5e5ed4f-39d3-409f-a09b-3305bcd0ee3d")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3542,7 +3729,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "346f0d5f-5914-49e5-8251-3a34dd2a6997")
+		(uuid "9cf66ec3-7fb4-46f7-b268-a480daad28b2")
 		(property "Reference" "R1"
 			(at 66.04 116.84 0)
 			(show_name no)
@@ -3602,14 +3789,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "df71bb2e-1c51-4167-aff5-75e48880ce00")
+			(uuid "ae6646ad-4818-44f1-a814-91cfc94ce44c")
 		)
 		(pin "2"
-			(uuid "babbafc1-d010-45e1-8ee9-eca688a6723b")
+			(uuid "240122a0-728d-4408-baf3-505758b60884")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R1")
 					(unit 1)
 				)
@@ -3624,7 +3811,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "6f342f91-2084-47b7-a5ac-68fc4c257b97")
+		(uuid "6bd2d99b-db34-4280-9cf2-1e6664152fb0")
 	)
 	(label "CTRL"
 		(at 63.5 114.3 0)
@@ -3634,7 +3821,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "1af18111-580e-4406-a7b4-eaf1b217db11")
+		(uuid "9eef6826-4989-47e9-a110-5e39d5a89187")
 	)
 	(wire
 		(pts
@@ -3644,7 +3831,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "17d72a65-eae4-41c6-8650-d67758dc0575")
+		(uuid "4b692115-5a15-4624-af63-0fc88d4a5e9b")
 	)
 	(label "N1"
 		(at 63.5 127 0)
@@ -3654,7 +3841,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "bdd77cb1-5cfa-49bf-89fa-f8591e13a67a")
+		(uuid "2d572c8f-b624-4dce-a4ee-f32ff8eebc05")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3666,7 +3853,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "62848891-344b-43f1-b274-2d06438150ae")
+		(uuid "3d2ee5d2-ccba-47c2-800c-4255a889eb40")
 		(property "Reference" "R2"
 			(at 78.74 116.84 0)
 			(show_name no)
@@ -3726,14 +3913,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "8450379f-577c-4023-867f-0204df8f6da7")
+			(uuid "67e7f152-f907-46de-842e-2f4e3ce74057")
 		)
 		(pin "2"
-			(uuid "b74a5146-343c-4dc6-ac06-7a053effb5f4")
+			(uuid "8f003f4b-88bb-4133-81d3-5614b15b3493")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R2")
 					(unit 1)
 				)
@@ -3748,7 +3935,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "6fccdb23-338e-4b22-a645-3d6834abf975")
+		(uuid "68ecf41f-6506-48dc-b7fb-76ceb4bc43f7")
 	)
 	(label "N1"
 		(at 76.2 114.3 0)
@@ -3758,7 +3945,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "620d4331-7296-40e3-874b-5b789f095989")
+		(uuid "b37b4e50-4154-4c6f-b67a-525022aaf3b1")
 	)
 	(wire
 		(pts
@@ -3768,7 +3955,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "bb7f6bba-57c8-474a-b411-2580babf1f99")
+		(uuid "97b781a1-63c1-4bae-8b48-bbcc9f1a7584")
 	)
 	(label "GND"
 		(at 76.2 127 0)
@@ -3778,7 +3965,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "000068ec-afca-4f4e-b900-03979c6f3ffc")
+		(uuid "4aee9279-3a44-4842-94ea-0fdafa4d086d")
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -3790,7 +3977,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "cbb78633-a171-4e13-9409-ca71b4b2e1f2")
+		(uuid "6d93b2dd-3f2a-4a50-b010-75915909d9ae")
 		(property "Reference" "C1"
 			(at 91.44 116.84 0)
 			(show_name no)
@@ -3850,14 +4037,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "7db20efd-cfac-4166-9fbc-0834f963f151")
+			(uuid "505bf7ff-6dc3-4eec-8de3-7d7455992de9")
 		)
 		(pin "2"
-			(uuid "657e9e60-cb61-4962-be53-c8bc8dc6b8e5")
+			(uuid "c2e2c247-8900-428d-b171-29bc9953e8b8")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "C1")
 					(unit 1)
 				)
@@ -3872,7 +4059,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "8e9694bf-888b-41d9-9a0e-9b645483cb3a")
+		(uuid "3b760616-3279-43a7-9b16-18b414a58731")
 	)
 	(label "N1"
 		(at 88.9 114.3 0)
@@ -3882,7 +4069,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "96b86bee-e508-4348-882b-04706292f6f5")
+		(uuid "2a0e7f68-7f8f-454d-885e-e841d1ec0496")
 	)
 	(wire
 		(pts
@@ -3892,7 +4079,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1dfddbf4-3e0a-4310-98a4-953fe4f2081f")
+		(uuid "0505ac3b-ecb2-4aa2-969a-35a9840c5b18")
 	)
 	(label "GND"
 		(at 88.9 127 0)
@@ -3902,7 +4089,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "ca7499e4-8b12-4cdf-8c18-b75a3abd0491")
+		(uuid "15dd91ef-a3d7-4ba0-83b3-b3b58542a1d9")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3914,7 +4101,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e53d3595-a90a-4e58-99af-ef0d0b175d94")
+		(uuid "f1b97234-566e-4d7c-83ae-5c2c54e459c5")
 		(property "Reference" "R8"
 			(at 104.14 116.84 0)
 			(show_name no)
@@ -3974,14 +4161,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "ba02cbae-c249-40e3-822f-11b22f18e214")
+			(uuid "ebd668af-c880-421b-80fe-9acf069e6302")
 		)
 		(pin "2"
-			(uuid "1c53a710-9659-483a-85e4-65b56d559032")
+			(uuid "7f4497a5-f8b4-4cf1-888a-7188a6e25a56")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R8")
 					(unit 1)
 				)
@@ -3996,7 +4183,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "11c92e6b-bd29-469f-8d3d-0f9bca65572e")
+		(uuid "1e57cc86-8292-4f24-913f-38aeccb0e110")
 	)
 	(label "N1"
 		(at 101.6 114.3 0)
@@ -4006,7 +4193,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4c405162-2043-4a1d-ac73-bfc9696b21ec")
+		(uuid "91ed4879-bfe1-4d81-b686-a661a968429f")
 	)
 	(wire
 		(pts
@@ -4016,7 +4203,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "e6a792f5-4d8a-4afd-9a62-e9ec84cce6ae")
+		(uuid "ae9372b1-550b-42a4-b2fe-e4aa4064e7da")
 	)
 	(label "NB"
 		(at 101.6 127 0)
@@ -4026,7 +4213,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "6009a0dc-8b49-4ca6-9022-ca8ce46a1e53")
+		(uuid "d56612e9-5e42-42db-8848-344ed6f1d041")
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -4038,7 +4225,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "dcf2751e-9296-46bb-a6c3-f0ff9f6e86c2")
+		(uuid "87365515-a8ae-46fa-b7e5-78adeeefb15a")
 		(property "Reference" "C4"
 			(at 116.84 116.84 0)
 			(show_name no)
@@ -4098,14 +4285,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "59bfdc67-d5a2-4c07-8a14-2453cc0d5128")
+			(uuid "1e1c1afd-3a34-4992-851d-829db09dd279")
 		)
 		(pin "2"
-			(uuid "80da181b-b8d2-4352-b055-79021b2995e9")
+			(uuid "878646be-0b38-451c-8202-6aa625fe7515")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "C4")
 					(unit 1)
 				)
@@ -4120,7 +4307,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "bc28fbff-0061-4f5d-a419-cf4015286f43")
+		(uuid "5eeb158a-6216-47d8-847d-7c57fdd47561")
 	)
 	(label "NB"
 		(at 114.3 114.3 0)
@@ -4130,7 +4317,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "25a5c98d-7d43-421b-8601-a6cfb31b908a")
+		(uuid "144428bb-9adb-4743-9c2d-3cada1655e63")
 	)
 	(wire
 		(pts
@@ -4140,7 +4327,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "8821e2ef-81c5-4bb7-98fa-7599c43b7132")
+		(uuid "f14c1dc9-9812-4f3b-8a2d-5e144f4c5817")
 	)
 	(label "GND"
 		(at 114.3 127 0)
@@ -4150,7 +4337,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "2f404756-8cbe-45fd-9b4f-c4432766cd83")
+		(uuid "d32fc580-a496-429a-b4f2-453406aea8e4")
 	)
 	(symbol
 		(lib_id "Amplifier_Operational:LM358")
@@ -4162,7 +4349,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "425180a3-a6ca-4420-b9dd-50334ac57582")
+		(uuid "674b71b1-877c-40f7-b4d2-951a807a9012")
 		(property "Reference" "U1"
 			(at 142.24 116.84 0)
 			(show_name no)
@@ -4270,17 +4457,17 @@
 			)
 		)
 		(pin "1"
-			(uuid "b03975ac-808c-4151-ba8d-b8adc8f9462b")
+			(uuid "d6cb2d71-fbb7-4709-b43c-f9a8a2d41978")
 		)
 		(pin "2"
-			(uuid "2f98d65b-b466-4d9c-95e3-53595c99bf82")
+			(uuid "0cafd8ec-1ea9-489f-9cf7-5d0feecd4738")
 		)
 		(pin "3"
-			(uuid "c0be21f3-3b9b-4182-b6f5-2276aa526084")
+			(uuid "148f7ff7-4ace-4e7f-a522-2a6eed97c602")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "U1")
 					(unit 1)
 				)
@@ -4295,7 +4482,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "0434f176-285d-4be1-9dd6-212030d5b16d")
+		(uuid "e04fe802-3a54-4e63-bb25-620afe70789f")
 	)
 	(label "NB"
 		(at 129.54 118.11 180)
@@ -4305,7 +4492,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "1500a006-7aec-45b5-95c4-85b5692b818b")
+		(uuid "a4c12374-5ac3-4c39-85b4-db8b0c34ed52")
 	)
 	(wire
 		(pts
@@ -4315,7 +4502,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "56819fe8-0a9e-416c-b469-4b85b99eba33")
+		(uuid "206e402e-3ad2-4c86-b9d9-0526bd2783ce")
 	)
 	(label "BUF"
 		(at 129.54 123.19 180)
@@ -4325,7 +4512,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "993194c3-ef34-41d5-ac6e-940d46cd5ff4")
+		(uuid "8af126f6-d771-43e6-8a96-810cf6809fd7")
 	)
 	(wire
 		(pts
@@ -4335,7 +4522,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "023f111e-d22d-4017-9c75-e701da948876")
+		(uuid "7652de34-d0e4-48d6-b32d-e6e2f3ef9296")
 	)
 	(label "BUF"
 		(at 149.86 120.65 0)
@@ -4345,7 +4532,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6ed82d38-5817-4400-bbf9-ba655dce2320")
+		(uuid "398af26d-6820-46dc-b4d6-9e9fb6616545")
 	)
 	(symbol
 		(lib_id "Amplifier_Operational:LM358")
@@ -4357,7 +4544,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b23db799-d37d-42ab-8a97-aaa67a13b302")
+		(uuid "05acf30d-f78d-40bf-b153-89d7dfb3e345")
 		(property "Reference" "U1"
 			(at 142.24 142.24 0)
 			(show_name no)
@@ -4465,17 +4652,17 @@
 			)
 		)
 		(pin "5"
-			(uuid "4e9dbbac-9607-4cb8-ab4e-c8d6f2e809ef")
+			(uuid "ee517fdb-5f3e-42de-9ddb-81539fc3d126")
 		)
 		(pin "6"
-			(uuid "ab2b95f3-9c0b-4648-819a-0ad9680a966a")
+			(uuid "c072f8da-44ba-458d-abe9-4cfbb3ef1370")
 		)
 		(pin "7"
-			(uuid "0c5777ea-fe72-4f3e-a7f1-31a1e6d03b8d")
+			(uuid "e137795d-5605-40d9-9db4-2869a7217a23")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "U1")
 					(unit 2)
 				)
@@ -4490,7 +4677,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "39616d42-104d-4cd2-aacb-0d587bb80fa8")
+		(uuid "e23c5044-74dc-477a-9c70-57eb81965780")
 	)
 	(label "GND"
 		(at 129.54 143.51 180)
@@ -4500,7 +4687,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "d4cbaee8-e784-4ee7-9bfd-6c893dfdaea7")
+		(uuid "1f7a6f9e-bff6-4b7f-b716-6a7984a6dd35")
 	)
 	(wire
 		(pts
@@ -4510,7 +4697,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "83eeee0b-33c5-4c36-af30-97030cdaadb8")
+		(uuid "1d1d58b8-9970-4607-acad-5caeb807d604")
 	)
 	(label "OPB"
 		(at 129.54 148.59 180)
@@ -4520,7 +4707,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "e6dc32f4-b78d-493d-9e92-11dd45f6e892")
+		(uuid "d9b62d0a-7c32-4c83-90ce-9f7fbc06125e")
 	)
 	(wire
 		(pts
@@ -4530,7 +4717,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "adfa1a57-2837-4953-85d5-f62da9782a17")
+		(uuid "b5952a24-304b-4106-8be0-a162a0ceb308")
 	)
 	(label "OPB"
 		(at 149.86 146.05 0)
@@ -4540,7 +4727,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "308956f2-4527-495d-84f2-a08727b331e7")
+		(uuid "6a8a2efe-9e8e-4964-8c8d-64a88bf5554c")
 	)
 	(symbol
 		(lib_id "Amplifier_Operational:LM358")
@@ -4552,7 +4739,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "1b80aed9-71ea-474b-9b7b-4a068dca3580")
+		(uuid "714ce4d5-7f55-42f0-97af-cafd6ec0fd47")
 		(property "Reference" "U1"
 			(at 142.24 168.91 0)
 			(show_name no)
@@ -4660,14 +4847,14 @@
 			)
 		)
 		(pin "4"
-			(uuid "0cf3e882-7cf5-4d8f-9ab6-ec61012bb3ce")
+			(uuid "0b08829d-d70f-4876-90df-91e814846aa2")
 		)
 		(pin "8"
-			(uuid "daa6cb6b-d974-4beb-b521-05276059d5cc")
+			(uuid "3a845941-2bc5-48d3-8872-959b42efbc3b")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "U1")
 					(unit 3)
 				)
@@ -4682,7 +4869,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a741fc6d-6e23-4b91-8605-7ed635e04374")
+		(uuid "ed7d612b-d10f-4dfa-bf98-0d4adc85f1f6")
 	)
 	(label "+5V"
 		(at 137.16 162.56 0)
@@ -4692,7 +4879,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "34a2d29c-ece6-43a0-8f2b-195b813b8d81")
+		(uuid "b416ae55-8898-4e03-893e-2d680218ec27")
 	)
 	(wire
 		(pts
@@ -4702,7 +4889,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3234c0b1-6b45-4ce3-9024-39b79c2416f3")
+		(uuid "e5b6f4cc-6c5f-437f-b427-8a095f6aa3bb")
 	)
 	(label "GND"
 		(at 137.16 182.88 0)
@@ -4712,7 +4899,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "e1af60f3-ae9b-4afa-84c7-2ea357e5e436")
+		(uuid "63824d19-e2ea-425d-ac20-58e895722ccc")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4724,7 +4911,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a48eed0b-8f42-4ca3-95b8-d4c904e0c2d3")
+		(uuid "a44669c0-d9b0-40d2-8f24-7faa1f0ea4cd")
 		(property "Reference" "R3"
 			(at 167.64 116.84 0)
 			(show_name no)
@@ -4784,14 +4971,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "ea38b25e-932a-498b-87e9-24cdbabb9e32")
+			(uuid "1e8f2f86-f8a5-4fb0-9b4a-791b95ee4bba")
 		)
 		(pin "2"
-			(uuid "1fb2693b-78f1-4506-9c25-33af3c139b91")
+			(uuid "cb6d7f09-603a-4e57-a744-21b086f4f38f")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R3")
 					(unit 1)
 				)
@@ -4806,7 +4993,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "0b703ba7-74f9-4ef3-bc57-4d6aea31be4d")
+		(uuid "df509602-dfef-4a74-8349-0b5444f1b3b4")
 	)
 	(label "BUF"
 		(at 165.1 114.3 0)
@@ -4816,7 +5003,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "993f51de-80bf-4a38-9670-d90761602b2a")
+		(uuid "70f885b7-7e62-4142-a752-22ab0ce53a3d")
 	)
 	(wire
 		(pts
@@ -4826,7 +5013,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3accc2f1-e6fb-4ae7-acec-6989b5ee7332")
+		(uuid "6c839011-21ac-4f7d-99d4-e9a71ce880a9")
 	)
 	(label "BNODE"
 		(at 165.1 127 0)
@@ -4836,7 +5023,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "39375f83-d742-4075-8507-e72c4ecfc0e7")
+		(uuid "3c0ed0f2-41c3-4010-9e5c-4fa484711d1a")
 	)
 	(symbol
 		(lib_id "Transistor_BJT:Q_NPN_CBE")
@@ -4848,7 +5035,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2bf7f30b-f45a-4516-bc3a-f09d1a22a818")
+		(uuid "85ffa904-193f-4fa3-908b-855966353442")
 		(property "Reference" "Q1"
 			(at 205.74 116.84 0)
 			(show_name no)
@@ -4956,17 +5143,17 @@
 			)
 		)
 		(pin "1"
-			(uuid "a52838d6-25ad-43bb-8ffa-78a9b03e1d13")
+			(uuid "ac33dc8e-3be2-48c4-809d-baa7aae588c0")
 		)
 		(pin "2"
-			(uuid "6a363d72-3776-43a2-8bab-2634b40d0ba2")
+			(uuid "7084723b-b9a5-4e6c-a1bd-660172f03d2c")
 		)
 		(pin "3"
-			(uuid "ee1f598a-a372-4c95-b231-c644036a5542")
+			(uuid "e6726045-0562-4ea7-8680-d1ff92fa37af")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "Q1")
 					(unit 1)
 				)
@@ -4981,7 +5168,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "908d37e4-78d8-43ff-8f6d-549a57ca8b82")
+		(uuid "30dcbc51-d849-4ecd-9f66-849e987bfa19")
 	)
 	(label "BNODE"
 		(at 195.58 120.65 180)
@@ -4991,7 +5178,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "9c57cc1c-23cd-4299-8b81-e149b7d244ff")
+		(uuid "6156a90c-d93f-4dbb-aae0-0a0df44faeef")
 	)
 	(wire
 		(pts
@@ -5001,7 +5188,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a0c19ff9-54a8-4971-b703-c7fa6c8c534a")
+		(uuid "124ff6b5-63e9-4d06-8ce5-30455f9d0e91")
 	)
 	(label "CATH"
 		(at 205.74 113.03 0)
@@ -5011,7 +5198,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "35dc6445-ea04-4139-a202-5d907d35dbe9")
+		(uuid "5daf9c07-87b9-4692-a126-51289215b818")
 	)
 	(wire
 		(pts
@@ -5021,7 +5208,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "789f7e3a-b1db-4c00-8702-2e14d2c615a9")
+		(uuid "da56cc7a-6c9a-479e-b7b6-ecc36c9c1864")
 	)
 	(label "EM"
 		(at 205.74 128.27 0)
@@ -5031,7 +5218,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "efbad255-a77c-4973-b8c2-220ddfaed565")
+		(uuid "5b32c866-d161-4ead-b8a9-f2f7e0f61d18")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -5043,7 +5230,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "c7e1e0e1-709c-4aa2-a448-594a6c1e34ee")
+		(uuid "6238b7a0-333a-44d9-a8bf-2f429b9a6dda")
 		(property "Reference" "R4"
 			(at 223.52 124.46 0)
 			(show_name no)
@@ -5103,14 +5290,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "cd567ed6-2040-4a96-b0e8-1242400d5242")
+			(uuid "5c37e17f-5934-4e83-b6f6-0fb15421a49d")
 		)
 		(pin "2"
-			(uuid "aad74b15-27c6-47ad-8061-66016f0d5ce9")
+			(uuid "df9cf4cf-898c-4fe3-ba54-1d54450588e1")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R4")
 					(unit 1)
 				)
@@ -5125,7 +5312,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "45d8d357-2796-429c-a416-33e51e678d43")
+		(uuid "e6983f3a-b5f7-4e17-b24f-061d63898fb2")
 	)
 	(label "EM"
 		(at 220.98 121.92 0)
@@ -5135,7 +5322,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "15191380-6109-47a6-8ed2-c2b65ac624cc")
+		(uuid "bcb0ce13-762b-48b1-831d-09f2bf68cbc9")
 	)
 	(wire
 		(pts
@@ -5145,7 +5332,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7d1d1b83-f3dc-4016-abbe-763c3ea703ce")
+		(uuid "1718c390-3855-4ac5-8685-3c3169111bc1")
 	)
 	(label "GND"
 		(at 220.98 134.62 0)
@@ -5155,7 +5342,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "82b75c4b-db21-4937-81d9-253a3b0f9e7c")
+		(uuid "4837f65b-e4a6-45bc-a6f8-7b4ba1c5edf8")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -5167,7 +5354,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ba3bb4cb-3e64-4b3e-88e9-2e6b746ac1ff")
+		(uuid "e7301319-4f56-4431-9cd3-022dae5d4c1c")
 		(property "Reference" "R9"
 			(at 236.22 124.46 0)
 			(show_name no)
@@ -5227,14 +5414,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "1780c8d9-3214-4ecf-adf5-5a3e796348bd")
+			(uuid "9f1572c7-41d9-409d-9a51-a0071b5c53bb")
 		)
 		(pin "2"
-			(uuid "9df9d145-4774-46a9-9b26-53642754d7f1")
+			(uuid "450bd106-000a-4f3e-991e-ba640b979235")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R9")
 					(unit 1)
 				)
@@ -5249,7 +5436,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ae449ae5-5fd6-4913-b2ef-262441bb070b")
+		(uuid "92e1d167-46fa-40be-81cd-4dda6c254215")
 	)
 	(label "EM"
 		(at 233.68 121.92 0)
@@ -5259,7 +5446,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "1fe945ee-3cde-41d5-8959-d586c2d77818")
+		(uuid "e0248825-d568-46e6-9ec1-71c597d84b92")
 	)
 	(wire
 		(pts
@@ -5269,7 +5456,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "bc77d169-5cfc-4efd-9746-c2c56a56c6cb")
+		(uuid "28e24795-ee6e-4b73-8ee6-b7132ac5b74f")
 	)
 	(label "GND"
 		(at 233.68 134.62 0)
@@ -5279,7 +5466,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "9813a27d-5573-4023-a118-ea16fbf0736c")
+		(uuid "b6dcbc43-50c7-449b-bf33-af93147c2b76")
 	)
 	(symbol
 		(lib_id "Device:D")
@@ -5291,7 +5478,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "ff5f2810-dbc2-4baa-9794-f09f9e44fd7b")
+		(uuid "cbac6a9e-f44e-45f6-89eb-6b47d1ab6eee")
 		(property "Reference" "D1"
 			(at 233.68 96.52 0)
 			(show_name no)
@@ -5387,14 +5574,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "3e728b8a-d805-43fa-bad3-85d40c34771f")
+			(uuid "b044eec6-a564-45e0-9b9a-01efb1173ca3")
 		)
 		(pin "2"
-			(uuid "1b99b0d1-59c8-43cb-9f4c-6a1c84ebe376")
+			(uuid "24f45d8b-6f75-4137-b57a-c68f19df7334")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "D1")
 					(unit 1)
 				)
@@ -5409,7 +5596,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "cdd46830-30d4-4167-b884-0f1fa45306e0")
+		(uuid "abd3f2ea-27be-4f21-9f3b-1f4259f42e40")
 	)
 	(label "+5V"
 		(at 237.49 100.33 0)
@@ -5419,7 +5606,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b96501c8-e56e-4a86-94a7-b1539e7235de")
+		(uuid "4f7a6782-4d5e-4750-b99f-bd82c78c99b7")
 	)
 	(wire
 		(pts
@@ -5429,7 +5616,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d75c0384-d7ab-400c-a02e-4665d994824d")
+		(uuid "13bc1dc3-230c-4096-be32-5cd48a91ccd5")
 	)
 	(label "CATH"
 		(at 224.79 100.33 180)
@@ -5439,7 +5626,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "64858325-9d0d-4ca9-817a-8e50340b40ee")
+		(uuid "4a7dd451-fe0f-4dd0-b4fa-c990e205ebc9")
 	)
 	(symbol
 		(lib_id "Device:D_Schottky")
@@ -5451,7 +5638,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "acdf82dd-653d-4aa0-975d-654b8d485ac1")
+		(uuid "9e508168-d42d-491d-96fa-155c27788148")
 		(property "Reference" "D2"
 			(at 233.68 107.95 0)
 			(show_name no)
@@ -5547,14 +5734,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "8c21641e-d162-4f63-bbe1-a15b95de62b3")
+			(uuid "80a1b4d4-9819-4460-84e9-819994a82c5e")
 		)
 		(pin "2"
-			(uuid "8bb666a6-7237-4c05-9044-7c1184031733")
+			(uuid "65c4eccf-e3e0-45e0-985d-5645ef85e664")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "D2")
 					(unit 1)
 				)
@@ -5569,7 +5756,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "346641f1-79ed-4f73-bfa9-f51870f5435d")
+		(uuid "7263e798-a9ed-4091-8f92-320c209905df")
 	)
 	(label "+5V"
 		(at 224.79 111.76 180)
@@ -5579,7 +5766,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "d80633bd-1bf0-43be-9498-6db518d71508")
+		(uuid "9ad529df-163e-429c-8dc0-aed0c9db7f99")
 	)
 	(wire
 		(pts
@@ -5589,7 +5776,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1dd62b96-076e-4312-a806-8b36366baba0")
+		(uuid "1cf7fc79-6804-4580-9df0-c264c94f153b")
 	)
 	(label "CATH"
 		(at 237.49 111.76 0)
@@ -5599,7 +5786,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b303419d-ea2f-4c51-8907-3fa19a520826")
+		(uuid "48638c50-8a38-42b9-af6d-aa00d7f217ad")
 	)
 	(symbol
 		(lib_id "Device:C_Polarized")
@@ -5611,7 +5798,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "7c59f570-0d8d-407c-af47-530d7021b8bf")
+		(uuid "8e76020d-3e6f-46d6-8727-9fe27f23fbbd")
 		(property "Reference" "C2"
 			(at 259.08 116.84 0)
 			(show_name no)
@@ -5634,7 +5821,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
+		(property "Footprint" "canary:CP_Radial_D5.0mm_P2.00mm_Lying"
 			(at 256.54 120.65 0)
 			(hide yes)
 			(show_name no)
@@ -5671,14 +5858,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "bb803d92-30bf-4f61-ae17-066f7494f502")
+			(uuid "c5edb9b5-7f13-44a6-b57f-92f564d6aba0")
 		)
 		(pin "2"
-			(uuid "8d6cafc1-2f53-4d3d-a6e8-cb8bb9815835")
+			(uuid "9c8e109d-00b7-4780-8325-5baad8c84202")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "C2")
 					(unit 1)
 				)
@@ -5693,7 +5880,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "6f6a1e38-fdd1-4c68-8923-b270f63613eb")
+		(uuid "c559abe5-3e6c-467a-9a8d-64297dd77da9")
 	)
 	(label "+5V"
 		(at 256.54 114.3 0)
@@ -5703,7 +5890,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "be2469d5-95b3-415c-b354-94fbab471c7a")
+		(uuid "3990ed77-7ce4-49b1-afa8-350cf9899b49")
 	)
 	(wire
 		(pts
@@ -5713,7 +5900,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d70c0def-cc0e-4132-8214-159b72738571")
+		(uuid "44758052-bf7c-47ba-9c5a-3abb7854d4df")
 	)
 	(label "GND"
 		(at 256.54 127 0)
@@ -5723,7 +5910,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "fe51b0e8-a5af-45c5-a092-c90c7cbb3130")
+		(uuid "2ba0685d-8ae4-44c5-b512-7575421cdcc0")
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -5735,7 +5922,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "1aebaead-2fff-46d6-8baa-969c2d597bc6")
+		(uuid "6ed4cf80-a0f4-41d8-8c6f-98d065ba7aaa")
 		(property "Reference" "C3"
 			(at 271.78 116.84 0)
 			(show_name no)
@@ -5795,14 +5982,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "9ae5e2d5-761d-497b-91db-8d0d3573e1f3")
+			(uuid "c6639f2d-f8ee-47ed-babf-3b401df84790")
 		)
 		(pin "2"
-			(uuid "c3f22473-57f3-4edf-97b6-702c27b3fcad")
+			(uuid "f46a8b82-bb8a-4c8b-950a-77233c83338f")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "C3")
 					(unit 1)
 				)
@@ -5817,7 +6004,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "302ac126-d8fd-4cbe-8a12-50140db17df6")
+		(uuid "fe80a401-9b3e-4592-b9bf-9cf5b8e3dec2")
 	)
 	(label "+5V"
 		(at 269.24 114.3 0)
@@ -5827,7 +6014,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "184bc3b5-b756-49a5-bfe7-18118bdbfce2")
+		(uuid "321eaa20-667c-49dd-981f-5e6fdf5f6448")
 	)
 	(wire
 		(pts
@@ -5837,7 +6024,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "21978ef2-e373-44ec-94a8-548a891d52c1")
+		(uuid "f528b50c-e24e-4183-bc42-ed73142a254d")
 	)
 	(label "GND"
 		(at 269.24 127 0)
@@ -5847,11 +6034,11 @@
 			)
 			(justify left top)
 		)
-		(uuid "95dd97a4-785e-43f9-b95f-a4b8f1029de3")
+		(uuid "296ea1be-d32f-4cf5-a451-d409ac013300")
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 170.18 167.64 0)
+		(lib_id "Connector_Generic:Conn_01x03")
+		(at 38.1 110.49 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim yes)
@@ -5859,7 +6046,154 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "46ee8999-0fbd-4dac-be08-cb6cc5c2ccd2")
+		(uuid "9bf12cb4-dd49-4d26-8aa3-c177ebeb488b")
+		(property "Reference" "J3"
+			(at 40.64 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "OPTION (1 +5V, 2 NB, 3 GND): off-board trimmer network"
+			(at 40.64 114.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+			(at 38.1 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 38.1 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 38.1 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "70102553-7966-4141-ae7b-c610e5004d59")
+		)
+		(pin "2"
+			(uuid "a948c2e8-92a0-40cb-9438-84a1f1a53cd6")
+		)
+		(pin "3"
+			(uuid "92cc1b9c-b9a1-40df-b28d-175a2d50a986")
+		)
+		(instances
+			(project "canary-laser-driver"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
+					(reference "J3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 33.02 107.95) (xy 30.48 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c72b1d85-3ed4-4d20-b0ac-310f04de9b03")
+	)
+	(label "+5V"
+		(at 30.48 107.95 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "5743f8fb-93e2-4559-98c9-1b71b97d0e60")
+	)
+	(wire
+		(pts
+			(xy 33.02 110.49) (xy 30.48 110.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "179cd852-48fc-4839-b9dc-89464307b9f5")
+	)
+	(label "NB"
+		(at 30.48 110.49 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "449b789e-131f-424b-925f-b3722a886d57")
+	)
+	(wire
+		(pts
+			(xy 33.02 113.03) (xy 30.48 113.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "631063df-b895-4bf1-90ef-95cd8fa7e4ca")
+	)
+	(label "GND"
+		(at 30.48 113.03 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4c0399b5-e126-4552-a759-9acb2667a3ad")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 170.18 167.64 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim yes)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files no)
+		(dnp yes)
+		(uuid "f4ec4e40-2688-43ce-9df7-03dc25e834fd")
 		(property "Reference" "R11"
 			(at 172.72 163.83 0)
 			(show_name no)
@@ -5882,7 +6216,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+		(property "Footprint" ""
 			(at 170.18 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -5919,14 +6253,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "5c991d36-b0bc-4e7f-b733-64ea4bb5de24")
+			(uuid "a55fa05c-f924-48c2-919f-5d0e0b938cb4")
 		)
 		(pin "2"
-			(uuid "ce7ea862-0b6e-4775-a67f-a4d6c1cb61d9")
+			(uuid "69017acd-7d10-4b2d-be5a-f10ba2957728")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R11")
 					(unit 1)
 				)
@@ -5941,7 +6275,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "662af667-d222-4ff1-bf67-2fab7ff0ace4")
+		(uuid "927feb3b-a37e-40a6-a911-e0200db6090e")
 	)
 	(label "+5V"
 		(at 170.18 161.29 0)
@@ -5951,7 +6285,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ce593c73-18cb-4e2a-ada7-e2bf3ea137f6")
+		(uuid "2590c2c2-8abd-4c75-9444-94594d2b167b")
 	)
 	(wire
 		(pts
@@ -5961,7 +6295,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7aa89d70-5efb-4673-b4b6-75666747927f")
+		(uuid "fa7e5032-6007-40cf-939b-da64b7d1b5ed")
 	)
 	(label "T1"
 		(at 170.18 173.99 0)
@@ -5971,7 +6305,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "12551134-9a27-49ff-b441-6b63294f93ea")
+		(uuid "66575d65-585c-4b76-b233-d4a2afa14f0b")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -5979,11 +6313,11 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim yes)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files no)
 		(dnp yes)
-		(uuid "f784c51d-2451-454d-b3ad-818ce1e8cb2c")
+		(uuid "c0ec186d-67d5-45ad-bd01-26dff4142180")
 		(property "Reference" "R12"
 			(at 185.42 163.83 0)
 			(show_name no)
@@ -6006,7 +6340,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+		(property "Footprint" ""
 			(at 182.88 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -6043,14 +6377,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "711895d5-d682-4ea6-9461-6ceffdf1aa32")
+			(uuid "c2b80727-fc23-48da-99de-55aa68cd094f")
 		)
 		(pin "2"
-			(uuid "499e2ef0-d983-48be-80a3-b5df937e8994")
+			(uuid "6d2679cd-8016-4906-84bc-7a4ccfe598b2")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R12")
 					(unit 1)
 				)
@@ -6065,7 +6399,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "2b973923-7d60-4656-9be3-e8e8e24dc657")
+		(uuid "75a58340-b266-4231-94f8-62135b3751f2")
 	)
 	(label "T1"
 		(at 182.88 161.29 0)
@@ -6075,7 +6409,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "759c443e-cb92-456c-9b9e-7fae1dcd1a48")
+		(uuid "8b430514-b3a6-4815-b203-e185d3910f07")
 	)
 	(wire
 		(pts
@@ -6085,7 +6419,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "5f33565a-9e51-4fa2-99b0-c9f9479ac15e")
+		(uuid "1bb5a77d-8e9d-4c6a-acab-dc2bb966832c")
 	)
 	(label "TT"
 		(at 182.88 173.99 0)
@@ -6095,7 +6429,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "4ad9d50b-8321-4587-9851-1ac2b52e3628")
+		(uuid "85f65dc3-a02b-439c-ad93-85831f88deb9")
 	)
 	(symbol
 		(lib_id "Device:R_Potentiometer_Trim")
@@ -6103,11 +6437,11 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim yes)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files no)
 		(dnp yes)
-		(uuid "87635d0c-794c-4e1e-830a-666bcb21e144")
+		(uuid "1b323a8e-b86e-4948-9c0d-382af6703123")
 		(property "Reference" "RV1"
 			(at 200.66 163.83 0)
 			(show_name no)
@@ -6130,7 +6464,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Potentiometer_THT:Potentiometer_Bourns_3296Y_Vertical"
+		(property "Footprint" ""
 			(at 198.12 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -6167,17 +6501,17 @@
 			)
 		)
 		(pin "1"
-			(uuid "e13d6b04-8a2e-4862-ab1c-e760bc4aa6a7")
+			(uuid "dc5fb7d4-caaf-485b-9036-534c4459257d")
 		)
 		(pin "2"
-			(uuid "3897ab82-2eb3-4b10-87c2-a8c8e1c04692")
+			(uuid "3ee86188-a3ac-4b28-a14f-62a1cf7fc5b6")
 		)
 		(pin "3"
-			(uuid "9371e45e-a6e6-45a7-b3ca-66e6b3cd85c5")
+			(uuid "f60aa49c-74a5-4902-989c-23dd9901f9d3")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "RV1")
 					(unit 1)
 				)
@@ -6192,7 +6526,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ce2b44b9-9bde-4b09-86e9-8117fe23ff27")
+		(uuid "7dfc2474-4dbe-4bac-b6c9-97c20621ed2e")
 	)
 	(label "TT"
 		(at 198.12 161.29 0)
@@ -6202,7 +6536,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d23e843b-2954-475b-bde0-3a8aaf48615e")
+		(uuid "8ece4c46-5f98-4e28-9455-1f997d83aff4")
 	)
 	(wire
 		(pts
@@ -6212,7 +6546,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3a68c853-93ab-481a-8fc6-e47442c680d2")
+		(uuid "625ab91b-b2fa-4e04-bee0-650e4d48abca")
 	)
 	(label "GND"
 		(at 198.12 173.99 0)
@@ -6222,7 +6556,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "b9738dfb-c436-44c3-9884-4d7410061403")
+		(uuid "40e3a49d-99bc-4ac6-a205-e6c44cc7da0a")
 	)
 	(wire
 		(pts
@@ -6232,7 +6566,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d94d1ef1-5e13-4039-89c9-96f001a7d2d2")
+		(uuid "4d0927f6-e558-4ffd-a5bf-abe8a9f55949")
 	)
 	(label "NB"
 		(at 204.47 167.64 0)
@@ -6242,7 +6576,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "eaad4da6-2b3b-4845-bfab-af0c7ab231d4")
+		(uuid "e203a76a-e64d-4839-8526-9bc9e8f3b993")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -6250,11 +6584,11 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim yes)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files no)
 		(dnp yes)
-		(uuid "3b7d800d-4e70-4815-acc7-7ce0e3916b9b")
+		(uuid "64107f51-bb21-4a30-8c01-24b72ae41fcb")
 		(property "Reference" "R13"
 			(at 220.98 163.83 0)
 			(show_name no)
@@ -6277,7 +6611,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+		(property "Footprint" ""
 			(at 218.44 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -6314,14 +6648,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "2c4976c2-440a-4d6b-b08b-9563f39def06")
+			(uuid "a62f7565-3a34-4624-8e8c-a9767a0cccbd")
 		)
 		(pin "2"
-			(uuid "fec7893a-7372-4065-a59e-4ed1c0e8b218")
+			(uuid "5fef9aa1-2090-4d60-a197-c4482d1a6e1d")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R13")
 					(unit 1)
 				)
@@ -6336,7 +6670,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a959361d-5489-4ad6-a26a-9c41cd1684e8")
+		(uuid "5d793798-313b-4b99-a55f-0f75300a4276")
 	)
 	(label "NB"
 		(at 218.44 161.29 0)
@@ -6346,7 +6680,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "557739c1-4649-454e-a29d-361e7b31fb65")
+		(uuid "583398a0-8130-4bf3-90cb-5a5e45c2c269")
 	)
 	(wire
 		(pts
@@ -6356,7 +6690,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "77a50edc-ed40-463c-89fb-b7b8612cf2fb")
+		(uuid "585edfec-0cb7-4345-bb9d-9dc8d80e98f4")
 	)
 	(label "GND"
 		(at 218.44 173.99 0)
@@ -6366,9 +6700,9 @@
 			)
 			(justify left top)
 		)
-		(uuid "56e67151-311c-4d6e-a977-85351e4f5d0b")
+		(uuid "deaf80ea-30d7-4516-afe6-b8352416fa30")
 	)
-	(text "Optional manual current set (not fitted by default): fit R11, R12, RV1 and R13 and omit R8; RV1 then sets the peak current from 0 to about 178 mA in place of the PWM."
+	(text "Optional manual current set (not on the board): build R11, R12, RV1 and R13 off the board, wire them to J3 (+5V, NB, GND) and omit R8; RV1 then sets the peak current from 0 to about 178 mA in place of the PWM."
 		(exclude_from_sim yes)
 		(at 160.02 152.4 0)
 		(effects
@@ -6377,7 +6711,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2dc389e6-0652-4a9e-8bee-9ddf0327a3dc")
+		(uuid "b507c65a-8364-487f-b7cc-c66d447c74fc")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -6389,7 +6723,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "d80361ce-34cc-48f2-a429-b0e841a74f41")
+		(uuid "f31ebdd8-af46-49d2-a6da-cc7a3614a840")
 		(property "Reference" "R5"
 			(at 66.04 156.21 0)
 			(show_name no)
@@ -6449,14 +6783,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "8bcd705d-3ca3-46dc-8aec-a95e3585d673")
+			(uuid "2217ce66-2418-472e-842f-b7b71894d2d5")
 		)
 		(pin "2"
-			(uuid "f45fee7c-dc48-458b-9efc-f61e1e4f25a8")
+			(uuid "5eea261e-9c19-469b-8952-05e34c4f7724")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R5")
 					(unit 1)
 				)
@@ -6471,7 +6805,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "b2d89d21-4d0a-4469-a9ae-fb2f2b50b70c")
+		(uuid "3f178e7f-1416-4ca1-b22a-0896bb56d05e")
 	)
 	(label "PLUS"
 		(at 63.5 153.67 0)
@@ -6481,7 +6815,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "11b39a69-464c-4f7d-8335-6cbeb96a8379")
+		(uuid "81ca7894-a93f-4cc6-8131-f705f88cdbb0")
 	)
 	(wire
 		(pts
@@ -6491,7 +6825,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "47424080-5f0d-45df-a5bc-86216697d6ef")
+		(uuid "03745024-b6be-4311-9c6e-366f19d688d8")
 	)
 	(label "B4"
 		(at 63.5 166.37 0)
@@ -6501,7 +6835,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "df5a9948-6f4a-42b5-8207-a84eed177e2c")
+		(uuid "c1206d5a-bb4d-4f62-abf4-6e74978318f5")
 	)
 	(symbol
 		(lib_id "Transistor_BJT:Q_NPN_CBE")
@@ -6513,7 +6847,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "8aefcaf8-9f59-4c54-8ca4-5da40558f014")
+		(uuid "8cd5f6dd-9afc-4fba-93b0-d3f8383255f2")
 		(property "Reference" "Q4"
 			(at 91.44 156.21 0)
 			(show_name no)
@@ -6621,17 +6955,17 @@
 			)
 		)
 		(pin "1"
-			(uuid "48874341-5a8d-4a53-bf7a-3658f88d4d89")
+			(uuid "9eff9134-a1b6-456d-95b2-eae97e1c2e2d")
 		)
 		(pin "2"
-			(uuid "4b595430-1d09-4b1a-9ecf-71a7081dedbb")
+			(uuid "42a5596d-ac86-486c-9fa4-d0bbd6d9114d")
 		)
 		(pin "3"
-			(uuid "3feae228-767e-4394-b45d-0f69f1da1152")
+			(uuid "802b25a6-75e9-490e-9262-5dc1561bc4e5")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "Q4")
 					(unit 1)
 				)
@@ -6646,7 +6980,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "e35fd0f9-f547-4289-9007-ec342a9f7527")
+		(uuid "e51001a9-2e6e-4dd7-900e-8bbb0ff72f2e")
 	)
 	(label "B4"
 		(at 81.28 160.02 180)
@@ -6656,7 +6990,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "911038d4-982f-4367-97a0-82c1cdf509b4")
+		(uuid "ef7b7ca8-f233-492f-bf38-124f25d86ceb")
 	)
 	(wire
 		(pts
@@ -6666,7 +7000,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "5f0e32cd-b32f-4e3e-9304-fdfd44a5a8d8")
+		(uuid "0e0cc6d0-f56d-484b-aefd-2bec96599d53")
 	)
 	(label "C4"
 		(at 91.44 152.4 0)
@@ -6676,7 +7010,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ca67251b-73a8-4990-97ff-d57636dc6e5a")
+		(uuid "053ec199-b487-44d2-bca8-00d8e2330550")
 	)
 	(wire
 		(pts
@@ -6686,7 +7020,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "93a89057-e65b-408d-b3f9-d06478f40b1e")
+		(uuid "b63b69e6-d730-480c-b088-560bc0249faa")
 	)
 	(label "GND"
 		(at 91.44 167.64 0)
@@ -6696,7 +7030,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "79e5a88f-90ac-4963-825f-82690f0ba91c")
+		(uuid "2c8aa373-1274-47f7-ae30-9ff8c2782e07")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -6708,7 +7042,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2ee044ef-e3e4-4b68-9aad-1fbde60d9351")
+		(uuid "5025e5f0-610b-4d47-adba-47483ffe9860")
 		(property "Reference" "R6"
 			(at 109.22 143.51 0)
 			(show_name no)
@@ -6768,14 +7102,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "6fdef3a7-fdec-4c6f-baf1-d8639661217f")
+			(uuid "08f45a41-9fcc-4c11-beb6-66ffb0cc6b9d")
 		)
 		(pin "2"
-			(uuid "63b21501-35ed-40fe-bd12-669710df7572")
+			(uuid "33ba3fca-7950-4e8f-b2e8-2ee951dc67d4")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R6")
 					(unit 1)
 				)
@@ -6790,7 +7124,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7371d1dd-b670-4741-8ebb-ef68d3116171")
+		(uuid "4c709f9f-7845-45be-958a-5d4c55eb629f")
 	)
 	(label "+5V"
 		(at 106.68 140.97 0)
@@ -6800,7 +7134,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "88398d47-eda9-4227-807d-a06a9c0d8b31")
+		(uuid "f9b4f58d-b6ec-4823-a0c8-178c241d4bbe")
 	)
 	(wire
 		(pts
@@ -6810,7 +7144,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "957c4ca0-1bab-46e8-9bdc-d2f397c7e9d6")
+		(uuid "adc70b4e-79f4-4145-8ac2-fd75c66cb0c2")
 	)
 	(label "C4"
 		(at 106.68 153.67 0)
@@ -6820,7 +7154,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "b5dbe622-ec95-44c3-8500-91de7d437da3")
+		(uuid "7aa86bb8-d052-482b-980e-a762d2e5ef50")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -6832,7 +7166,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "974fba5c-6ecf-47dc-8f3e-5512bf24fceb")
+		(uuid "0f702d4b-60ba-497e-b57d-f22b303e6d2a")
 		(property "Reference" "R7"
 			(at 66.04 181.61 0)
 			(show_name no)
@@ -6892,14 +7226,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "70efd51d-dc27-4671-b834-22d518aae479")
+			(uuid "2a3ff2bd-45e4-49ec-99ed-b72c18c22392")
 		)
 		(pin "2"
-			(uuid "bb52ff9c-0511-4066-a366-81a8bc5bde42")
+			(uuid "dbc9333a-9619-43ef-ba06-c1f93e10719f")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "R7")
 					(unit 1)
 				)
@@ -6914,7 +7248,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "75be3dd5-7239-49aa-a52c-4c2e87c74200")
+		(uuid "8bffff81-c500-4359-bd94-0aeb531e4d5c")
 	)
 	(label "C4"
 		(at 63.5 179.07 0)
@@ -6924,7 +7258,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6e88c1d4-72d7-4df4-b115-6c18fef26f65")
+		(uuid "a05d6dac-9e11-436f-bf56-a4c5ef071aa2")
 	)
 	(wire
 		(pts
@@ -6934,7 +7268,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "be4dca9a-636b-42d0-9e56-df4cd3c456d3")
+		(uuid "759a0545-3793-45c7-a5e3-ea6b291b7435")
 	)
 	(label "B3"
 		(at 63.5 191.77 0)
@@ -6944,7 +7278,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "6b0a46b9-b084-4d10-a7b2-39aab2affd83")
+		(uuid "9024ed71-96d7-4ea4-859e-2e0e13b4d8d8")
 	)
 	(symbol
 		(lib_id "Transistor_BJT:Q_NPN_CBE")
@@ -6956,7 +7290,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ebb24fe3-dc91-4560-bf17-bac4a7134e5e")
+		(uuid "c7856b29-b534-4671-837e-d47bc07c303e")
 		(property "Reference" "Q3"
 			(at 91.44 181.61 0)
 			(show_name no)
@@ -7064,17 +7398,17 @@
 			)
 		)
 		(pin "1"
-			(uuid "68922e04-08b3-49e1-b5b3-76d37a9a8f01")
+			(uuid "e6f3855f-36df-425f-9ad0-c48a8703666e")
 		)
 		(pin "2"
-			(uuid "9ee3359a-05d1-43de-848a-0eacb1bc265b")
+			(uuid "6465cca2-fbb2-4065-a89d-018c78b154fc")
 		)
 		(pin "3"
-			(uuid "b802cdad-7db6-431c-a5c1-0500af2e5bef")
+			(uuid "11c409ea-e3ff-487e-bd8b-ab58600a989f")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "Q3")
 					(unit 1)
 				)
@@ -7089,7 +7423,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "bf1c82c9-88f1-45c5-bf27-1d14091d7d29")
+		(uuid "d23daa13-ac1c-4d96-bac5-8f4edd45aa8a")
 	)
 	(label "B3"
 		(at 81.28 185.42 180)
@@ -7099,7 +7433,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "575a3d32-28c2-4467-a2a3-5d88abc38405")
+		(uuid "7f732aea-ec67-4415-b0ba-536e42a5e936")
 	)
 	(wire
 		(pts
@@ -7109,7 +7443,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "5aa4f1f5-1045-443f-95dc-a07c3b0537ba")
+		(uuid "d505c4d5-bae4-418d-b337-a2a7a10389cb")
 	)
 	(label "BNODE"
 		(at 91.44 177.8 0)
@@ -7119,7 +7453,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a188f421-3a52-41c6-8159-e9bd8e917c5e")
+		(uuid "a616fafd-3616-453d-9d1d-7ec3db97a93f")
 	)
 	(wire
 		(pts
@@ -7129,7 +7463,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1da9017b-dd9c-4a7c-b5cb-629090d731eb")
+		(uuid "25f1dd60-0b16-4534-bcf9-88ebf8bb1b88")
 	)
 	(label "GND"
 		(at 91.44 193.04 0)
@@ -7139,7 +7473,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "1a77fbb4-91f3-4f19-b6ba-e6f1055d14fb")
+		(uuid "f3e8ca6b-fe2e-4e25-bdf0-d5fbe6f9be4e")
 	)
 	(text "Q4 inverts PLUS; Q3 holds the base node low (laser off) unless PLUS is high."
 		(exclude_from_sim yes)
@@ -7150,7 +7484,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6442db8d-dac2-4dab-a58a-57bc08400da4")
+		(uuid "8248c885-e381-4a3c-bf78-b3cd752ad3a2")
 	)
 	(text ".tran 2n 9u 0 2n"
 		(exclude_from_sim no)
@@ -7161,7 +7495,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "94d8c912-f1bb-4b57-ae95-e8a87b5fd0d7")
+		(uuid "8f5b16b9-5b66-4929-9160-ca6ddf28172b")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -7173,7 +7507,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "7e4b2989-afec-40d8-be87-2fc5840f9fb0")
+		(uuid "d2154557-7887-40c3-9463-84ba76b75253")
 		(property "Reference" "#FLG01"
 			(at 292.1 114.3 0)
 			(show_name no)
@@ -7233,11 +7567,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "9aa37c26-63ec-473d-ab62-8a1b853a1636")
+			(uuid "fd8fd54f-428d-4524-bc40-03420a13686d")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "#FLG01")
 					(unit 1)
 				)
@@ -7252,7 +7586,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "720b3ad9-2bec-4352-8af8-f1cf96fa3726")
+		(uuid "869fab36-dae8-41c7-a60f-686ada2a1b94")
 	)
 	(label "+5V"
 		(at 289.56 115.57 0)
@@ -7262,7 +7596,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "da4e776b-5c5e-4170-8705-a33e9638cbae")
+		(uuid "80201e1f-8033-4b2b-b7a6-1627da5cf1c5")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -7274,7 +7608,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "81630742-adf2-4c6c-8216-36ddbabbbbb8")
+		(uuid "5a9ff263-8e35-4909-a1ed-4372f68b40c7")
 		(property "Reference" "#FLG02"
 			(at 292.1 127 0)
 			(show_name no)
@@ -7334,11 +7668,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "ba739f6f-717b-4a18-ab7c-a9c1569dec45")
+			(uuid "3504a24d-b2ca-4dff-bfea-41d0c15407dd")
 		)
 		(instances
 			(project "canary-laser-driver"
-				(path "/27843559-50de-48c6-aa16-2999da364117"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
 					(reference "#FLG02")
 					(unit 1)
 				)
@@ -7353,7 +7687,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "2ad2331a-626e-45bb-88d8-ee9b2913a921")
+		(uuid "608bea16-973b-4f9c-ae6a-6de629fc0a4d")
 	)
 	(label "GND"
 		(at 289.56 128.27 0)
@@ -7363,7 +7697,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7e15ba1b-d8ab-4ab4-a2de-97b278fd438b")
+		(uuid "243f2ff2-de08-4842-8cff-a777038d676a")
 	)
 	(sheet_instances
 		(path "/"
