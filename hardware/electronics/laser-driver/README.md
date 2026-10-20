@@ -90,10 +90,34 @@ the voltage across the load resistor gave the same value to within 3 % at the st
 - With a 20 Ω load the cap would not be reached (about 5 V in total would be used at 200 mA), so the 10 Ω load was used above 50 % duty. The 650 nm diode drops about 2.7 V at 0.2 A, like about 13 Ω.
 - The 3.3 V PWM level was 3.32 V peak to peak at 100.2 kHz (3.38 V maximum) at CTRL. The PWM from P1.36 gave an average at pin 3 within 2 % of the filter's calculation from 50 % duty up; below 50 % the readings were up to 49 mV above it.
 
+## Bench results with the laser diode (2026-10-20)
+
+The same breadboard circuit drove the 650 nm fibre-coupled laser (D2 fitted, red lead to the 5 V rail, cathode to Q1's collector), with PLUS from the PRU0 laser test firmware (30 µs pulses at 100 Hz, so
+a duty cycle of 0.3 %) and the PWM stepped up from 30 % duty. A photo-resistor (light-dependent resistor) in front of the fibre end gave a relative light reading; it responds over seconds, and
+its response is not linear in light, so the values show the trend, not a calibrated power. The 40 % and 50 % values were still falling when noted.
+
+| PWM duty | Peak current (Ve across R4 and R9, ÷ 5 Ω) | Photo-resistor | Conductance (1 ÷ resistance) |
+|---|---|---|---|
+| 0 %, 30 % | 0, 5 mA | over its range (same as dark) | |
+| 40 % | 30 mA | 25.3 MΩ, still falling | 0.040 µS |
+| 50 % | 57 mA | 12.1 MΩ, still falling | 0.083 µS |
+| 60 % | 90 mA | 7.55 MΩ | 0.132 µS |
+| 70 % | 117 mA | 5.55 MΩ | 0.180 µS |
+| 80 % | 146 mA | 4.40 MΩ | 0.227 µS |
+| 90 % | 173 mA | 3.62 MΩ | 0.276 µS |
+| 100 % | 198 mA | 3.20 MΩ | 0.313 µS |
+
+- The peak current with the laser matches the resistor-load values to within about 6 % (the table above in Bench results), so the driver behaves the same with the diode.
+- The light reading rises at every step up to 100 %, with no knee or droop; the last step rises a little less than the earlier ones. Extending the straight part of the curve back suggests the light starts near 6 mA, which
+  is only a rough figure.
+- A faint red glow was visible at 100 % (about 200 mA, 0.3 % duty). No light was visible at 30 or 50 mA, where the average light is lower.
+- The peak current of about 200 mA at 100 % duty was accepted for this laser on 2026-10-20: the laser ran continuously at that current from a bench supply, where it got warm, and the pulsed duty cycle is
+  far lower. The 100 % duty setting is the hardware cap if software fails.
+
 ## Not yet known
 
 - The simulation uses generic transistor and op-amp models and a diode fitted to the bench readings (2.1 V at 50 mA, 2.7 V at 0.2 A); the real parts, the
-  cable and the laser's own dynamics will differ. The breadboard check into a resistor is done (Bench results); the check with the diode, and with the cable, is not.
+  cable and the laser's own dynamics will differ. The breadboard checks into a resistor and with the laser diode are done (Bench results); the check with the cable is not.
 - The diode's rated current is unknown (the diode is unmarked). The cap of about 0.2 A (measured; the design aim was 0.18 A, from the LDR curve) is not a datasheet limit.
 - The PWM on P1.36 (EHRPWM2_A, `pwmchip1` on the PB2) is set through sysfs; its 3.3 V level and 100 kHz were checked on the scope (Bench results). The 3.3 V level is not a precision reference.
 - The firmware's PLUS pulse is 30 µs (a value from the earlier laser module); the 5 µs the design assumes needs a firmware change, and the current pulse is then about 5.7 µs.
