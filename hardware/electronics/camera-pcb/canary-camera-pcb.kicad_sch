@@ -4510,7 +4510,6 @@
 		(at 99.06 200.66)
 		(uuid "6dde545a-ea4f-43db-adc8-473a6dafd577")
 	)
-	
 	(no_connect
 		(at 99.06 198.12)
 		(uuid "6f8d8a5a-6a93-45eb-be37-9cddcdc7474c")
@@ -4757,7 +4756,6 @@
 		)
 		(uuid "33a38005-1395-450a-a421-bdf579feb3d7")
 	)
-	
 	(wire
 		(pts
 			(xy 297.18 54.61) (xy 297.18 57.15)
@@ -4768,7 +4766,6 @@
 		)
 		(uuid "35beba4c-94e8-4d25-8993-7346c5c927a7")
 	)
-	
 	
 	(wire
 		(pts
@@ -4850,7 +4847,6 @@
 		)
 		(uuid "5b45bcd3-6200-44b4-9751-1ec4b3151b27")
 	)
-	
 	(wire
 		(pts
 			(xy 347.98 46.99) (xy 347.98 44.45)
@@ -4931,7 +4927,6 @@
 		)
 		(uuid "772080df-b708-47fc-9359-9c54cb9755ea")
 	)
-	
 	(wire
 		(pts
 			(xy 139.7 139.7) (xy 139.7 142.24)
@@ -4952,7 +4947,6 @@
 		)
 		(uuid "85207f2d-c5f8-47aa-a136-3602821907c9")
 	)
-	
 	(wire
 		(pts
 			(xy 165.1 139.7) (xy 165.1 142.24)
@@ -5003,7 +4997,6 @@
 		)
 		(uuid "a5ac0dac-c509-4b67-a0c7-6ac704859c8a")
 	)
-	
 	(wire
 		(pts
 			(xy 236.22 180.34) (xy 233.68 180.34)
@@ -5154,7 +5147,6 @@
 		)
 		(uuid "ce248147-98a8-46c4-ae18-b025d2aa28af")
 	)
-	
 	(wire
 		(pts
 			(xy 185.42 172.72) (xy 182.88 172.72)
@@ -5195,7 +5187,6 @@
 		)
 		(uuid "d9f02095-f465-413e-8e00-958ca10103f9")
 	)
-	
 	(wire
 		(pts
 			(xy 134.62 50.8) (xy 132.08 50.8)
@@ -5336,7 +5327,6 @@
 		)
 		(uuid "0afd1da9-5a47-40df-b305-85c1649b6749")
 	)
-	
 	(label "I2C_SDA"
 		(at 228.6 229.87 180)
 		(effects
@@ -5507,7 +5497,6 @@
 		)
 		(uuid "485ccda9-7fcd-4799-b758-5e622517fc61")
 	)
-	
 	(label "GND"
 		(at 347.98 57.15 0)
 		(effects
@@ -5538,7 +5527,6 @@
 		)
 		(uuid "596b38a0-c932-468a-8a00-c80f154dfb4a")
 	)
-	
 	(label "GND"
 		(at 165.1 142.24 0)
 		(effects
@@ -5579,7 +5567,6 @@
 		)
 		(uuid "6ede6d3e-5106-4345-85ef-386325de97c8")
 	)
-	
 	(label "PWR_BTN"
 		(at 101.6 185.42 0)
 		(effects
@@ -5640,7 +5627,6 @@
 		)
 		(uuid "841cffe2-6d0b-450c-9973-a6eaf7492422")
 	)
-	
 	(label "VBAT"
 		(at 297.18 44.45 0)
 		(effects
@@ -5771,7 +5757,6 @@
 		)
 		(uuid "b53f05c4-85c3-472a-8498-d6860a03ac9e")
 	)
-	
 	(label "GND"
 		(at 182.88 231.14 180)
 		(effects
@@ -5883,7 +5868,6 @@
 		(uuid "dcac41d1-fbf0-47ea-bf2a-acaf8439a4e2")
 	)
 	
-	
 	(label "BAT_SENSE"
 		(at 297.18 57.15 0)
 		(effects
@@ -5944,7 +5928,6 @@
 		)
 		(uuid "f10be765-5244-4978-8805-c8d91e784a9e")
 	)
-	
 	(label "GND"
 		(at 233.68 180.34 180)
 		(effects
@@ -5975,7 +5958,6 @@
 		)
 		(uuid "fc6794c6-b997-47de-9cf8-194672f254b8")
 	)
-	
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x04")
 		(at 190.5 226.06 0)
@@ -6394,7 +6376,6 @@
 			)
 		)
 	)
-	
 	(symbol
 		(lib_id "Device:C")
 		(at 347.98 50.8 0)
@@ -8201,7 +8182,6 @@
 		(uuid "9af1b458-ca67-4416-93ed-120ec4c951d5")
 	)
 	
-	
 	(wire
 		(pts
 			(xy 236.22 185.42) (xy 233.68 185.42)
@@ -8222,7 +8202,6 @@
 		)
 		(uuid "6ce27bf0-8655-4961-8915-4be85f2d66d8")
 	)
-	
 	
 	
 	
@@ -8441,7 +8420,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "+5V"
+		(property "Value" "+5V_CAM"
 			(at 335.28 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8623,7 +8602,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3V3"
+		(property "Value" "VDD_3V3"
 			(at 360.68 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8805,7 +8784,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PLUS"
+		(property "Value" "LASER_PLUS"
 			(at 386.08 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8874,97 +8853,7 @@
 		)
 		(uuid "e6e22b83-7afd-497c-8a33-29eacd49f6d6")
 	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 401.32 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "62cf873e-98e1-4d84-87fe-5032108a5b77")
-		(property "Reference" "TP8"
-			(at 398.78 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "GND"
-			(at 398.78 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 401.32 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 401.32 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 401.32 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "07a0a5af-c6c6-47b8-9102-a5674c32a147")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP8")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "GND"
-		(at 401.32 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "19fdf1f3-1a91-454e-97bd-a775b46043bf")
-	)
+	
 	(text "Dock sense: USB_5V divider to P2.35 (AIN5)"
 		(exclude_from_sim no)
 		(at 236.22 128.27 0)
@@ -9488,7 +9377,6 @@
 	
 	
 	
-	
 	(wire
 		(pts
 			(xy 53.34 215.9) (xy 50.8 215.9)
@@ -9509,7 +9397,6 @@
 		)
 		(uuid "ba1e1eb4-87da-4f82-ac79-452328dba1d3")
 	)
-	
 	
 	
 	
@@ -9670,7 +9557,6 @@
 		)
 		(uuid "ea2ec640-0bd2-48e7-8c91-6ac18b2d2dcc")
 	)
-	
 	
 	
 	

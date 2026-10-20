@@ -99,7 +99,7 @@
                 <mxCell id="legend" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;" value="Colour = signal category: power (amber), USB data (blue), I2C (coral), PRU trigger (green), control GPIO (purple), ground (grey)" vertex="1">
                     <mxGeometry height="30" width="780" x="40" y="1060" as="geometry"/>
                 </mxCell>
-                <mxCell id="notes" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;whiteSpace=wrap;" value="Deliberately unconnected: P1.01 VIN_5V (powered from the battery), P1.05 USB1_VBUS, P1.24 and P2.13 VSYS; P2.26 NRESET is a candidate for breakout. Test points TP1-TP8: GND (two), VBAT, +5V_CAM, LASER_CTRL, VDD_3V3, PWR_BTN, LASER_PLUS. Source: hardware/electronics/netlist-and-bom-draft.md." vertex="1">
+                <mxCell id="notes" parent="1" style="text;html=1;fontSize=11;fontColor=#5F5E5A;whiteSpace=wrap;" value="Deliberately unconnected: P1.01 VIN_5V (powered from the battery), P1.05 USB1_VBUS, P1.24 and P2.13 VSYS; P2.26 NRESET is a candidate for breakout. Test points TP1-TP7 (underside, labelled): GND, VBAT, +5V_CAM, LASER_CTRL, VDD_3V3, PWR_BTN, LASER_PLUS. Source: hardware/electronics/netlist-and-bom-draft.md." vertex="1">
                     <mxGeometry height="50" width="780" x="40" y="1085" as="geometry"/>
                 </mxCell>
             </root>

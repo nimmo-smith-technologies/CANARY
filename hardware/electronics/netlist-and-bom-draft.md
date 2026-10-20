@@ -83,7 +83,7 @@ Exact manufacturer part numbers are **TBD**.
   side can be re-pinned for locally sourced batteries. The pads are sized for the 22 AWG pigtail wire, with a cable-tie slot
   or hole for strain relief.
 - **No reverse-polarity protection** on the battery input (decision of 2026-10-08). The user documentation must state
-  this prominently (section 6).
+  this prominently (section 6). The battery pads are labelled on the underside silkscreen: BAT+ (pad 1, the square pad) and BAT-, with the words NO REVERSE PROTECTION between them (2026-10-19).
 - F1, resettable fuse (PPTC) Bourns MF-RHT200/32 in series with BAT+ (between the battery pads and the VBAT node). Datasheet values at 23 °C: hold 2.0 A, trip 3.8 A, 32 V, 50 A maximum fault current, 0.045–0.110 Ω, maximum trip time 3.0 s at 12.5 A; hold current falls with temperature (the datasheet's MF-RHT200/32 derating row is internally inconsistent at the cold end; the MF-RHT200 row gives 1.46 A at 60 °C and 1.11 A at 85 °C). Radial disk, lead pitch 5.1 mm, 0.51 mm leads, body up to 9.4 x 14.0 x 3.0 mm, so it is mounted lying flat on the underside where the removed 9 V boost was, next to the RTC module. The footprint's two holes take a bare wire link in place of the fuse. The cell datasheet gives no overcurrent protection figures (the cell is described only as "with PCM"). The fuse does not protect against seawater ingress.
 - Reed switch (P2.12 to GND): on the board, on a long edge (section 4); see placement constraints below.
 
@@ -106,7 +106,7 @@ Passives:
 - Battery sense: 100 kΩ / 100 kΩ divider (R4, R5) from VBAT to P1.19, plus a filter capacitor (C1, value **TBD**).
 - Dock sense (decision of 2026-10-16; R8 and R9 100 kΩ, filter capacitor C2): a 100 kΩ / 100 kΩ divider from the USB_5V net (the receiver output at P1.07) to P2.35 (AIN5), plus a filter capacitor (value **TBD**, as for the battery sense). No firmware-readable signal tells whether the board is docked otherwise: the netlist has no charger status line, and the battery voltage alone cannot show it (on the 2026-10-09 dock run, 3663 mV at +0.03 A net and 3576 mV at -0.13 A net, about 0.5 Ω, against the cell's spread with state of charge). The ADC's scale in the board's driver is 0.8057 mV per count (3.3 V full scale for 4096 counts), and the battery divider's midpoint already reaches 2.1 V at 4.2 V, so the same divider is within range: 5.04 V (the receiver's high state) gives about 2.5 V, 4.4 V (the low state on a running board) about 2.2 V, and an absent receiver 0 V. Firmware (issue #24) treats a reading above about 1.5 V at the pin (3 V on USB_5V) as docked. The 200 kΩ load is about 25 µA at 5 V and only while the receiver is powered. P2.36 (AIN7) stays free.
 - Bulk capacitance at the 5 V boost input (C3): 100 µF 16 V aluminium electrolytic, radial, 5 mm diameter and 2.0 mm pitch (footprint `CP_Radial_D5.0mm_P2.00mm`; the kit's "5x11" is taken as diameter x length, to be confirmed on the part). Pololu recommends at least 33 µF close to the module input. C1 and C2 (the sense-divider filters) are 100 nF ceramic, 3 mm lead pitch (footprint `canary:C_Ceramic_P3.00mm`, measured on the kit's parts). C4 and C5 (9 V side) were removed. The DAC part and C6 were dropped on 2026-10-17 (PCF8591 no longer manufactured).
-- Test points (pads, 1.5 mm, top face at the far end of the board, short silkscreen names): GND (two), VBAT, +5V_CAM, LASER_CTRL (J_LASER pin 5), VDD_3V3, PWR_BTN, LASER_PLUS (TP1–TP8).
+- Test points (pads, 1.5 mm, on the underside in a block near the middle of the board, each labelled on the silkscreen with its full net name, not its reference): GND (one), VBAT, +5V_CAM, VDD_3V3, LASER_CTRL (J_LASER pin 5), LASER_PLUS, PWR_BTN (TP1–TP7). Moved from the top face on 2026-10-19.
 - Off-state current contributions from vendor figures (not measured): PMIC about 15–22 µA; U1V11F5 under 100 µA
   typical with SHDN low, plus about 40 µA through its pull-up and the 4.7 kΩ pull-down at 4.2 V. With the laser driver
   fed from the 5 V boost (which has no pass-through when disabled), the driver's 6–10 mA idle drain (measured on the bench,
@@ -149,7 +149,7 @@ Accepted (2026-10-08):
 
 - Bulk capacitance close to both boost inputs, for their start-up surge (parts to be ordered; section 4).
 - Wide copper on VBAT: the `Power_VBAT` net class (1.5 mm tracks) covers it; the battery return is the GND pours.
-- Test points on VBAT, +5V_CAM, LASER_CTRL, VDD_3V3, GND (two), PWR_BTN (P2.12) and LASER_PLUS (section 4).
+- Test points on VBAT, +5V_CAM, LASER_CTRL, VDD_3V3, GND (one), PWR_BTN (P2.12) and LASER_PLUS (section 4).
 - A resettable fuse in series with BAT+ (section 3), with a wire link as the option to omit it.
 
 Not adopted (2026-10-08):
@@ -169,4 +169,4 @@ Still a placement consideration:
 - Choices: the J_LASER and other JST part numbers, and #26. Values set from the Pi Hut resistor, ceramic and electrolytic kits (2026-10-18): R6 10 kΩ, C1 and C2 100 nF, C3 100 µF 16 V. J7 (the PWM/EN jumper) and R7 (the EN pull-down) were dropped on 2026-10-18. Still to check: the PWM output on P1.36 with a scope, and the PWM permissions after a reboot (the canary user could export and drive the channel on 2026-10-17 without root).
   capacitor value, the bulk capacitor parts and footprints, the J_LASER and other JST part numbers, and #26.
 - Mechanical checks: PH header height, wire-bend space under the PH connectors against the battery, dongle clearance over
-  the top-face test points and C1, the underside clearance of the flat-mounted fuse against the PB2 header pin tails.
+  C1, the underside clearance of the flat-mounted fuse against the PB2 header pin tails.
