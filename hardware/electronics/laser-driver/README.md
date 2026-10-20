@@ -123,6 +123,37 @@ its response is not linear in light, so the values show the trend, not a calibra
 - The peak current of about 200 mA at 100 % duty was accepted for this laser on 2026-10-20: the laser ran continuously at that current from a bench supply, where it got warm, and the pulsed duty cycle is
   far lower. The 100 % duty setting is the hardware cap if software fails.
 
+## Bench results with the camera as the detector (2026-10-20)
+
+The camera sensor (OV9281, 3 µm pixels, the bare fibre about 15 mm away, in a light-tight box) was used as a relative light detector with
+`src/canary/tools/laser_sweeps.py`: a 5 ms exposure, the laser pulse 3 ms after the camera trigger (inside the exposure window), gain 0 unless stated, spot patch of
+21 × 21 pixels at the centre of the laser spot minus a background patch away from it. The sensor compresses levels above about 150.
+
+| Pulse width (full current, about 200 mA) | Signal | Per µs |
+|---|---|---|
+| 3 µs | +6.0 | 2.0 |
+| 5 µs | +11.4 | 2.3 |
+| 10 µs | +25.9 | 2.6 |
+| 20 µs | +51.1 | 2.6 |
+| 50 µs | +101 | 2.0 |
+| 100 µs | +153 | 1.5 |
+
+| Duty at a 100 µs pulse | 30 % | 40 % | 50 % | 60 % | 70 % | 80 % | 90 % | 100 % |
+|---|---|---|---|---|---|---|---|---|
+| Signal | −3.4 | +19.9 | +56.2 | +84.9 | +106 | +125 | +142 | +153 |
+
+| Camera gain (3 µs, full current) | 0 | 25 | 50 | 75 | 100 |
+|---|---|---|---|---|---|
+| Black level | 46.8 | 68.4 | 90.2 | 112.8 | 135.4 |
+| Signal | +5.8 | +8.6 | +11.2 | +12.9 | +15.6 |
+| Noise per pixel | 0.12 | 0.17 | 0.36 | 0.42 | 0.54 |
+
+- Up to 20 µs the signal is proportional to the pulse width (about 2.5 levels per µs), so the optical pulse follows the current pulse; the fall-off at 50 and 100 µs is the sensor's compression.
+- The light against current is zero near 15 mA by a straight line through the 30 and 57 mA points, a low threshold, and then bends over (partly sensor compression). The laser's frame-to-frame spread is about 0.5 % at 50 to 100 µs.
+- Gain raises the black level and the noise about as fast as the signal (the signal to noise falls from 48 to 29 between gain 0 and 100), so it is of little use; gain 0 is the default.
+- At 3 µs the spot centre is only about 6 levels above the background, too little for fringes of a few per cent of the beam to span a whole count, and a 9 mm collimated beam would spread the same light over about 60 times the area. Longer pulses give more (20 µs about +51). The laser's real output
+  is far below a 50 mW rating by these numbers (cause unknown; the manufacturer has been asked for the datasheet).
+
 ## Not yet known
 
 - The simulation uses generic transistor and op-amp models and a diode fitted to the bench readings (2.1 V at 50 mA, 2.7 V at 0.2 A); the real parts, the

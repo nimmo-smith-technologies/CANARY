@@ -146,7 +146,8 @@ the exposure the camera uses is about 1.7 times the value set (the control is no
 measured yet. Two tools in `canary/tools/` were used: `laser_timing_scan.py` sweeps the laser offset and records the frame brightness at
 each step (every step power-cycles the camera, about 25 s, because the camera does not resume after the triggers are restarted under it;
 `--exposure-sweep` instead steps the exposure with the laser off), and `aim_helper.py` prints the position and size of the laser spot from the
-newest frame of a running acquisition. Room light changes distort frame-mean comparisons, so measure in a light-tight box.
+newest frame of a running acquisition. Room light changes distort frame-mean comparisons, so measure in a light-tight box. `laser_sweeps.py` runs short acquisitions over camera gain, laser pulse width and laser current and reports the spot signal, the background and the
+noise for each (about 25 s per setting); results are in `hardware/electronics/laser-driver/README.md`.
 
 ### Preview
 
