@@ -12,8 +12,8 @@ Every resistor below is in the Pi Hut Ultimate Resistor Kit (1/4 W metal film); 
 
 | Ref | Qty | Value / type | Package | Notes |
 |---|---|---|---|---|
-| Q1 | 1 | BC337 NPN, 45 V, 0.8 A (gain bin -25 or -40 preferred) | TO-92 | The current sink. Simulated with a gain of about 250. |
-| Q3, Q4 | 2 | BC547 NPN (B gain bin) | TO-92 | Gating and inverter. |
+| Q1 | 1 | BC337 NPN, 45 V, 0.8 A (gain bin -25 or -40 preferred), **straight leads** | TO-92 in-line (`TO-92_Inline`, leads 1.27 mm apart in a row) | The current sink. Simulated with a gain of about 250. |
+| Q3, Q4 | 2 | onsemi BC547BTA NPN (B gain bin), **formed leads** (ammo pack) | TO-92 in-line wide (`TO-92_Inline_Wide`: leads 2.54 mm apart in a row, 5.08 mm across the outer two). Q1's footprint has the leads 1.27 mm apart, so the two types do not fit each other's places without splaying or squeezing the legs. |
 | U1 | 1 | LM358 (N or P suffix) dual op-amp | DIP-8 | Follower. Unused second amplifier is wired. A DIP-8 socket is optional. |
 | D2 | 1 | 1N5819 Schottky, 40 V, 1 A | DO-41 | Reverse protection across the laser. |
 | R4, R9 | 2 | 10 Ω, 0.25 W | axial, 10.16 mm pitch | In parallel: 5 Ω emitter resistance; sets the current scale. |

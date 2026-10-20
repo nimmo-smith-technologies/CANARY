@@ -5082,7 +5082,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "BC337, straight leads 1.27 mm apart in a row. Do not fit the wide-lead BC547 here"
 			(at 203.2 120.65 0)
 			(hide yes)
 			(show_name no)
@@ -6870,7 +6870,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 			(at 88.9 160.02 0)
 			(hide yes)
 			(show_name no)
@@ -6894,7 +6894,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "BC547BTA, formed leads 2.54 mm apart in a row (5.08 mm across the outer two). Do not fit the straight-lead BC337 here"
 			(at 88.9 160.02 0)
 			(hide yes)
 			(show_name no)
@@ -7313,7 +7313,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 			(at 88.9 185.42 0)
 			(hide yes)
 			(show_name no)
@@ -7337,7 +7337,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "BC547BTA, formed leads 2.54 mm apart in a row (5.08 mm across the outer two). Do not fit the straight-lead BC337 here"
 			(at 88.9 185.42 0)
 			(hide yes)
 			(show_name no)
