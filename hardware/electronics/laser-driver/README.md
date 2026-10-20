@@ -21,7 +21,7 @@ Circuit (see `simulation/laser_driver.cir`):
   holds the line low when the PWM is off), C1 100 nF, then R8 10 kΩ and C4 100 nF.
 - An op-amp follower (LM358, DIP-8) buffers it; 470 Ω from its output feeds the base of Q1.
 - Q1 (small-power NPN, 0.8 A class such as a BC337) is the current sink: collector to the laser cathode, emitter through Re (two 10 Ω resistors in parallel, 5 Ω) to ground.
-  The current is about (base voltage − 0.85 V) / 5 Ω, so 100 % duty caps it near 0.18 A even if software fails.
+  The current is about (base voltage − Vbe) / 5 Ω, so 100 % duty caps it even if software fails: about 0.2 A as built and measured (see Bench results; the simulation, with a higher model Vbe of 0.85 V, gives 0.18 A).
 - Q4 inverts PLUS (4.7 kΩ base and collector resistors); Q3 pulls Q1's base to ground whenever PLUS is low, so the laser is off by default.
 - A Schottky diode across the laser protects it from reverse voltage; 100 µF and 100 nF decouple the 5 V at the board.
 
@@ -55,19 +55,48 @@ R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296Y) and R13 (100 kΩ
 stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omitted**:
 
 - R11 and R12 in series (12.2 kΩ) from +5 V to one end of RV1; RV1's other end to GND. That end of RV1 sits at 2.25 V, the same as full PWM duty, so RV1 turns the
-  current from 0 to the same cap of about 178 mA.
+  current from 0 to the same cap (about 200 mA measured with the PWM).
 - RV1's wiper goes to J3 pin 2 (NB, the op-amp input). R8 is left out so that the PWM filter does not load or fight the wiper; C4 stays and smooths the wiper.
 - R13 (100 kΩ from NB to GND) holds NB low if the wiper lifts off the track.
 - R1, R2 and C1 may stay fitted or be left out; with R8 omitted they no longer reach the op-amp. The CTRL line can stay connected to the PB2 with the PWM off.
 - PLUS gating is unchanged. Start with the wiper at the grounded end and raise it while watching the pulse (a resistor in place of the diode first).
 - J3 is do-not-populate by default; the header is soldered in only when the option is used.
 
+## Bench results (breadboard, 2026-10-20)
+
+The circuit was built on a breadboard on the PB2 and driven into a resistor in place of the laser (20 Ω, then 10 Ω from duty 60 % upward), with D2 not fitted. The supply was the 5 V camera boost. The PWM
+(100 kHz, P1.36) was set through sysfs; PLUS was the PRU0 laser test firmware (`pru/laser_trigger`: 30 µs pulses at 100 Hz). The current is the voltage across R4 and R9 in parallel (5 Ω) divided by 5 Ω;
+the voltage across the load resistor gave the same value to within 3 % at the steady-state points.
+
+| PWM duty | LM358 pin 3 (DC) | Peak current (30 µs pulse) | Simulated |
+|---|---|---|---|
+| 0 % | 0 V | 0 (also with PLUS low at 50 % duty) | 0 |
+| 10 % | 240 mV | | |
+| 20 % | 504 mV | | |
+| 30 % | 728 mV | about 5 mA (PLUS held high) | 2 mA |
+| 40 % | | about 34 mA (PLUS held high) | 24 mA |
+| 50 % | 1140 mV | 58 mA (20 Ω load); 64 mA with PLUS held high | 50 mA |
+| 60 % | | 96 mA | 76 mA |
+| 70 % | 1580 mV | 125 mA | 103 mA |
+| 80 % | | 150 mA | 128 mA |
+| 90 % | | 178 mA | 153 mA |
+| 100 % | 2220 mV | 200 mA | 178 mA |
+
+- The gate holds the laser off: with PLUS low and the PWM at 50 %, Q1's base read 0.02 V and no current flowed.
+- The measured current is above the simulation because the real BC337's base-emitter voltage is about 0.68 V where the simulation's model gives 0.85 V. The simulated 178 mA cap becomes about 200 mA.
+- Steady-state readings with PLUS held high ran about 10 % above the pulsed ones (Q1 warms); the pulsed values are the ones in the table.
+- Timing at 50 to 100 % duty: the current starts to rise about 0.66 to 0.68 µs after PLUS rises, and takes about 0.24 µs (50 %) growing to about 0.37 µs (100 %) to reach the top; it starts to fall about 1.36 µs after PLUS falls and takes about 50 ns. So a PLUS pulse gives a current pulse about 0.7 µs longer. The flat top is clean at every setting measured. The simulation gave 330 ns delay and a rise of 76 to 354 ns.
+- Ripple at the top of the pulse (10 mV, 5 µs period) and at LM358 pin 3 (about 12 mV at 0 % duty) equals what the scope shows with its probe tip on ground, so it is measurement pickup, not the circuit.
+- With a 20 Ω load the cap would not be reached (about 5 V in total would be used at 200 mA), so the 10 Ω load was used above 50 % duty. The 650 nm diode drops about 2.7 V at 0.2 A, like about 13 Ω.
+- The 3.3 V PWM level was 3.32 V peak to peak at 100.2 kHz (3.38 V maximum) at CTRL. The PWM from P1.36 gave an average at pin 3 within 2 % of the filter's calculation from 50 % duty up; below 50 % the readings were up to 49 mV above it.
+
 ## Not yet known
 
 - The simulation uses generic transistor and op-amp models and a diode fitted to the bench readings (2.1 V at 50 mA, 2.7 V at 0.2 A); the real parts, the
-  cable and the laser's own dynamics will differ. Build it on a breadboard and check the edges on the scope, first into a resistor, then the diode.
-- The diode's rated current is unknown (the diode is unmarked). The 0.18 A cap is a design choice from the LDR curve, not a datasheet limit.
-- The PWM on P1.36 (EHRPWM2_A, `pwmchip1` on the PB2) was started from the command line on 2026-10-17; its levels and frequency still need a scope check, and the 3.3 V level is not a precision reference.
+  cable and the laser's own dynamics will differ. The breadboard check into a resistor is done (Bench results); the check with the diode, and with the cable, is not.
+- The diode's rated current is unknown (the diode is unmarked). The cap of about 0.2 A (measured; the design aim was 0.18 A, from the LDR curve) is not a datasheet limit.
+- The PWM on P1.36 (EHRPWM2_A, `pwmchip1` on the PB2) is set through sysfs; its 3.3 V level and 100 kHz were checked on the scope (Bench results). The 3.3 V level is not a precision reference.
+- The firmware's PLUS pulse is 30 µs (a value from the earlier laser module); the 5 µs the design assumes needs a firmware change, and the current pulse is then about 5.7 µs.
 
 ## Looking at the simulation in KiCad
 
