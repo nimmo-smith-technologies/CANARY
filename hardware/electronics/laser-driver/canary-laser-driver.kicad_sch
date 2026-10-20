@@ -7699,6 +7699,254 @@
 		)
 		(uuid "243f2ff2-de08-4842-8cff-a777038d676a")
 	)
+(symbol
+		(lib_id "Device:R")
+		(at 246.38 148.59 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp yes)
+		(uuid "050152fc-7dc9-44d0-9417-1c1f802d8004")
+		(property "Reference" "R14"
+			(at 248.92 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10"
+			(at 248.92 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical"
+			(at 246.38 148.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 246.38 148.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Optional extra emitter resistor, in parallel with R4 and R9: with R14 and R15 fitted the four 10 ohm resistors give 2.5 ohm for a higher peak current (do not populate by default)"
+			(at 246.38 148.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "dbb03e16-3997-4fc7-805c-142eb81f52bc")
+		)
+		(pin "2"
+			(uuid "a547cbdd-7460-426d-a90d-5632d3493bd0")
+		)
+		(instances
+			(project "canary-laser-driver"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
+					(reference "R14")
+					(unit 1)
+				)
+			)
+		)
+	)
+(wire
+		(pts
+			(xy 246.38 144.78) (xy 246.38 142.24)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c2e60628-9b44-4907-86ec-d05f6c1081aa")
+	)
+(wire
+		(pts
+			(xy 246.38 152.4) (xy 246.38 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f916bc66-b82e-4cd7-adc6-ad7f1e1734fd")
+	)
+(label "EM"
+		(at 246.38 142.24 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c9a1964e-7e56-4bfa-8c75-cf4a37751b2d")
+	)
+(label "GND"
+		(at 246.38 154.94 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "cd2263cf-4093-4d29-9c5d-006852b4b5a3")
+	)
+(symbol
+		(lib_id "Device:R")
+		(at 259.08 148.59 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp yes)
+		(uuid "5dcea534-e26e-4a0b-b645-b401c9c418cb")
+		(property "Reference" "R15"
+			(at 261.62 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10"
+			(at 261.62 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical"
+			(at 259.08 148.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 259.08 148.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Optional extra emitter resistor, in parallel with R4 and R9: with R14 and R15 fitted the four 10 ohm resistors give 2.5 ohm for a higher peak current (do not populate by default)"
+			(at 259.08 148.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "531c216b-6328-403b-a1b6-ff519a394af4")
+		)
+		(pin "2"
+			(uuid "4dbc05cb-a383-4ee3-ae4e-4fc9672bd1a1")
+		)
+		(instances
+			(project "canary-laser-driver"
+				(path "/912ec4f0-5379-42af-94cd-b3dee7ab596f"
+					(reference "R15")
+					(unit 1)
+				)
+			)
+		)
+	)
+(wire
+		(pts
+			(xy 259.08 144.78) (xy 259.08 142.24)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f278229d-8d79-4e3c-8c40-2a3a86680409")
+	)
+(wire
+		(pts
+			(xy 259.08 152.4) (xy 259.08 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a2126156-73fc-4ee0-93b7-a607cceb0b4b")
+	)
+(label "EM"
+		(at 259.08 142.24 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "623a3cf3-0176-4686-b654-d4abe22f72a7")
+	)
+(label "GND"
+		(at 259.08 154.94 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "deb286ec-87b2-4f0b-999b-c876e90f5bcd")
+	)
 	(sheet_instances
 		(path "/"
 			(page "1")

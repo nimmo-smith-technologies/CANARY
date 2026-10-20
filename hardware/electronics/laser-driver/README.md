@@ -49,6 +49,15 @@ The real 100 kHz PWM at duty 0.5 settles to 5 % in 6.4 ms and 1 % in 9.4 ms, wit
 Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resistor Kit" (1/4 W metal film: 10 Ω, 20 Ω, 47 Ω, 100 Ω, 220 Ω, 330 Ω, 470 Ω, 1 kΩ, 2.2 kΩ, 4.7 kΩ, 10 kΩ, 22 kΩ, 47 kΩ,
 100 kΩ, 220 kΩ, 470 kΩ, 1 MΩ); Re is two 10 Ω in parallel because the kit has nothing between 0 Ω and 10 Ω. The capacitors, transistors, op-amp and diode are not in the kit.
 
+## Optional extra emitter resistors (higher peak current)
+
+R14 and R15 (10 Ω, standing up) are on the schematic and the board in parallel with R4 and R9, do-not-populate. With all four fitted the emitter resistance is
+2.5 Ω instead of 5 Ω, so the same control voltage gives about twice the current, which is the way to a higher peak current without a new layout. The 5 V
+supply limits how far this goes: the diode drops about 3.5 V at 0.4 A (extrapolated from the 2.7 V measured at 0.2 A), which leaves about 1.5 V for Q1 and the
+emitter resistance, so about 0.4 to 0.45 A is the most this circuit can pass from 5 V. Beyond that needs a higher supply voltage (the 9 V boost was removed from the camera-housing
+board), and the base resistor R3 (470 Ω) may also need a lower value. The two resistors are placed in free spots away from R4 and R9 and can be moved next to them when the board is routed.
+The diode's rated and pulsed current are not known (unmarked; to be requested from the manufacturer), so the drive current is not to be raised before that is known.
+
 ## Optional manual current set (trimmer in place of the PWM)
 
 R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296Y) and R13 (100 kΩ) are drawn on the schematic but are **not on the board**. They are built off the board (a small piece of
