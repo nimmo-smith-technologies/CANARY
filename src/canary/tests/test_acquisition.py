@@ -267,11 +267,11 @@ class SensorMetadataTests(unittest.TestCase):
         (self.tmp / "timing").mkdir()
         acq = acquisition.Acquisition(FakeHardware(clock, [{"frames": 10}]), self.tmp / "timing", count=1, clock=clock,
                                       out=lambda s: None, laser_duty=30.0, laser_offset_us=420.0, laser_pulse_us=8.0,
-                                      exposure_us=1000, write_frame=lambda p, y, d: p.write_text(d))
+                                      exposure_us=1000, gain=25, write_frame=lambda p, y, d: p.write_text(d))
         self.assertEqual(acq.run(), 0)
         text = next((self.tmp / "timing").glob("frame_*.tiff")).read_text()
-        self.assertIn(";laser_duty_pct=30;laser_pulse_us=8;laser_offset_us=420;exposure_us=1000;", text)
-        self.assertIn("8 us pulse 420 us after each trigger; exposure 1000 us", (self.tmp / "timing" / "events.log").read_text())
+        self.assertIn(";laser_duty_pct=30;laser_pulse_us=8;laser_offset_us=420;exposure_us=1000;gain=25;", text)
+        self.assertIn("8 us pulse 420 us after each trigger; exposure 1000 us, gain 25", (self.tmp / "timing" / "events.log").read_text())
 
     def test_the_laser_stays_untouched_by_default(self):
         clock = FakeClock()

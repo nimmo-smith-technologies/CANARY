@@ -130,14 +130,23 @@ the camera trigger (P2.04). Whether the laser emits is the current-set PWM: it s
 | `--laser-offset-us US` | 500 | PLUS rising edge after the camera trigger's rising edge (12 µs to 1 s, 40 ns steps) |
 | `--laser-pulse-us US` | 5 | PLUS width (0.04 to 100 µs, 40 ns steps) |
 | `--exposure-us US` | 10000 | camera exposure, rounded to the camera's 100 µs step (100 to 500000) |
+| `--gain N` | 0 | camera gain control (0 to 100); raises the noise as well as the signal |
 
 The offset and width are not compiled in: they are two values in the firmware image (`laser_params`, between marker words), and
 `hardware.py patch_laser_timing()` writes them into a copy of the image that is loaded for the run; the firmware keeps them inside
 limits whatever it is given (pulse at most 100 µs, ending 10 µs before the next trigger), so the values can be tuned without
 rebuilding. The PRU memory cannot be read back as the `canary` user (`/dev/mem` is refused), so the timing was checked on a scope
 (2026-10-20: 8 µs pulse 420 µs after the trigger, as set, with the laser duty at 0). Each frame's description records
-`laser_duty_pct`, `laser_pulse_us`, `laser_offset_us` and `exposure_us`. The camera's exposure window relative to the trigger is not known
+`laser_duty_pct`, `laser_pulse_us`, `laser_offset_us`, `exposure_us` and `gain`. The camera's exposure window relative to the trigger is not known
 yet, so the offset that places the pulse inside it has to be found by trying values.
+
+Bench measurements of the camera's exposure window (2026-10-20, the laser pulse as the probe, camera in its trigger mode): with the exposure set
+to 5 ms the window starts about 1.3 ms after the trigger's rising edge and lasts about 8 ms, and with 20 ms it lasts about 30 to 44 ms, so
+the exposure the camera uses is about 1.7 times the value set (the control is not in true 100 µs units). The start-time jitter has not been
+measured yet. Two tools in `canary/tools/` were used: `laser_timing_scan.py` sweeps the laser offset and records the frame brightness at
+each step (every step power-cycles the camera, about 25 s, because the camera does not resume after the triggers are restarted under it;
+`--exposure-sweep` instead steps the exposure with the laser off), and `aim_helper.py` prints the position and size of the laser spot from the
+newest frame of a running acquisition. Room light changes distort frame-mean comparisons, so measure in a light-tight box.
 
 ### Preview
 

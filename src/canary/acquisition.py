@@ -76,7 +76,7 @@ import shutil
 import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
-from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, HEIGHT, LASER_OFFSET_US, LASER_PULSE_US, PIXEL_UM,
+from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, GAIN_DEFAULT, GAIN_MAX, HEIGHT, LASER_OFFSET_US, LASER_PULSE_US, PIXEL_UM,
                       RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing)
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
@@ -184,12 +184,13 @@ class Acquisition:
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
                  system_id=None, status_file=None, status_interval=2.0,
                  min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1, laser_duty=0.0,
-                 laser_offset_us=LASER_OFFSET_US, laser_pulse_us=LASER_PULSE_US, exposure_us=EXPOSURE_DEFAULT_US):
+                 laser_offset_us=LASER_OFFSET_US, laser_pulse_us=LASER_PULSE_US, exposure_us=EXPOSURE_DEFAULT_US, gain=GAIN_DEFAULT):
         self.hw = hw
         self.laser_duty = laser_duty           # laser peak-current setting, percent PWM duty; 0 = laser off
         self.laser_offset_us = laser_offset_us # PLUS rising edge after the camera trigger's rising edge
         self.laser_pulse_us = laser_pulse_us   # PLUS width
         self.exposure_us = exposure_us         # the camera's exposure time
+        self.gain = gain                       # the camera's gain control, 0 to 100
         self.output_dir = Path(output_dir)
         self.count = count
         self.keep_every = keep_every           # one frame in this many is written (0.1 Hz is every fifth frame of a 0.5 Hz trigger)
@@ -325,8 +326,8 @@ class Acquisition:
             self.sensors.start()
         self.event("laser: {}".format(
             "off (duty 0)" if self.laser_duty <= 0 else
-            "duty {:g} % (100 % is about 200 mA), {:g} us pulse {:g} us after each trigger; exposure {:g} us".format(
-                self.laser_duty, self.laser_pulse_us, self.laser_offset_us, self.exposure_us)))
+            "duty {:g} % (100 % is about 200 mA), {:g} us pulse {:g} us after each trigger; exposure {:g} us, gain {:g}".format(
+                self.laser_duty, self.laser_pulse_us, self.laser_offset_us, self.exposure_us, self.gain)))
         self.hw.boost_on()
         if not self.hw.wait_camera(CAMERA_WAIT_S):
             self.event("the camera did not appear after the boost was enabled")
@@ -360,9 +361,9 @@ class Acquisition:
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
                 desc = ("seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};laser_duty_pct={:g};laser_pulse_us={:g};laser_offset_us={:g};"
-                        "exposure_us={:g};{};system_id={}").format(
+                        "exposure_us={:g};gain={:g};{};system_id={}").format(
                     self.written, now, self.target_hz, PIXEL_UM, self.laser_duty, self.laser_pulse_us, self.laser_offset_us,
-                    self.exposure_us, format_fields(p, t, age), self.system_id or "NA")
+                    self.exposure_us, self.gain, format_fields(p, t, age), self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, y_plane, desc)
                 try:
                     self.frame_bytes = os.path.getsize(self.output_dir / fname)
@@ -436,6 +437,8 @@ def main():
     parser.add_argument("--exposure-us", type=float, default=EXPOSURE_DEFAULT_US,
                         help="camera exposure time in microseconds (default %(default)g; the camera takes it in steps "
                              "of 100 us, from 100 to 500000)")
+    parser.add_argument("--gain", type=int, default=GAIN_DEFAULT,
+                        help="camera gain, 0 to 100 (default %(default)d); it raises the noise as well as the signal")
     parser.add_argument("--rate", type=float, default=5.0,
                         help="sampling rate in Hz: 5, 1, 0.5 or 0.1 (default 5); loads the matching PRU firmware")
     parser.add_argument("--keep-every", type=int, default=None,
@@ -466,6 +469,8 @@ def main():
         parser.error("--laser-duty must be between 0 and 100")
     if not EXPOSURE_MIN_US <= args.exposure_us <= EXPOSURE_MAX_US:
         parser.error("--exposure-us must be between {} and {}".format(EXPOSURE_MIN_US, EXPOSURE_MAX_US))
+    if not 0 <= args.gain <= GAIN_MAX:
+        parser.error("--gain must be between 0 and {}".format(GAIN_MAX))
     args.exposure_us = round(args.exposure_us / 100.0) * 100  # the camera's step
     try:
         args.laser_offset_us, args.laser_pulse_us = check_laser_timing(args.laser_offset_us, args.laser_pulse_us)
@@ -499,7 +504,7 @@ def main():
         sys.exit(EXIT_CAMERA_BUSY)
 
     hw = Hardware(device=args.device, remoteproc=args.remoteproc, firmware=args.firmware,
-                  use_boost=not args.no_boost, load_firmware=not args.no_load_firmware, exposure_us=args.exposure_us)
+                  use_boost=not args.no_boost, load_firmware=not args.no_load_firmware, exposure_us=args.exposure_us, gain=args.gain)
     print(f"Writing frames to {output_dir}")
     if args.count is None:
         print("Running until interrupted (Ctrl-C)...")
@@ -518,7 +523,7 @@ def main():
                       progress_interval=interval, sensors=sampler, system_id=system_id,
                       status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20), keep_every=keep,
                       laser_duty=args.laser_duty, laser_offset_us=args.laser_offset_us, laser_pulse_us=args.laser_pulse_us,
-                      exposure_us=args.exposure_us)
+                      exposure_us=args.exposure_us, gain=args.gain)
     code = acq.run()
     if bus is not None:
         bus.close()

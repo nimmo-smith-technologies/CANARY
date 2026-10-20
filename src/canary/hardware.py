@@ -119,6 +119,8 @@ LASER_OFFSET_MIN_US = 12.0   # just after the camera trigger's 10 us pulse
 EXPOSURE_DEFAULT_US = 10000  # the camera takes the exposure in units of 100 us (v4l2 exposure_time_absolute 1 to 5000)
 EXPOSURE_MIN_US = 100
 EXPOSURE_MAX_US = 500000
+GAIN_DEFAULT = 0   # the camera's gain control, 0 to 100 (v4l2 `gain`); more gain raises the noise with the signal
+GAIN_MAX = 100
 LASER_MARKER_A = 0x4C415331  # the marker words around laser_params in the firmware
 LASER_MARKER_B = 0x31534C41
 
@@ -282,9 +284,10 @@ class Camera:
 
     FIFO = Path("/tmp/canary_acquisition.fifo")
 
-    def __init__(self, device="/dev/video0", exposure_us=EXPOSURE_DEFAULT_US):
+    def __init__(self, device="/dev/video0", exposure_us=EXPOSURE_DEFAULT_US, gain=GAIN_DEFAULT):
         self.device = device
         self.exposure_us = exposure_us
+        self.gain = gain
         self._proc = None
         self._fd = None
         self._buf = bytearray()
@@ -320,6 +323,13 @@ class Camera:
             time.sleep(2)
         return False
 
+    def set_exposure_us(self, exposure_us):
+        """Change the exposure of a camera that is already set up (rounded to the camera's 100 us step)."""
+        self.exposure_us = exposure_us
+        subprocess.run(["v4l2-ctl", "-d", self.device, "-c",
+                        "exposure_time_absolute={}".format(max(1, int(round(exposure_us / 100.0))))],
+                       check=True, capture_output=True, timeout=30)
+
     def setup(self):
         for cmd in (
             ["v4l2-ctl", "-d", self.device, "--set-fmt-video",
@@ -327,6 +337,7 @@ class Camera:
             ["v4l2-ctl", "-d", self.device, "-c", "auto_exposure=1"],
             ["v4l2-ctl", "-d", self.device, "-c", "exposure_time_absolute={}".format(max(1, int(round(self.exposure_us / 100.0))))],
             ["v4l2-ctl", "-d", self.device, "-c", "exposure_dynamic_framerate=1"],
+            ["v4l2-ctl", "-d", self.device, "-c", "gain={}".format(int(self.gain))],
         ):
             subprocess.run(cmd, check=True, capture_output=True, timeout=30)
 
@@ -386,8 +397,8 @@ class Hardware:
     """The operations the acquisition loop needs, on the real board."""
 
     def __init__(self, device="/dev/video0", remoteproc="remoteproc1", firmware=None,
-                 use_boost=True, load_firmware=True, exposure_us=EXPOSURE_DEFAULT_US):
-        self.camera = Camera(device, exposure_us)
+                 use_boost=True, load_firmware=True, exposure_us=EXPOSURE_DEFAULT_US, gain=GAIN_DEFAULT):
+        self.camera = Camera(device, exposure_us, gain)
         self.pru = Pru(remoteproc, firmware)
         self.boost = Boost() if use_boost else None
         self.laser_pwm = LaserCurrentPwm()
