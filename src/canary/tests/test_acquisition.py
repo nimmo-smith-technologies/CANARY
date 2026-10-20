@@ -60,6 +60,7 @@ class FakeHardware:
             raise RuntimeError("camera busy")
 
     def triggers_start(self): self.calls.append("triggers_start")
+    def laser_set(self, percent): self.calls.append(("laser_set", percent))
     def triggers_stop(self): self.calls.append("triggers_stop")
 
     def start_stream(self):
@@ -248,6 +249,40 @@ class SensorMetadataTests(unittest.TestCase):
                                       out=lambda s: None, write_frame=lambda p, y, d: p.write_text(d))
         self.assertEqual(acq.run(), 0)
         self.assertIn(";rate_hz=0.5;", next((self.tmp / "slow").glob("frame_*.tiff")).read_text())
+
+    def test_laser_duty_is_set_after_the_triggers_start_and_recorded_in_every_frame(self):
+        clock = FakeClock()
+        (self.tmp / "laser").mkdir()
+        hw = FakeHardware(clock, [{"frames": 10}])
+        acq = acquisition.Acquisition(hw, self.tmp / "laser", count=2, clock=clock, out=lambda s: None, laser_duty=40.0,
+                                      write_frame=lambda p, y, d: p.write_text(d))
+        self.assertEqual(acq.run(), 0)
+        self.assertLess(hw.calls.index("triggers_start"), hw.calls.index(("laser_set", 40.0)))   # starting the triggers zeroes the PWM
+        texts = [f.read_text() for f in sorted((self.tmp / "laser").glob("frame_*.tiff"))]
+        self.assertTrue(all(";pixel_um=3;laser_duty_pct=40;laser_pulse_us=5;laser_offset_us=500;" in t for t in texts), texts)
+        self.assertIn("laser: duty 40 %", (self.tmp / "laser" / "events.log").read_text())
+
+    def test_timing_and_exposure_are_recorded_in_every_frame(self):
+        clock = FakeClock()
+        (self.tmp / "timing").mkdir()
+        acq = acquisition.Acquisition(FakeHardware(clock, [{"frames": 10}]), self.tmp / "timing", count=1, clock=clock,
+                                      out=lambda s: None, laser_duty=30.0, laser_offset_us=420.0, laser_pulse_us=8.0,
+                                      exposure_us=1000, write_frame=lambda p, y, d: p.write_text(d))
+        self.assertEqual(acq.run(), 0)
+        text = next((self.tmp / "timing").glob("frame_*.tiff")).read_text()
+        self.assertIn(";laser_duty_pct=30;laser_pulse_us=8;laser_offset_us=420;exposure_us=1000;", text)
+        self.assertIn("8 us pulse 420 us after each trigger; exposure 1000 us", (self.tmp / "timing" / "events.log").read_text())
+
+    def test_the_laser_stays_untouched_by_default(self):
+        clock = FakeClock()
+        (self.tmp / "nolaser").mkdir()
+        hw = FakeHardware(clock, [{"frames": 10}])
+        acq = acquisition.Acquisition(hw, self.tmp / "nolaser", count=1, clock=clock, out=lambda s: None,
+                                      write_frame=lambda p, y, d: p.write_text(d))
+        self.assertEqual(acq.run(), 0)
+        self.assertFalse([c for c in hw.calls if isinstance(c, tuple) and c[0] == "laser_set"])
+        self.assertIn(";laser_duty_pct=0;", next((self.tmp / "nolaser").glob("frame_*.tiff")).read_text())
+        self.assertIn("laser: off", (self.tmp / "nolaser" / "events.log").read_text())
 
     def test_one_frame_in_n_is_kept_when_the_trigger_is_faster_than_the_sampling_rate(self):
         clock = FakeClock()

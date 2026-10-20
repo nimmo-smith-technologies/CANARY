@@ -18,7 +18,7 @@ returns, until `boost off`:
 
     python3 hardware.py boost on|off|status
     python3 hardware.py pru stop|park|status   (park clears the outputs first; a plain stop leaves PLUS as it was)
-    python3 hardware.py pwm zero|status
+    python3 hardware.py pwm zero|status|set PERCENT
     python3 hardware.py safe
 
 The laser driver (hardware/electronics/laser-driver) emits only while all of three things are true: the camera boost is
@@ -29,7 +29,9 @@ always zeroed; the PRU and the boost are left alone while another process holds 
 The services run `safe` when they stop for any reason (ExecStopPost), and a boot unit runs it once.
 """
 import os
+import re
 import select
+import struct
 import subprocess
 import sys
 import time
@@ -46,6 +48,42 @@ RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 # give none), so 0.1 Hz is every fifth frame of the 0.5 Hz trigger. rate -> (trigger firmware tag, keep 1 frame in N).
 RATES_HZ = (5.0, 1.0, 0.5, 0.1)
 RATE_PLAN = {5.0: (None, 1), 1.0: ("1hz", 1), 0.5: ("0p5hz", 1), 0.1: ("0p5hz", 5)}
+
+
+def laser_iterations(us):
+    """A time in microseconds as the PRU's delay-loop iterations (resolution 40 ns)."""
+    return int(round(us * 1000.0 / LASER_NS_PER_ITERATION))
+
+
+def check_laser_timing(offset_us, pulse_us):
+    """The (offset, pulse) in microseconds as the PRU will run them, on its 40 ns grid; ValueError if outside the limits
+    the firmware enforces (pulse at most 100 us; offset after the camera trigger's pulse)."""
+    offset_us, pulse_us = float(offset_us), float(pulse_us)
+    if not LASER_OFFSET_MIN_US <= offset_us <= 1.0e6:
+        raise ValueError("the laser offset must be between {:g} us and 1 s".format(LASER_OFFSET_MIN_US))
+    if not 0.04 <= pulse_us <= LASER_PULSE_MAX_US:
+        raise ValueError("the laser pulse must be between 0.04 and {:g} us".format(LASER_PULSE_MAX_US))
+    return (laser_iterations(offset_us) * LASER_NS_PER_ITERATION / 1000.0,
+            laser_iterations(pulse_us) * LASER_NS_PER_ITERATION / 1000.0)
+
+
+def patch_laser_timing(src, dst, offset_us, pulse_us):
+    """Write a copy of the PRU firmware image `src` to `dst` with the laser offset and pulse width set (microseconds). The
+    two values sit between marker words in the image (laser_params in camera_trigger/main.c); the firmware itself keeps
+    them within safe limits. ValueError if they are out of range or the image has no such block."""
+    check_laser_timing(offset_us, pulse_us)
+    image = Path(src).read_bytes()
+    block = re.compile(re.escape(struct.pack("<I", LASER_MARKER_A)) + b".{8}" + re.escape(struct.pack("<I", LASER_MARKER_B)),
+                       re.DOTALL)
+    hits = [m.start() for m in block.finditer(image)]
+    if not hits:
+        raise ValueError("{} has no laser timing block (build the camera trigger firmware again)".format(src))
+    patched = bytearray(image)
+    for at in hits:
+        struct.pack_into("<II", patched, at + 4, laser_iterations(offset_us), laser_iterations(pulse_us))
+    Path(dst).parent.mkdir(parents=True, exist_ok=True)
+    Path(dst).write_bytes(bytes(patched))
+    return len(hits)
 
 
 def keep_every(rate_hz):
@@ -71,6 +109,18 @@ REMOTEPROC_DIR = Path("/sys/class/remoteproc")
 PWM_DIR = Path(os.environ.get("CANARY_PWM_DIR", "/sys/class/pwm"))
 PWM_CHIP = "pwmchip1"
 PWM_CHANNEL = 0
+PWM_PERIOD_NS = 10000  # 100 kHz
+# The laser pulse the camera_trigger firmware sends (src/pru/camera_trigger/main.c; keep in step with it).
+LASER_PULSE_US = 5.0       # defaults; both can be changed per run (patch_laser_timing)
+LASER_OFFSET_US = 500.0
+LASER_NS_PER_ITERATION = 40  # the PRU delay loop's calibrated step (src/pru/camera_trigger/main.c), so the timing's resolution
+LASER_PULSE_MAX_US = 100.0   # the firmware never sends a wider pulse
+LASER_OFFSET_MIN_US = 12.0   # just after the camera trigger's 10 us pulse
+EXPOSURE_DEFAULT_US = 10000  # the camera takes the exposure in units of 100 us (v4l2 exposure_time_absolute 1 to 5000)
+EXPOSURE_MIN_US = 100
+EXPOSURE_MAX_US = 500000
+LASER_MARKER_A = 0x4C415331  # the marker words around laser_params in the firmware
+LASER_MARKER_B = 0x31534C41
 
 
 class Boost:
@@ -139,6 +189,29 @@ class LaserCurrentPwm:
             except OSError:
                 ok = False
         return ok
+
+    def set(self, percent):
+        """Set the duty cycle in percent (0 to 100) at 100 kHz and enable the channel, exporting it first if needed. 0 is the
+        same as zero(). ValueError outside 0 to 100; OSError if sysfs cannot be written or the channel does not appear."""
+        percent = float(percent)
+        if not 0.0 <= percent <= 100.0:
+            raise ValueError("the laser duty must be between 0 and 100 percent")
+        if percent == 0.0:
+            if not self.zero():
+                raise OSError("could not zero the laser current PWM")
+            return
+        if not self.exported():
+            (self.dir.parent / "export").write_text(str(int(self.dir.name[3:])))
+            for _ in range(20):
+                if self.exported():
+                    break
+                time.sleep(0.05)
+            if not self.exported():
+                raise OSError("the PWM channel {} did not appear".format(self.dir))
+        (self.dir / "duty_cycle").write_text("0")  # a period shorter than the old duty is refused
+        (self.dir / "period").write_text(str(PWM_PERIOD_NS))
+        (self.dir / "duty_cycle").write_text(str(int(round(PWM_PERIOD_NS * percent / 100.0))))
+        (self.dir / "enable").write_text("1")
 
     def state(self):
         """'not exported', or 'duty D ns, enabled E' as read from sysfs."""
@@ -209,8 +282,9 @@ class Camera:
 
     FIFO = Path("/tmp/canary_acquisition.fifo")
 
-    def __init__(self, device="/dev/video0"):
+    def __init__(self, device="/dev/video0", exposure_us=EXPOSURE_DEFAULT_US):
         self.device = device
+        self.exposure_us = exposure_us
         self._proc = None
         self._fd = None
         self._buf = bytearray()
@@ -251,7 +325,7 @@ class Camera:
             ["v4l2-ctl", "-d", self.device, "--set-fmt-video",
              f"width={WIDTH},height={HEIGHT},pixelformat=YUYV"],
             ["v4l2-ctl", "-d", self.device, "-c", "auto_exposure=1"],
-            ["v4l2-ctl", "-d", self.device, "-c", "exposure_time_absolute=100"],
+            ["v4l2-ctl", "-d", self.device, "-c", "exposure_time_absolute={}".format(max(1, int(round(self.exposure_us / 100.0))))],
             ["v4l2-ctl", "-d", self.device, "-c", "exposure_dynamic_framerate=1"],
         ):
             subprocess.run(cmd, check=True, capture_output=True, timeout=30)
@@ -312,8 +386,8 @@ class Hardware:
     """The operations the acquisition loop needs, on the real board."""
 
     def __init__(self, device="/dev/video0", remoteproc="remoteproc1", firmware=None,
-                 use_boost=True, load_firmware=True):
-        self.camera = Camera(device)
+                 use_boost=True, load_firmware=True, exposure_us=EXPOSURE_DEFAULT_US):
+        self.camera = Camera(device, exposure_us)
         self.pru = Pru(remoteproc, firmware)
         self.boost = Boost() if use_boost else None
         self.laser_pwm = LaserCurrentPwm()
@@ -335,6 +409,11 @@ class Hardware:
         if not self.camera.free():
             raise RuntimeError(f"{self.camera.device} busy, could not clear")
         self.camera.setup()
+
+    def laser_set(self, percent):
+        """Set the laser current-set PWM (percent duty). With the PRU's PLUS pulses and the camera boost on, the laser then
+        emits at that peak current; 0 means no current."""
+        self.laser_pwm.set(percent)
 
     def triggers_start(self):
         self.laser_pwm.zero()  # a setting left by an earlier run must not carry into this one
@@ -419,6 +498,15 @@ def _cli(argv):
         elif argv[1] == "park":
             print("outputs forced low:", p.park())
         print("PRU0:", p.state())
+        return 0
+    if len(argv) == 3 and argv[:2] == ["pwm", "set"]:
+        pwm = LaserCurrentPwm()
+        try:
+            pwm.set(argv[2])
+        except (ValueError, OSError) as e:
+            print("laser current PWM not set:", e)
+            return 1
+        print("laser current PWM:", pwm.state())
         return 0
     if len(argv) >= 2 and argv[0] == "pwm" and argv[1] in ("zero", "status"):
         pwm = LaserCurrentPwm()

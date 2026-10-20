@@ -63,6 +63,7 @@ import hashlib
 import signal
 import struct
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -75,7 +76,8 @@ import shutil
 import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
-from hardware import HEIGHT, PIXEL_UM, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, keep_every
+from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, HEIGHT, LASER_OFFSET_US, LASER_PULSE_US, PIXEL_UM,
+                      RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing)
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
 
@@ -181,8 +183,13 @@ class Acquisition:
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
                  system_id=None, status_file=None, status_interval=2.0,
-                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1):
+                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1, laser_duty=0.0,
+                 laser_offset_us=LASER_OFFSET_US, laser_pulse_us=LASER_PULSE_US, exposure_us=EXPOSURE_DEFAULT_US):
         self.hw = hw
+        self.laser_duty = laser_duty           # laser peak-current setting, percent PWM duty; 0 = laser off
+        self.laser_offset_us = laser_offset_us # PLUS rising edge after the camera trigger's rising edge
+        self.laser_pulse_us = laser_pulse_us   # PLUS width
+        self.exposure_us = exposure_us         # the camera's exposure time
         self.output_dir = Path(output_dir)
         self.count = count
         self.keep_every = keep_every           # one frame in this many is written (0.1 Hz is every fifth frame of a 0.5 Hz trigger)
@@ -226,6 +233,8 @@ class Acquisition:
     def _start_capture(self):
         self.hw.camera_setup()
         self.hw.triggers_start()
+        if self.laser_duty > 0:
+            self.hw.laser_set(self.laser_duty)  # after the triggers: starting them zeroes the PWM
         self.hw.start_stream()
         self.rate.reset()
 
@@ -314,6 +323,10 @@ class Acquisition:
         if self.sensors is not None:
             self.sensors.on_event = self.event
             self.sensors.start()
+        self.event("laser: {}".format(
+            "off (duty 0)" if self.laser_duty <= 0 else
+            "duty {:g} % (100 % is about 200 mA), {:g} us pulse {:g} us after each trigger; exposure {:g} us".format(
+                self.laser_duty, self.laser_pulse_us, self.laser_offset_us, self.exposure_us)))
         self.hw.boost_on()
         if not self.hw.wait_camera(CAMERA_WAIT_S):
             self.event("the camera did not appear after the boost was enabled")
@@ -346,8 +359,10 @@ class Acquisition:
                 fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
-                desc = "seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};{};system_id={}".format(
-                    self.written, now, self.target_hz, PIXEL_UM, format_fields(p, t, age), self.system_id or "NA")
+                desc = ("seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};laser_duty_pct={:g};laser_pulse_us={:g};laser_offset_us={:g};"
+                        "exposure_us={:g};{};system_id={}").format(
+                    self.written, now, self.target_hz, PIXEL_UM, self.laser_duty, self.laser_pulse_us, self.laser_offset_us,
+                    self.exposure_us, format_fields(p, t, age), self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, y_plane, desc)
                 try:
                     self.frame_bytes = os.path.getsize(self.output_dir / fname)
@@ -410,6 +425,17 @@ def main():
     parser.add_argument("--remoteproc", default="remoteproc1")
     parser.add_argument("--no-load-firmware", action="store_true",
                         help="skip loading PRU firmware (assume it is already running)")
+    parser.add_argument("--laser-duty", type=float, default=0.0,
+                        help="laser peak-current setting as percent PWM duty (0 to 100, default 0 = the laser stays off; "
+                             "100 is about 200 mA); the firmware pulses PLUS each frame, the PWM sets the current")
+    parser.add_argument("--laser-offset-us", type=float, default=LASER_OFFSET_US,
+                        help="microseconds from the camera trigger's rising edge to the laser PLUS rising edge "
+                             "(default %(default)g; resolution 0.04 us)")
+    parser.add_argument("--laser-pulse-us", type=float, default=LASER_PULSE_US,
+                        help="laser PLUS width in microseconds (default %(default)g; at most 100; resolution 0.04 us)")
+    parser.add_argument("--exposure-us", type=float, default=EXPOSURE_DEFAULT_US,
+                        help="camera exposure time in microseconds (default %(default)g; the camera takes it in steps "
+                             "of 100 us, from 100 to 500000)")
     parser.add_argument("--rate", type=float, default=5.0,
                         help="sampling rate in Hz: 5, 1, 0.5 or 0.1 (default 5); loads the matching PRU firmware")
     parser.add_argument("--keep-every", type=int, default=None,
@@ -436,6 +462,15 @@ def main():
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
+    if not 0.0 <= args.laser_duty <= 100.0:
+        parser.error("--laser-duty must be between 0 and 100")
+    if not EXPOSURE_MIN_US <= args.exposure_us <= EXPOSURE_MAX_US:
+        parser.error("--exposure-us must be between {} and {}".format(EXPOSURE_MIN_US, EXPOSURE_MAX_US))
+    args.exposure_us = round(args.exposure_us / 100.0) * 100  # the camera's step
+    try:
+        args.laser_offset_us, args.laser_pulse_us = check_laser_timing(args.laser_offset_us, args.laser_pulse_us)
+    except ValueError as e:
+        parser.error(str(e))
     keep = args.keep_every
     if args.firmware is None and not args.no_load_firmware:
         try:
@@ -448,6 +483,11 @@ def main():
     signal.signal(signal.SIGINT, _handle_stop_signal)
     signal.signal(signal.SIGTERM, _handle_stop_signal)
 
+    if args.firmware is not None and (args.laser_offset_us != LASER_OFFSET_US or args.laser_pulse_us != LASER_PULSE_US):
+        # a copy of the firmware with the requested laser timing; load.sh copies it into /lib/firmware/pru under this name
+        patched = Path(tempfile.gettempdir()) / "canary-fw" / "camera_trigger_laser.out"
+        patch_laser_timing(args.firmware, patched, args.laser_offset_us, args.laser_pulse_us)
+        args.firmware = str(patched)
     output_dir = Path(args.output_dir) if args.output_dir else (
         datastore.default_output_root() / time.strftime("%Y%m%dT%H%M%S", time.gmtime()))
     interval = args.progress_interval if args.progress_interval else (2.0 if sys.stdout.isatty() else 10.0)
@@ -459,7 +499,7 @@ def main():
         sys.exit(EXIT_CAMERA_BUSY)
 
     hw = Hardware(device=args.device, remoteproc=args.remoteproc, firmware=args.firmware,
-                  use_boost=not args.no_boost, load_firmware=not args.no_load_firmware)
+                  use_boost=not args.no_boost, load_firmware=not args.no_load_firmware, exposure_us=args.exposure_us)
     print(f"Writing frames to {output_dir}")
     if args.count is None:
         print("Running until interrupted (Ctrl-C)...")
@@ -476,7 +516,9 @@ def main():
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
                       progress_interval=interval, sensors=sampler, system_id=system_id,
-                      status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20), keep_every=keep)
+                      status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20), keep_every=keep,
+                      laser_duty=args.laser_duty, laser_offset_us=args.laser_offset_us, laser_pulse_us=args.laser_pulse_us,
+                      exposure_us=args.exposure_us)
     code = acq.run()
     if bus is not None:
         bus.close()

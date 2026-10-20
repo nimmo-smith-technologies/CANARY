@@ -55,6 +55,85 @@ class TestLaserCurrentPwm(unittest.TestCase):
             self.assertEqual((d / "enable").read_text(), "0")  # the other write is still tried
 
 
+class TestLaserCurrentPwmSet(unittest.TestCase):
+    def test_set_writes_period_duty_and_enable(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = fake_pwm(root, duty="0", enable="0")
+            hardware.LaserCurrentPwm(pwm_dir=root).set(37.5)
+            self.assertEqual((d / "period").read_text(), "10000")
+            self.assertEqual((d / "duty_cycle").read_text(), "3750")
+            self.assertEqual((d / "enable").read_text(), "1")
+
+    def test_set_zero_is_zero(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = fake_pwm(root)
+            hardware.LaserCurrentPwm(pwm_dir=root).set(0)
+            self.assertEqual((d / "duty_cycle").read_text(), "0")
+            self.assertEqual((d / "enable").read_text(), "0")
+
+    def test_out_of_range_is_refused_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = fake_pwm(root)
+            for bad in (-1, 100.5, "x"):
+                with self.assertRaises(ValueError):
+                    hardware.LaserCurrentPwm(pwm_dir=root).set(bad)
+            self.assertEqual((d / "duty_cycle").read_text(), "5000")
+
+    def test_a_channel_that_does_not_appear_is_an_error(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "pwmchip1").mkdir()
+            (Path(root) / "pwmchip1" / "export").write_text("")
+            with mock.patch.object(hardware.time, "sleep"), self.assertRaises(OSError):
+                hardware.LaserCurrentPwm(pwm_dir=root).set(50)
+
+
+class TestLaserTiming(unittest.TestCase):
+    def image(self, tmp, offset=12500, pulse=125, copies=1):
+        block = hardware.struct.pack("<IIII", hardware.LASER_MARKER_A, offset, pulse, hardware.LASER_MARKER_B)
+        path = Path(tmp) / "fw.out"
+        path.write_bytes(b"\x7fELF" + b"\x00" * 20 + (block + b"\xab" * 7) * copies + b"tail")
+        return path
+
+    def test_check_snaps_to_the_40_ns_grid(self):
+        self.assertEqual(hardware.check_laser_timing(500.0, 5.0), (500.0, 5.0))
+        off, pulse = hardware.check_laser_timing(500.03, 5.07)
+        self.assertAlmostEqual(off, 500.04)
+        self.assertAlmostEqual(pulse, 5.08)
+
+    def test_check_refuses_values_outside_the_limits(self):
+        for off, pulse in ((11.9, 5), (500, 100.1), (500, 0.01), (2e6, 5), (500, -1)):
+            with self.assertRaises(ValueError):
+                hardware.check_laser_timing(off, pulse)
+
+    def test_patch_writes_the_iterations_between_the_markers_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.image(tmp)
+            dst = Path(tmp) / "sub" / "out.out"
+            self.assertEqual(hardware.patch_laser_timing(src, dst, 250.0, 2.5), 1)
+            a, b = src.read_bytes(), dst.read_bytes()
+            self.assertEqual(len(a), len(b))
+            at = a.index(hardware.struct.pack("<I", hardware.LASER_MARKER_A))
+            self.assertEqual(hardware.struct.unpack_from("<IIII", b, at),
+                             (hardware.LASER_MARKER_A, 6250, 62, hardware.LASER_MARKER_B))   # 250 us and 2.5 us in 40 ns steps (2.5 -> 62.5 -> 62)
+            self.assertEqual(a[:at], b[:at])
+            self.assertEqual(a[at + 16:], b[at + 16:])
+
+    def test_patch_changes_every_copy_of_the_block(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.image(tmp, copies=2)
+            self.assertEqual(hardware.patch_laser_timing(src, Path(tmp) / "o.out", 100.0, 10.0), 2)
+
+    def test_patch_refuses_an_image_without_the_block_and_out_of_range_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bare = Path(tmp) / "bare.out"
+            bare.write_bytes(b"no block here")
+            with self.assertRaises(ValueError):
+                hardware.patch_laser_timing(bare, Path(tmp) / "o.out", 500, 5)
+            with self.assertRaises(ValueError):
+                hardware.patch_laser_timing(self.image(tmp), Path(tmp) / "o.out", 500, 200)
+            self.assertFalse((Path(tmp) / "o.out").exists())
+
+
 class TestSafeState(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

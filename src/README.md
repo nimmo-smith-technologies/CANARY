@@ -118,6 +118,27 @@ PWM, parked the PRU and switched the boost off); and P2.02 on a scope after `pru
 acquisition does not yet drive the laser: the sampling firmware pulses only the camera trigger and nothing in the loop sets the
 PWM or PLUS, so these checks exercise the state handling, not any emission; the PWM and PRU were set by hand and PLUS stayed low.
 
+### Laser and exposure settings
+
+The camera trigger firmware (`pru/camera_trigger`) also pulses the laser driver's PLUS input (P2.02) once per frame, a set time after
+the camera trigger (P2.04). Whether the laser emits is the current-set PWM: it stays at zero unless a run asks for a duty. Options of
+`canary/acquisition.py` (run by hand over ssh for now; the web interface and the sampling service do not pass them yet):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--laser-duty PERCENT` | 0 | PWM duty (0 to 100); 100 is about 200 mA peak (see `hardware/electronics/laser-driver/README.md`); 0 keeps the laser off |
+| `--laser-offset-us US` | 500 | PLUS rising edge after the camera trigger's rising edge (12 µs to 1 s, 40 ns steps) |
+| `--laser-pulse-us US` | 5 | PLUS width (0.04 to 100 µs, 40 ns steps) |
+| `--exposure-us US` | 10000 | camera exposure, rounded to the camera's 100 µs step (100 to 500000) |
+
+The offset and width are not compiled in: they are two values in the firmware image (`laser_params`, between marker words), and
+`hardware.py patch_laser_timing()` writes them into a copy of the image that is loaded for the run; the firmware keeps them inside
+limits whatever it is given (pulse at most 100 µs, ending 10 µs before the next trigger), so the values can be tuned without
+rebuilding. The PRU memory cannot be read back as the `canary` user (`/dev/mem` is refused), so the timing was checked on a scope
+(2026-10-20: 8 µs pulse 420 µs after the trigger, as set, with the laser duty at 0). Each frame's description records
+`laser_duty_pct`, `laser_pulse_us`, `laser_offset_us` and `exposure_us`. The camera's exposure window relative to the trigger is not known
+yet, so the offset that places the pulse inside it has to be found by trying values.
+
 ### Preview
 
 The Preview page (`/preview`, issue #40) reconstructs one plane of a hologram at a time, on request, for
