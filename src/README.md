@@ -127,9 +127,9 @@ the camera trigger (P2.04). Whether the laser emits is the current-set PWM: it s
 | Option | Default | Meaning |
 |---|---|---|
 | `--laser-duty PERCENT` | 0 | PWM duty (0 to 100); 100 is about 200 mA peak (see `hardware/electronics/laser-driver/README.md`); 0 keeps the laser off |
-| `--laser-offset-us US` | 500 | PLUS rising edge after the camera trigger's rising edge (12 µs to 1 s, 40 ns steps) |
+| `--laser-offset-us US` | 1350 | PLUS rising edge after the camera trigger's rising edge (12 µs to 1 s, 40 ns steps); 1350 is the middle of the camera's exposure window at the minimum exposure |
 | `--laser-pulse-us US` | 5 | PLUS width (0.04 to 100 µs, 40 ns steps) |
-| `--exposure-us US` | 10000 | camera exposure, rounded to the camera's 100 µs step (100 to 500000) |
+| `--exposure-us US` | 100 with the laser on, 10000 without | camera exposure setting, rounded to the camera's 100 µs step (100 to 500000); the real exposure is about 1.7 times the setting (200 µs at the minimum) |
 | `--gain N` | 0 | camera gain control (0 to 100); raises the noise as well as the signal |
 
 The offset and width are not compiled in: they are two values in the firmware image (`laser_params`, between marker words), and
@@ -137,13 +137,17 @@ The offset and width are not compiled in: they are two values in the firmware im
 limits whatever it is given (pulse at most 100 µs, ending 10 µs before the next trigger), so the values can be tuned without
 rebuilding. The PRU memory cannot be read back as the `canary` user (`/dev/mem` is refused), so the timing was checked on a scope
 (2026-10-20: 8 µs pulse 420 µs after the trigger, as set, with the laser duty at 0). Each frame's description records
-`laser_duty_pct`, `laser_pulse_us`, `laser_offset_us`, `exposure_us` and `gain`. The camera's exposure window relative to the trigger is not known
-yet, so the offset that places the pulse inside it has to be found by trying values.
+`laser_duty_pct`, `laser_pulse_us`, `laser_offset_us`, `exposure_us` and `gain`. The default offset places a pulse in the middle of the camera's exposure window at the
+minimum exposure (measured; see below).
 
 Bench measurements of the camera's exposure window (2026-10-20, the laser pulse as the probe, camera in its trigger mode): with the exposure set
 to 5 ms the window starts about 1.3 ms after the trigger's rising edge and lasts about 8 ms, and with 20 ms it lasts about 30 to 44 ms, so
-the exposure the camera uses is about 1.7 times the value set (the control is not in true 100 µs units). The start-time jitter has not been
-measured yet. Two tools in `canary/tools/` were used: `laser_timing_scan.py` sweeps the laser offset and records the frame brightness at
+the exposure the camera uses is about 1.7 times the value set (the control is not in true 100 µs units). At the minimum setting (100) a fine scan
+(25 µs steps, 100 µs pulse) shows the window from about 1.25 ms to 1.45 ms after the trigger, about 200 µs long. Its start is steady: over 260 frames
+at 5 Hz with the pulse on the rising edge, the spread of the brightness beyond the laser's own noise (measured on the plateau) corresponds to at most
+0.8 µs rms of timing jitter, with no drift above 0.3 % over about a minute. A 3 to 5 µs pulse therefore sits in the middle of the window, at the default
+offset of 1350 µs, with about ±90 µs of margin. The window may shift with temperature or camera state and has not been checked over a longer time or
+across temperature. Two tools in `canary/tools/` were used: `laser_timing_scan.py` sweeps the laser offset and records the frame brightness at
 each step (every step power-cycles the camera, about 25 s, because the camera does not resume after the triggers are restarted under it;
 `--exposure-sweep` instead steps the exposure with the laser off), and `aim_helper.py` prints the position and size of the laser spot from the
 newest frame of a running acquisition. Room light changes distort frame-mean comparisons, so measure in a light-tight box. `laser_sweeps.py` runs short acquisitions over camera gain, laser pulse width and laser current and reports the spot signal, the background and the

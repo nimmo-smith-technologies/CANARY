@@ -259,7 +259,7 @@ class SensorMetadataTests(unittest.TestCase):
         self.assertEqual(acq.run(), 0)
         self.assertLess(hw.calls.index("triggers_start"), hw.calls.index(("laser_set", 40.0)))   # starting the triggers zeroes the PWM
         texts = [f.read_text() for f in sorted((self.tmp / "laser").glob("frame_*.tiff"))]
-        self.assertTrue(all(";pixel_um=3;laser_duty_pct=40;laser_pulse_us=5;laser_offset_us=500;" in t for t in texts), texts)
+        self.assertTrue(all(";pixel_um=3;laser_duty_pct=40;laser_pulse_us=5;laser_offset_us=1350;" in t for t in texts), texts)
         self.assertIn("laser: duty 40 %", (self.tmp / "laser" / "events.log").read_text())
 
     def test_timing_and_exposure_are_recorded_in_every_frame(self):
@@ -272,6 +272,10 @@ class SensorMetadataTests(unittest.TestCase):
         text = next((self.tmp / "timing").glob("frame_*.tiff")).read_text()
         self.assertIn(";laser_duty_pct=30;laser_pulse_us=8;laser_offset_us=420;exposure_us=1000;gain=25;", text)
         self.assertIn("8 us pulse 420 us after each trigger; exposure 1000 us, gain 25", (self.tmp / "timing" / "events.log").read_text())
+
+    def test_default_exposure_is_the_minimum_with_the_laser_on_and_10_ms_without(self):
+        self.assertEqual(acquisition.default_exposure_us(0), 10000)
+        self.assertEqual(acquisition.default_exposure_us(35), 100)
 
     def test_the_laser_stays_untouched_by_default(self):
         clock = FakeClock()

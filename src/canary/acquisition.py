@@ -413,6 +413,11 @@ class Acquisition:
                 self.out("shutdown step failed: {!r}".format(exc))
 
 
+def default_exposure_us(laser_duty):
+    """The exposure when none is asked for: the minimum with the laser on (the room light is rejected best), the old 10 ms without."""
+    return EXPOSURE_MIN_US if laser_duty > 0 else EXPOSURE_DEFAULT_US
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", default="/dev/video0")
@@ -434,9 +439,10 @@ def main():
                              "(default %(default)g; resolution 0.04 us)")
     parser.add_argument("--laser-pulse-us", type=float, default=LASER_PULSE_US,
                         help="laser PLUS width in microseconds (default %(default)g; at most 100; resolution 0.04 us)")
-    parser.add_argument("--exposure-us", type=float, default=EXPOSURE_DEFAULT_US,
-                        help="camera exposure time in microseconds (default %(default)g; the camera takes it in steps "
-                             "of 100 us, from 100 to 500000)")
+    parser.add_argument("--exposure-us", type=float, default=None,
+                        help="camera exposure time in microseconds (the camera takes it in steps of 100 us, from 100 to "
+                             "500000; the real exposure is about 1.7 times the value). Default: %g, the minimum, when the laser is "
+                             "on (--laser-duty above 0), so the room light is rejected; %g otherwise" % (EXPOSURE_MIN_US, EXPOSURE_DEFAULT_US))
     parser.add_argument("--gain", type=int, default=GAIN_DEFAULT,
                         help="camera gain, 0 to 100 (default %(default)d); it raises the noise as well as the signal")
     parser.add_argument("--rate", type=float, default=5.0,
@@ -467,6 +473,8 @@ def main():
     args = parser.parse_args()
     if not 0.0 <= args.laser_duty <= 100.0:
         parser.error("--laser-duty must be between 0 and 100")
+    if args.exposure_us is None:
+        args.exposure_us = default_exposure_us(args.laser_duty)
     if not EXPOSURE_MIN_US <= args.exposure_us <= EXPOSURE_MAX_US:
         parser.error("--exposure-us must be between {} and {}".format(EXPOSURE_MIN_US, EXPOSURE_MAX_US))
     if not 0 <= args.gain <= GAIN_MAX:
@@ -488,8 +496,9 @@ def main():
     signal.signal(signal.SIGINT, _handle_stop_signal)
     signal.signal(signal.SIGTERM, _handle_stop_signal)
 
-    if args.firmware is not None and (args.laser_offset_us != LASER_OFFSET_US or args.laser_pulse_us != LASER_PULSE_US):
-        # a copy of the firmware with the requested laser timing; load.sh copies it into /lib/firmware/pru under this name
+    if args.firmware is not None:
+        # a copy of the firmware with the laser timing written in, always (so it does not depend on the defaults the firmware was built
+        # with); load.sh copies it into /lib/firmware/pru under this name
         patched = Path(tempfile.gettempdir()) / "canary-fw" / "camera_trigger_laser.out"
         patch_laser_timing(args.firmware, patched, args.laser_offset_us, args.laser_pulse_us)
         args.firmware = str(patched)

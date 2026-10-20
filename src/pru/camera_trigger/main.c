@@ -30,7 +30,7 @@ volatile register uint32_t __R30;
 
 #define PULSE_HIGH_ITERATIONS   (10000u / NS_PER_ITERATION)    /* ~10us */
 #ifndef LASER_OFFSET_NS
-#define LASER_OFFSET_NS 500000u /* FSIN rising edge to PLUS rising edge, ~500us */
+#define LASER_OFFSET_NS 1350000u /* FSIN rising edge to PLUS rising edge, ~1350us: the middle of the camera's exposure window (about 1.25 to 1.45 ms at the minimum exposure) */
 #endif
 #ifndef LASER_PULSE_NS
 #define LASER_PULSE_NS  5000u   /* PLUS width, ~5us (the driver's design pulse) */

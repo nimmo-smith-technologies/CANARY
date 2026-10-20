@@ -112,7 +112,7 @@ PWM_CHANNEL = 0
 PWM_PERIOD_NS = 10000  # 100 kHz
 # The laser pulse the camera_trigger firmware sends (src/pru/camera_trigger/main.c; keep in step with it).
 LASER_PULSE_US = 5.0       # defaults; both can be changed per run (patch_laser_timing)
-LASER_OFFSET_US = 500.0
+LASER_OFFSET_US = 1350.0   # the middle of the camera's exposure window (about 1.25 to 1.45 ms after the trigger at the minimum exposure, measured 2026-10-20)
 LASER_NS_PER_ITERATION = 40  # the PRU delay loop's calibrated step (src/pru/camera_trigger/main.c), so the timing's resolution
 LASER_PULSE_MAX_US = 100.0   # the firmware never sends a wider pulse
 LASER_OFFSET_MIN_US = 12.0   # just after the camera trigger's 10 us pulse
