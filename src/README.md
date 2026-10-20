@@ -112,7 +112,11 @@ lock only the PWM is zeroed. Stopping or starting the triggers (the acquisition 
 parks the PRU, the acquisition and web services run `safe` on every stop (`ExecStopPost`, which covers a crash or SIGKILL), and
 `canary-laser-safe.service` runs it once at boot. The PRU parking firmware is built on the board like the others
 (`make` in `pru/plus_low`); without it the PRU is only stopped and `safe` says so. Installing the units needs root: `sudo
-power/install.sh` (the boot unit), `sudo acquisition/install.sh` and `sudo web/install.sh` (the `ExecStopPost` lines).
+power/install.sh` (the boot unit), `sudo acquisition/install.sh` and `sudo web/install.sh` (the `ExecStopPost` lines). Bench checks (2026-10-20): `safe` run with nothing active, with the PWM at 50%, and with the camera lock held by another process
+(only the PWM was zeroed); a SIGKILL of a running acquisition with the PWM set by hand during the run (the stop hook zeroed the
+PWM, parked the PRU and switched the boost off); and P2.02 on a scope after `pru park` (0 V; a plain stop left it at 3.3 V). The
+acquisition does not yet drive the laser: the sampling firmware pulses only the camera trigger and nothing in the loop sets the
+PWM or PLUS, so these checks exercise the state handling, not any emission; the PWM and PRU were set by hand and PLUS stayed low.
 
 ### Preview
 
