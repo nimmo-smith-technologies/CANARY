@@ -4,10 +4,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 Hardware access for the acquisition loop (issue #32): the U1V11F5 boost
-enable that powers the camera (P2.06, GPIO line "P2.06"), the enable of the
-9 V boost that powers the laser driver (P2.08, line "P2.08"; bench tool only,
-the acquisition loop does not switch it), the PRU0 trigger firmware, and the
-USB camera stream. None of it needs root: the
+enable that powers the camera (P2.06, GPIO line "P2.06"), the laser current-set
+PWM (P1.36), the PRU0 trigger firmware, and the USB camera stream. None of it needs root: the
 `canary` user is in the `gpio` group, which owns the GPIO chips and the PRU
 remoteproc files.
 
@@ -15,12 +13,20 @@ A boost's enable line holds the last value written to it after the process
 that set it exits (observed on the bench for the camera boost), so a crash or
 SIGKILL leaves the boost in whatever state it was in. The acquisition loop
 switches the camera boost off on every normal exit path; for any other case
-the same module is a command-line tool. `laser-boost on` stays on after the
-command returns, until `laser-boost off`:
+the same module is a command-line tool. `boost on` stays on after the command
+returns, until `boost off`:
 
     python3 hardware.py boost on|off|status
-    python3 hardware.py laser-boost on|off|status
-    python3 hardware.py pru stop|status
+    python3 hardware.py pru stop|park|status   (park clears the outputs first; a plain stop leaves PLUS as it was)
+    python3 hardware.py pwm zero|status
+    python3 hardware.py safe
+
+The laser driver (hardware/electronics/laser-driver) emits only while all of three things are true: the camera boost is
+on (it powers the driver), the laser current-set PWM (P1.36) is above zero, and the PRU's PLUS output (P2.02) is high.
+Each of them keeps its last state after the program that set it exits, so a crash can leave any of them set. `safe` puts
+all three into the state they have at boot: the PWM at duty 0 and disabled, the PRU stopped with its outputs low (a plain stop would leave PLUS stuck high), the boost off. The PWM is
+always zeroed; the PRU and the boost are left alone while another process holds the camera lock (they belong to it).
+The services run `safe` when they stop for any reason (ExecStopPost), and a boot unit runs it once.
 """
 import os
 import select
@@ -56,10 +62,15 @@ def check_rate(rate_hz):
 
 
 BOOST_LINE_NAME = "P2.06"
-LASER_BOOST_LINE_NAME = "P2.08"
 BOOST_CHIP = "/dev/gpiochip2"
 BOOST_OFF_SETTLE_S = 3.0  # time with the boost off before switching it on again
+PARK_SETTLE_S = 0.3  # time the parking firmware runs before the PRU is stopped
 REMOTEPROC_DIR = Path("/sys/class/remoteproc")
+# The laser current-set PWM: EHRPWM2_A on header pin P1.36 (23020000.pwm, pwmchip1, channel 0), filtered on the laser driver
+# board into the voltage that sets the peak current. CANARY_PWM_DIR points the tests at a fake sysfs tree.
+PWM_DIR = Path(os.environ.get("CANARY_PWM_DIR", "/sys/class/pwm"))
+PWM_CHIP = "pwmchip1"
+PWM_CHANNEL = 0
 
 
 class Boost:
@@ -106,6 +117,40 @@ class Boost:
             self._request = None
 
 
+class LaserCurrentPwm:
+    """The PWM that sets the laser's peak current. Duty 0 means no current whatever PLUS does (the driver board's R2
+    holds the control voltage at 0 V when the PWM is zero, disabled, or not exported at all)."""
+
+    def __init__(self, pwm_dir=None, chip=PWM_CHIP, channel=PWM_CHANNEL):
+        self.dir = Path(pwm_dir if pwm_dir is not None else PWM_DIR) / chip / "pwm{}".format(channel)
+
+    def exported(self):
+        return self.dir.is_dir()
+
+    def zero(self):
+        """Duty 0 and disabled. True if the channel is now safe (zeroed, or not exported so the pin is idle); False if it
+        is exported and could not be written. Never raises."""
+        if not self.exported():
+            return True
+        ok = True
+        for name in ("duty_cycle", "enable"):
+            try:
+                (self.dir / name).write_text("0")
+            except OSError:
+                ok = False
+        return ok
+
+    def state(self):
+        """'not exported', or 'duty D ns, enabled E' as read from sysfs."""
+        if not self.exported():
+            return "not exported"
+        try:
+            return "duty {} ns, enabled {}".format((self.dir / "duty_cycle").read_text().strip(),
+                                                   (self.dir / "enable").read_text().strip())
+        except OSError:
+            return "unreadable"
+
+
 class Pru:
     """PRU0 trigger firmware, loaded and stopped through remoteproc."""
 
@@ -115,6 +160,7 @@ class Pru:
         here = Path(__file__).resolve()
         self._load_sh = here.parents[1] / "pru" / "load.sh"
         self.default_firmware = here.parents[1] / "pru" / "camera_trigger" / "camera_trigger.out"
+        self.park_firmware = here.parents[1] / "pru" / "plus_low" / "plus_low.out"
 
     def firmware_for_rate(self, rate_hz):
         """Path of the trigger firmware for one of the selectable rates."""
@@ -133,6 +179,23 @@ class Pru:
             (REMOTEPROC_DIR / self.remoteproc / "state").write_text("stop")
         except OSError:
             pass
+
+    def park(self):
+        """Stop the PRU with its outputs low. A stopped PRU keeps its output register as it was (bench test 2026-10-20: PLUS
+        held high stayed at 3.3 V after a plain stop), so the parking firmware, which clears the outputs, is run first.
+        Returns True if the outputs were forced low; if that firmware has not been built or will not load, the PRU is
+        still stopped and False is returned."""
+        fw = self.park_firmware
+        ok = False
+        if fw.is_file():
+            try:
+                subprocess.run(["bash", str(self._load_sh), str(fw), self.remoteproc], check=True, capture_output=True)
+                time.sleep(PARK_SETTLE_S)
+                ok = True
+            except (OSError, subprocess.CalledProcessError):
+                ok = False
+        self.stop()
+        return ok
 
     def state(self):
         try:
@@ -253,6 +316,7 @@ class Hardware:
         self.camera = Camera(device)
         self.pru = Pru(remoteproc, firmware)
         self.boost = Boost() if use_boost else None
+        self.laser_pwm = LaserCurrentPwm()
         self.load_firmware = load_firmware
 
     def boost_on(self):
@@ -273,12 +337,15 @@ class Hardware:
         self.camera.setup()
 
     def triggers_start(self):
+        self.laser_pwm.zero()  # a setting left by an earlier run must not carry into this one
         if self.load_firmware:
+            self.pru.park()  # nor an output left high by an earlier run
             self.pru.start()
             time.sleep(1)
 
     def triggers_stop(self):
-        self.pru.stop()
+        self.laser_pwm.zero()  # first: with the current-set at zero a stuck PLUS output cannot emit
+        self.pru.park()
 
     def start_stream(self):
         self.camera.start_stream()
@@ -301,7 +368,35 @@ class Hardware:
         return self.camera.wait_present(30)
 
 
-BOOSTS = {"boost": BOOST_LINE_NAME, "laser-boost": LASER_BOOST_LINE_NAME}
+BOOSTS = {"boost": BOOST_LINE_NAME}
+
+
+def safe_state(lock_path=None):
+    """Put the laser path into its boot state: PWM at 0 and disabled, PRU stopped, camera boost off. The PWM is always
+    zeroed; the PRU and the boost are left to the process that holds the camera lock. Returns (lines to print, True if
+    the PWM is safe)."""
+    import camera_lock
+
+    out = []
+    pwm = LaserCurrentPwm()
+    pwm_ok = pwm.zero()
+    out.append("laser current PWM: {}".format(pwm.state() if pwm_ok else "COULD NOT BE ZEROED ({})".format(pwm.state())))
+    held = camera_lock.is_held(lock_path or camera_lock.LOCK_FILE)
+    if held:
+        out.append("camera in use by {}: PRU and boost left to it".format(
+            camera_lock.describe_holder(lock_path or camera_lock.LOCK_FILE) or "another process"))
+        return out, pwm_ok
+    pru = Pru()
+    low = pru.park()
+    out.append("PRU0: {}, outputs {}".format(pru.state(), "forced low" if low else "NOT forced low (plus_low.out missing or would not load)"))
+    try:
+        b = Boost()
+        b.off()
+        b.close()
+        out.append("boost: off")
+    except Exception as e:  # no gpiod on a development machine, or the line is busy
+        out.append("boost: could not be switched off ({})".format(e))
+    return out, pwm_ok
 
 
 def _cli(argv):
@@ -317,12 +412,23 @@ def _cli(argv):
         b.close()
         print(name, argv[1])
         return 0
-    if len(argv) >= 2 and argv[0] == "pru" and argv[1] in ("stop", "status"):
+    if len(argv) >= 2 and argv[0] == "pru" and argv[1] in ("stop", "park", "status"):
         p = Pru()
         if argv[1] == "stop":
             p.stop()
+        elif argv[1] == "park":
+            print("outputs forced low:", p.park())
         print("PRU0:", p.state())
         return 0
+    if len(argv) >= 2 and argv[0] == "pwm" and argv[1] in ("zero", "status"):
+        pwm = LaserCurrentPwm()
+        ok = pwm.zero() if argv[1] == "zero" else True
+        print("laser current PWM:", pwm.state())
+        return 0 if ok else 1
+    if argv == ["safe"]:
+        lines, ok = safe_state()
+        print("\n".join(lines))
+        return 0 if ok else 1
     print(__doc__)
     return 2
 

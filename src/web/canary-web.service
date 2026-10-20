@@ -19,6 +19,9 @@ CapabilityBoundingSet=CAP_SYS_TIME
 NoNewPrivileges=true
 WorkingDirectory=/home/canary/canary-src/canary
 ExecStart=/usr/bin/python3 /home/canary/canary-src/canary/web/server.py --host 127.0.0.1 --port 8080
+# The web interface runs captures and the live camera; however it stops, the laser path is put back in its boot state (the
+# PWM is always zeroed; the triggers and boost only if no acquisition holds the camera).
+ExecStopPost=/usr/bin/python3 /home/canary/canary-src/canary/hardware.py safe
 Restart=on-failure
 RestartSec=3
 

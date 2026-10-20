@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Laser safe state at boot: runs `hardware.py safe` once, which puts the laser path in its boot state (current-set PWM at
+# zero and disabled, PRU stopped, camera boost off; see hardware.py). The state is already that at power-up, so this
+# only matters when the service is started again by hand or the board has restarted its services without a reboot.
+
+[Unit]
+Description=CANARY laser safe state
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=canary
+ExecStart=/usr/bin/python3 /home/canary/canary-src/canary/hardware.py safe
+
+[Install]
+WantedBy=multi-user.target

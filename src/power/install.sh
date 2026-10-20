@@ -18,6 +18,7 @@ mkdir -p /usr/local/lib/canary /etc/canary
 install -m 0644 "$CODE/battery.py" /usr/local/lib/canary/battery.py
 install -m 0644 "$DIR/canary-battery.service" /etc/systemd/system/canary-battery.service
 install -m 0644 "$DIR/49-canary-power.rules" /etc/polkit-1/rules.d/49-canary-power.rules
+install -m 0644 "$DIR/canary-laser-safe.service" /etc/systemd/system/canary-laser-safe.service
 if [ ! -f /etc/canary/battery.conf ]; then
 	install -m 0644 "$DIR/battery.conf" /etc/canary/battery.conf
 	echo "  - created /etc/canary/battery.conf with the defaults"
@@ -28,5 +29,7 @@ echo "  - enabling and starting canary-battery"
 systemctl daemon-reload
 systemctl enable canary-battery.service
 systemctl restart canary-battery.service
+echo "  - enabling the laser safe-state unit (runs once at boot)"
+systemctl enable canary-laser-safe.service
 sleep 2
 echo "canary-battery: $(systemctl is-active canary-battery.service)"

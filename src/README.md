@@ -101,6 +101,19 @@ the acquisition's own state, which it publishes to
 camera trigger only; the laser's 9 V boost is not enabled, so the image is not
 laser-illuminated.
 
+### Laser safe state
+
+The laser driver emits only while the camera boost is on (it powers the driver), the current-set PWM (P1.36, `pwmchip1`) is above
+zero, and the PRU's PLUS output (P2.02) is high. Each of the three keeps its last state after the process that set it exits, and a
+stopped PRU leaves PLUS as it was (bench test 2026-10-20: PLUS held high by `pru/plus_high_test` stayed at 3.3 V after a plain
+`remoteproc` stop). `canary/hardware.py safe` puts all three into their boot state: the PWM at duty 0 and disabled, the PRU
+parked (`pru/plus_low` clears the outputs, then the PRU is stopped), and the boost off. While another process holds the camera
+lock only the PWM is zeroed. Stopping or starting the triggers (the acquisition loop, captures, the live camera) zeroes the PWM and
+parks the PRU, the acquisition and web services run `safe` on every stop (`ExecStopPost`, which covers a crash or SIGKILL), and
+`canary-laser-safe.service` runs it once at boot. The PRU parking firmware is built on the board like the others
+(`make` in `pru/plus_low`); without it the PRU is only stopped and `safe` says so. Installing the units needs root: `sudo
+power/install.sh` (the boot unit), `sudo acquisition/install.sh` and `sudo web/install.sh` (the `ExecStopPost` lines).
+
 ### Preview
 
 The Preview page (`/preview`, issue #40) reconstructs one plane of a hologram at a time, on request, for
