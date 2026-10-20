@@ -19,7 +19,7 @@ Every resistor below is in the Pi Hut Ultimate Resistor Kit (1/4 W metal film); 
 | R4, R9 | 2 | 10 Ω, 0.25 W | axial, 10.16 mm pitch | In parallel: 5 Ω emitter resistance; sets the current scale. |
 | R1, R8 | 2 | 10 kΩ, 0.25 W, 1 % | axial | PWM filter series resistors, stages 1 and 2. |
 | R2 | 1 | 22 kΩ, 0.25 W | axial | Divider shunt; holds the line low when the PWM is off. |
-| R14, R15 | 2 | 10 Ω, 0.25 W | axial, standing up (`R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical`) | Optional extra emitter resistors in parallel with R4 and R9 (do not populate by default). Fitted, the four 10 Ω give 2.5 Ω for a higher peak current (see README). |
+| R14, R15 | 2 | 10 Ω, 0.25 W | axial, flat, like R4 and R9 | Optional extra emitter resistors in parallel with R4 and R9 (do not populate by default). Fitted, the four 10 Ω give 2.5 Ω for a higher peak current (see README). |
 | R3 | 1 | 470 Ω, 0.25 W, 1 % | axial | Base resistor. |
 | R5, R6 | 2 | 4.7 kΩ, 0.25 W, 1 % | axial | Inverter. |
 | R7 | 1 | 1 kΩ, 0.25 W, 1 % | axial | Q3 base. |

@@ -51,11 +51,11 @@ Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resisto
 
 ## Optional extra emitter resistors (higher peak current)
 
-R14 and R15 (10 Ω, standing up) are on the schematic and the board in parallel with R4 and R9, do-not-populate. With all four fitted the emitter resistance is
+R14 and R15 (10 Ω, flat like R4 and R9) are on the schematic and the board in parallel with R4 and R9, do-not-populate. With all four fitted the emitter resistance is
 2.5 Ω instead of 5 Ω, so the same control voltage gives about twice the current, which is the way to a higher peak current without a new layout. The 5 V
 supply limits how far this goes: the diode drops about 3.5 V at 0.4 A (extrapolated from the 2.7 V measured at 0.2 A), which leaves about 1.5 V for Q1 and the
 emitter resistance, so about 0.4 to 0.45 A is the most this circuit can pass from 5 V. Beyond that needs a higher supply voltage (the 9 V boost was removed from the camera-housing
-board), and the base resistor R3 (470 Ω) may also need a lower value. The two resistors are placed in free spots away from R4 and R9 and can be moved next to them when the board is routed.
+board), and the base resistor R3 (470 Ω) may also need a lower value. The two resistors are placed directly beside R9 on the board.
 The diode's rated and pulsed current are not known (unmarked; to be requested from the manufacturer), so the drive current is not to be raised before that is known.
 
 ## Optional manual current set (trimmer in place of the PWM)
@@ -177,9 +177,13 @@ The KiCad menu names above are from memory of recent versions and may differ sli
 
 ## Board (draft layout)
 
-`canary-laser-driver.kicad_pcb`: 100 × 20 mm (the length of the camera-housing board), lying along the tube axis against the wall and held by its short ends, with a 2 mm keep-out strip
-at each end (no parts, tracks or copper) for the mounts to grip. All 22 board parts (including the do-not-populate header J3) are placed with resistors flat and the 100 µF capacitor lying on its side
-(`canary:CP_Radial_D5.0mm_P2.00mm_Lying`, leads bent down at the two pads). The placement was found by an automatic packer (no courtyard overlaps; wire length minimised; parts ordered along the
-board as cable, gating, filter, op-amp, output stage, laser connector). Nothing is routed. The silkscreen carries the reference designators, and the same name, revision and licence block as the camera
-board (`canary:Brand_CANARY_laser-driver`: CANARY, "laser driver v" and the title-block revision, CERN-OHL-S-2.0); the CANARY name is a registered trademark, so derivative boards should delete or replace it (see `docs/branding`).
+`canary-laser-driver.kicad_pcb`: 100 × 28 mm, lying along the tube axis near the wall and held by its short ends, with a 2 mm keep-out strip at each end (no parts, tracks or
+copper) for the mounts to grip. The cable connector J1 and the laser connector J2 are at the cable-bulkhead end of the board (J2 just further in); the window end is the opposite end.
+Fit inside the laser housing (bore about 48 mm; the fibre connector's sleeve and the conical mount reach a radius of about 11 mm at the flange, widening towards the 25.4 mm lens at the
+window end; the 500 mm fibre is coiled gently against the tube wall in a length of the tube where the board is absent; the laser diode, 9 × 33 mm, sits on the opposite side of the tube from the board).
+Placement rule used: in the window-end 20 mm of the board, only low parts (about 3 mm or less: the flat resistors and D2) in the central ±6 mm strip; the tall parts (U1,
+transistors, C1 to C4 and J1 to J3) elsewhere, and any in that end only at the long edges. All 24 parts are placed with the resistors flat and the 100 µF capacitor lying on its side
+(`canary:CP_Radial_D5.0mm_P2.00mm_Lying`, leads bent down at the two pads). The placement was found by an automatic packer (no courtyard overlaps; wire length minimised). Nothing is routed. The silkscreen carries the reference designators, a note on the back with
+the lead types of Q1, Q3 and Q4, and the same name, revision and licence block as the camera board
+(`canary:Brand_CANARY_laser-driver`: CANARY, "laser driver v" and the title-block revision, CERN-OHL-S-2.0); the CANARY name is a registered trademark, so derivative boards should delete or replace it (see `docs/branding`).
 The ground net is named `0` in the netlist because the simulation's ground symbol is named `0`. A bottom-layer ground pour is drawn.
