@@ -28,6 +28,7 @@ Every resistor below is in the Pi Hut Ultimate Resistor Kit (1/4 W metal film); 
 | J3 | 1 | 3-pin header, 2.54 mm, vertical (do not populate unless the manual current set is used) | 2.54 mm | +5 V, NB, GND for an off-board trimmer network (R11 10 kΩ, R12 2.2 kΩ, R13 100 kΩ, RV1 10 kΩ Bourns 3296Y trimmer; see README). |
 | J1 | 1 | JST PH header, 4 pins, vertical, through-hole (B4B-PH-K) | 2.00 mm | Cable. Needs mating housing and crimps. |
 | J2 | 1 | JST PH header, 2 pins, vertical, through-hole (B2B-PH-K) | 2.00 mm | Laser diode. |
+| TP1 to TP7 | 7 | Test pads (no part): +5V, GND, PLUS, NB, EM, CATH, GND | 1.5 mm round pads (`TestPoint:TestPoint_Pad_D1.5mm`); the two GND ones (TP2, TP7) are 5 x 3 mm edge-clip pads on both faces (`canary:TestPoint_Clip_Edge_5x3mm`) | See the README. |
 
 Mating parts: PH housings for 4 and 2 ways (PHR-4, PHR-2) and PH crimp contacts (SPH-002T-P0.5S), or pre-crimped PH leads.
 
