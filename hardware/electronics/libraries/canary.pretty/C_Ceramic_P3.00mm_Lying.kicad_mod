@@ -1,0 +1,106 @@
+(footprint "C_Ceramic_P3.00mm_Lying"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Radial multilayer ceramic capacitor lying on its side along +X, leads 3.00 mm apart and bent down at the pads (the Pi Hut / DFRobot FIT0118 ceramic pack, measured by the owner 2026-10-18). Round pads, 0.8 mm drill. The body outline is a guess (5.0 x 4.0 mm): check it against the part.")
+	(tags "capacitor ceramic radial 3mm pitch lying")
+	(property "Reference" "REF**"
+		(at 3.5 -3 0)
+		(layer "F.SilkS")
+		(uuid "920bdd8f-d973-4e54-8b76-404b4b72eafd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "C_Ceramic_P3.00mm_Lying"
+		(at 3.5 6 0)
+		(layer "F.Fab")
+		(uuid "9b091216-7b47-43d2-8143-9edb40a6e7af")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6d42a547-9436-415e-8a6d-847f2c8966f6")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "1f438264-07c6-4305-a8ef-0c435dafc98e")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start 1.0 -1.0)
+		(end 6.0 4.0)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "db5077f9-8429-4cb1-8a06-692d361c85ce")
+	)
+	(fp_rect
+		(start 1.0 -1.0)
+		(end 6.0 4.0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "9f359c8f-67f8-4be5-adbc-00032edba606")
+	)
+	(fp_rect
+		(start -1.6 -1.6)
+		(end 6.6 4.6)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "6e544de4-de8c-4350-b9bb-8f5f0dd74385")
+	)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 1.6 1.6)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "cd9e4d2f-3199-44d4-9114-2359c058ca9d")
+	)
+	(pad "2" thru_hole circle
+		(at 0 3.0)
+		(size 1.6 1.6)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "949faf2c-a56c-4c07-8451-73f7f03f9104")
+	)
+	(embedded_fonts no)
+)

@@ -14,172 +14,7 @@
 		(comment 3 "Requirements: hardware/electronics/netlist-and-bom-draft.md; issues #16, #17")
 	)
 	(lib_symbols
-	(symbol "Device:Polyfuse"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "F"
-				(at -2.54 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "Polyfuse"
-				(at 2.54 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 1.27 -5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Resettable fuse, polymeric positive temperature coefficient"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "resettable fuse PTC PPTC polyfuse polyswitch"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "*polyfuse* *PTC*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "Polyfuse_0_1"
-				(polyline
-					(pts
-						(xy -1.524 2.54) (xy -1.524 1.524) (xy 1.524 -1.524) (xy 1.524 -2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -0.762 2.54)
-					(end 0.762 -2.54)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 2.54) (xy 0 -2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "Polyfuse_1_1"
-				(pin passive line
-					(at 0 3.81 270)
-					(length 1.27)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 0 -3.81 90)
-					(length 1.27)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-	(symbol "Connector:TestPoint"
+		(symbol "Connector:TestPoint"
 			(pin_numbers
 				(hide yes)
 			)
@@ -450,6 +285,193 @@
 						)
 					)
 					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Connector_Generic:Conn_01x03"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x03"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x03_1_1"
+				(rectangle
+					(start -1.27 3.81)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1350,6 +1372,171 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:Polyfuse"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "F"
+				(at -2.54 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Polyfuse"
+				(at 2.54 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 1.27 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Resettable fuse, polymeric positive temperature coefficient"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "resettable fuse PTC PPTC polyfuse polyswitch"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "*polyfuse* *PTC*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Polyfuse_0_1"
+				(polyline
+					(pts
+						(xy -1.524 2.54) (xy -1.524 1.524) (xy 1.524 -1.524) (xy 1.524 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -0.762 2.54)
+					(end 0.762 -2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54) (xy 0 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Polyfuse_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R"
 			(pin_numbers
 				(hide yes)
@@ -1480,6 +1667,397 @@
 						)
 					)
 					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Interface_Expansion:PCF8591"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -11.43 17.78 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "PCF8591"
+				(at 3.81 17.78 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "http://www.nxp.com/docs/en/data-sheet/PCF8591.pdf"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "4ch ADC, 1 DAC, I2C Bus Interface, DIP/SOIC-16"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "I2C ADC DAC"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "DIP* PDIP* SO* SOIC*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PCF8591_0_1"
+				(rectangle
+					(start -11.43 -16.51)
+					(end 11.43 16.51)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "PCF8591_1_1"
+				(pin passive line
+					(at -15.24 12.7 0)
+					(length 3.81)
+					(name "AIN0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 10.16 0)
+					(length 3.81)
+					(name "AIN1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 7.62 0)
+					(length 3.81)
+					(name "AIN2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 5.08 0)
+					(length 3.81)
+					(name "AIN3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -7.62 0)
+					(length 3.81)
+					(name "A0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -10.16 0)
+					(length 3.81)
+					(name "A1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -12.7 0)
+					(length 3.81)
+					(name "A2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -20.32 90)
+					(length 3.81)
+					(name "VSS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at -15.24 -2.54 0)
+					(length 3.81)
+					(name "SDA"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 0 0)
+					(length 3.81)
+					(name "SCL"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 15.24 -10.16 180)
+					(length 3.81)
+					(name "OSC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 15.24 -12.7 180)
+					(length 3.81)
+					(name "EXT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -2.54 180)
+					(length 3.81)
+					(name "AGND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 2.54 180)
+					(length 3.81)
+					(name "VREF"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 10.16 180)
+					(length 3.81)
+					(name "AOUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 20.32 270)
+					(length 3.81)
+					(name "VDD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3719,584 +4297,17 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Interface_Expansion:PCF8591"
-				(pin_names
-					(offset 1.016)
-				)
-				(exclude_from_sim no)
-				(in_bom yes)
-				(on_board yes)
-				(in_pos_files yes)
-				(duplicate_pin_numbers_are_jumpers no)
-				(property "Reference" "U"
-					(at -11.43 17.78 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-						(justify left)
-					)
-				)
-				(property "Value" "PCF8591"
-					(at 3.81 17.78 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-						(justify left)
-					)
-				)
-				(property "Footprint" ""
-					(at 0 -5.08 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "Datasheet" "http://www.nxp.com/docs/en/data-sheet/PCF8591.pdf"
-					(at 0 -5.08 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "Description" "4ch ADC, 1 DAC, I2C Bus Interface, DIP/SOIC-16"
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "ki_keywords" "I2C ADC DAC"
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "ki_fp_filters" "DIP* PDIP* SO* SOIC*"
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(symbol "PCF8591_0_1"
-					(rectangle
-						(start -11.43 -16.51)
-						(end 11.43 16.51)
-						(stroke
-							(width 0.254)
-							(type default)
-						)
-						(fill
-							(type background)
-						)
-					)
-				)
-				(symbol "PCF8591_1_1"
-					(pin passive line
-						(at -15.24 12.7 0)
-						(length 3.81)
-						(name "AIN0"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "1"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at -15.24 10.16 0)
-						(length 3.81)
-						(name "AIN1"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "2"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at -15.24 7.62 0)
-						(length 3.81)
-						(name "AIN2"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "3"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at -15.24 5.08 0)
-						(length 3.81)
-						(name "AIN3"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "4"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin input line
-						(at -15.24 -7.62 0)
-						(length 3.81)
-						(name "A0"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "5"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin input line
-						(at -15.24 -10.16 0)
-						(length 3.81)
-						(name "A1"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "6"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin input line
-						(at -15.24 -12.7 0)
-						(length 3.81)
-						(name "A2"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "7"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin power_in line
-						(at 0 -20.32 90)
-						(length 3.81)
-						(name "VSS"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "8"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin bidirectional line
-						(at -15.24 -2.54 0)
-						(length 3.81)
-						(name "SDA"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "9"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin input line
-						(at -15.24 0 0)
-						(length 3.81)
-						(name "SCL"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "10"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin bidirectional line
-						(at 15.24 -10.16 180)
-						(length 3.81)
-						(name "OSC"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "11"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin input line
-						(at 15.24 -12.7 180)
-						(length 3.81)
-						(name "EXT"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "12"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at 15.24 -2.54 180)
-						(length 3.81)
-						(name "AGND"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "13"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at 15.24 2.54 180)
-						(length 3.81)
-						(name "VREF"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "14"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at 15.24 10.16 180)
-						(length 3.81)
-						(name "AOUT"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "15"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin power_in line
-						(at 0 20.32 270)
-						(length 3.81)
-						(name "VDD"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "16"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-				)
-				(embedded_fonts no)
+	)
+	(text "Laser current-set: PWM from P1.36 (EHRPWM2_A) -> R10 -> J_LASER pin 5; filtered on the laser board"
+		(exclude_from_sim no)
+		(at 340 150 0)
+		(effects
+			(font
+				(size 1.5 1.5)
 			)
-		(symbol "Connector_Generic:Conn_01x03"
-				(pin_names
-					(offset 1.016)
-					(hide yes)
-				)
-				(exclude_from_sim no)
-				(in_bom yes)
-				(on_board yes)
-				(in_pos_files yes)
-				(duplicate_pin_numbers_are_jumpers no)
-				(property "Reference" "J"
-					(at 0 5.08 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "Value" "Conn_01x03"
-					(at 0 -5.08 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "Footprint" ""
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "Datasheet" ""
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "ki_keywords" "connector"
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(property "ki_fp_filters" "Connector*:*_1x??_*"
-					(at 0 0 0)
-					(show_name no)
-					(do_not_autoplace no)
-					(hide yes)
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(symbol "Conn_01x03_1_1"
-					(rectangle
-						(start -1.27 3.81)
-						(end 1.27 -3.81)
-						(stroke
-							(width 0.254)
-							(type default)
-						)
-						(fill
-							(type background)
-						)
-					)
-					(rectangle
-						(start -1.27 2.667)
-						(end 0 2.413)
-						(stroke
-							(width 0.1524)
-							(type default)
-						)
-						(fill
-							(type none)
-						)
-					)
-					(rectangle
-						(start -1.27 0.127)
-						(end 0 -0.127)
-						(stroke
-							(width 0.1524)
-							(type default)
-						)
-						(fill
-							(type none)
-						)
-					)
-					(rectangle
-						(start -1.27 -2.413)
-						(end 0 -2.667)
-						(stroke
-							(width 0.1524)
-							(type default)
-						)
-						(fill
-							(type none)
-						)
-					)
-					(pin passive line
-						(at -5.08 2.54 0)
-						(length 3.81)
-						(name "Pin_1"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "1"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at -5.08 0 0)
-						(length 3.81)
-						(name "Pin_2"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "2"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-					(pin passive line
-						(at -5.08 -2.54 0)
-						(length 3.81)
-						(name "Pin_3"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-						(number "3"
-							(effects
-								(font
-									(size 1.27 1.27)
-								)
-							)
-						)
-					)
-				)
-				(embedded_fonts no)
-			)
+			(justify left bottom)
+		)
+		(uuid "1391ccbe-5f34-44d3-8481-0c0a8b46e184")
 	)
 	(text "Reed switch: P2.12 to GND"
 		(exclude_from_sim no)
@@ -4330,6 +4341,17 @@
 			(justify left bottom)
 		)
 		(uuid "26a65161-a0c8-4ee3-be54-5bc9539a5ac3")
+	)
+	(text "Test points (pads on the top face, far end of the board)"
+		(exclude_from_sim no)
+		(at 311.15 96.52 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "27cd5df8-fb90-4521-9408-1b8f5abd7dcb")
 	)
 	(text "J_LASER pin 5 = current-set PWM from P1.36 (LASER_CTRL), through R10"
 		(exclude_from_sim no)
@@ -4374,6 +4396,17 @@
 			(justify left bottom)
 		)
 		(uuid "36fb6a22-f9ca-410d-b768-479e5eb995e4")
+	)
+	(text "Dock sense: USB_5V divider to P2.35 (AIN5)"
+		(exclude_from_sim no)
+		(at 236.22 128.27 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "42ca4d30-46e4-4275-8d53-774a4a0518d9")
 	)
 	(text "CANARY camera-housing PCB: first-draft schematic generated from hardware/electronics/netlist-and-bom-draft.md (2026-10-08)"
 		(exclude_from_sim no)
@@ -4429,6 +4462,28 @@
 			(justify left bottom)
 		)
 		(uuid "961595bb-0d9c-4e0e-bdd7-b3a3cfae8f30")
+	)
+	(text "F1: resettable fuse (PPTC), 2 A hold. Fit a wire link instead to omit."
+		(exclude_from_sim no)
+		(at 127 62.23 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9af1b458-ca67-4416-93ed-120ec4c951d5")
+	)
+	(text "Supply capacitors (values and footprints TBD, see netlist draft sections 4 and 7)"
+		(exclude_from_sim no)
+		(at 300 128.27 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "cc661da1-5150-4676-94f9-8efd52a24777")
 	)
 	(no_connect
 		(at 53.34 180.34)
@@ -4543,6 +4598,10 @@
 		(uuid "815e4de2-ea10-4e6a-88b4-9a8c2f71953e")
 	)
 	(no_connect
+		(at 99.06 180.34)
+		(uuid "88334a05-69a9-4c5b-8cee-8a4e158c0119")
+	)
+	(no_connect
 		(at 53.34 81.28)
 		(uuid "8a885ce4-78b7-479d-b835-54cd9ca96218")
 	)
@@ -4565,6 +4624,10 @@
 	(no_connect
 		(at 53.34 177.8)
 		(uuid "9b2e206f-4377-4e6f-960d-b66489422ef9")
+	)
+	(no_connect
+		(at 99.06 182.88)
+		(uuid "9c180d3f-0030-494c-b3f0-d79d755c295b")
 	)
 	(no_connect
 		(at 99.06 81.28)
@@ -4658,6 +4721,16 @@
 	)
 	(wire
 		(pts
+			(xy 236.22 142.24) (xy 236.22 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "086bb2f3-eaa5-4965-967b-e7edb2c6cdbf")
+	)
+	(wire
+		(pts
 			(xy 53.34 83.82) (xy 50.8 83.82)
 		)
 		(stroke
@@ -4665,6 +4738,16 @@
 			(type default)
 		)
 		(uuid "16ddcd13-d05d-4aa8-a052-23f0b7e05337")
+	)
+	(wire
+		(pts
+			(xy 433.07 180.34) (xy 433.07 177.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "19a25780-bd3f-4945-841a-1ddc19b35efb")
 	)
 	(wire
 		(pts
@@ -4718,6 +4801,16 @@
 	)
 	(wire
 		(pts
+			(xy 99.06 109.22) (xy 101.6 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2c07e0be-e939-42e3-9b5c-256d5c27e230")
+	)
+	(wire
+		(pts
 			(xy 185.42 231.14) (xy 182.88 231.14)
 		)
 		(stroke
@@ -4766,7 +4859,26 @@
 		)
 		(uuid "35beba4c-94e8-4d25-8993-7346c5c927a7")
 	)
-	
+	(wire
+		(pts
+			(xy 254 142.24) (xy 254 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "38f0d05b-b093-44c3-be1e-0109c6a39001")
+	)
+	(wire
+		(pts
+			(xy 271.78 142.24) (xy 271.78 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "39a9cc47-a6e1-4941-94ae-862fa57608e4")
+	)
 	(wire
 		(pts
 			(xy 231.14 222.25) (xy 228.6 222.25)
@@ -4789,6 +4901,26 @@
 	)
 	(wire
 		(pts
+			(xy 236.22 134.62) (xy 236.22 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "46ef23e1-36e5-47ac-9f2d-2677f1471d59")
+	)
+	(wire
+		(pts
+			(xy 53.34 215.9) (xy 50.8 215.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "478c6b3b-7d8f-4b70-b0b6-92aa0daeda7b")
+	)
+	(wire
+		(pts
 			(xy 185.42 175.26) (xy 182.88 175.26)
 		)
 		(stroke
@@ -4796,6 +4928,16 @@
 			(type default)
 		)
 		(uuid "4cc9713a-0822-4ba1-9d7e-7866a4558092")
+	)
+	(wire
+		(pts
+			(xy 254 134.62) (xy 254 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4e0f7619-ba85-432a-ad60-51e7c5dc9f60")
 	)
 	(wire
 		(pts
@@ -4929,6 +5071,26 @@
 	)
 	(wire
 		(pts
+			(xy 304.8 142.24) (xy 304.8 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "788d8a32-a097-4833-baf9-ce6fbbc50222")
+	)
+	(wire
+		(pts
+			(xy 236.22 185.42) (xy 233.68 185.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7fe7ae07-caff-4b7e-ae47-2a09e38a2093")
+	)
+	(wire
+		(pts
 			(xy 139.7 139.7) (xy 139.7 142.24)
 		)
 		(stroke
@@ -4999,6 +5161,16 @@
 	)
 	(wire
 		(pts
+			(xy 271.78 134.62) (xy 271.78 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a60466f1-39a2-4a19-ad54-599d6ad8efc0")
+	)
+	(wire
+		(pts
 			(xy 236.22 180.34) (xy 233.68 180.34)
 		)
 		(stroke
@@ -5026,6 +5198,16 @@
 			(type default)
 		)
 		(uuid "b06b7aff-e910-4979-93d8-c5987bdea120")
+	)
+	(wire
+		(pts
+			(xy 433.07 187.96) (xy 433.07 190.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b232557e-cba2-4ce5-89b5-81b3f7135737")
 	)
 	(wire
 		(pts
@@ -5219,6 +5401,16 @@
 	)
 	(wire
 		(pts
+			(xy 304.8 134.62) (xy 304.8 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e35b6e73-0ebe-420e-b68a-9d27fa8a79b1")
+	)
+	(wire
+		(pts
 			(xy 185.42 223.52) (xy 182.88 223.52)
 		)
 		(stroke
@@ -5306,6 +5498,16 @@
 			(justify left bottom)
 		)
 		(uuid "00e45f4c-e0e7-401a-8853-fa74c12a046e")
+	)
+	(label "DOCK_SENSE"
+		(at 271.78 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0653b4a4-3fd0-4197-83cc-4bd940f18d49")
 	)
 	(label "GND"
 		(at 297.18 232.41 0)
@@ -5397,6 +5599,26 @@
 		)
 		(uuid "1fb61ad0-d9a4-4d2e-975d-f15fddfbf327")
 	)
+	(label "LASER_CTRL"
+		(at 350.52 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "23897885-348e-4d1a-824d-8a6918a9079a")
+	)
+	(label "LASER_PWM"
+		(at 433.07 177.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "254c2875-3cf0-44ae-b140-3c88371d6c7d")
+	)
 	(label "SHDN_5V"
 		(at 236.22 44.45 0)
 		(effects
@@ -5467,6 +5689,16 @@
 		)
 		(uuid "38b9c242-11f0-45e0-9f8f-e89317b20188")
 	)
+	(label "DOCK_SENSE"
+		(at 254 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3abcd935-b4c3-45b0-919d-e57277e168bf")
+	)
 	(label "LASER_PLUS"
 		(at 101.6 172.72 0)
 		(effects
@@ -5477,6 +5709,16 @@
 		)
 		(uuid "3ad87c24-7a95-4207-8d06-968b788633b7")
 	)
+	(label "USB_5V"
+		(at 236.22 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3ccd0153-af5a-4627-8983-fcd87b51c9f7")
+	)
 	(label "GND"
 		(at 101.6 91.44 0)
 		(effects
@@ -5486,6 +5728,16 @@
 			(justify left bottom)
 		)
 		(uuid "408cc1a8-db7d-42af-9cd7-5a565fe2807e")
+	)
+	(label "VBAT"
+		(at 304.8 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "478a1fed-ac48-4cf9-ae3f-6db9f321202c")
 	)
 	(label "PWR_BTN"
 		(at 289.56 177.8 180)
@@ -5528,6 +5780,16 @@
 		(uuid "596b38a0-c932-468a-8a00-c80f154dfb4a")
 	)
 	(label "GND"
+		(at 254 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "59937de0-8083-43b0-bc4b-63d47e695ca3")
+	)
+	(label "GND"
 		(at 165.1 142.24 0)
 		(effects
 			(font
@@ -5546,6 +5808,16 @@
 			(justify left bottom)
 		)
 		(uuid "5be7f1ed-c891-4205-9600-8d924d10c18b")
+	)
+	(label "LASER_CTRL"
+		(at 233.68 185.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6ce27bf0-8655-4961-8915-4be85f2d66d8")
 	)
 	(label "USB_5V"
 		(at 132.08 175.26 180)
@@ -5586,6 +5858,16 @@
 			(justify right bottom)
 		)
 		(uuid "7664028f-4c56-4289-8967-ce3e21550367")
+	)
+	(label "BAT_POS"
+		(at 139.7 68.58 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "76a5feca-2794-4750-9be0-0a85dbe157a9")
 	)
 	(label "GND"
 		(at 228.6 224.79 180)
@@ -5657,6 +5939,16 @@
 		)
 		(uuid "960e6ea6-6ce2-4321-a2af-c2564aac9b94")
 	)
+	(label "LASER_PWM"
+		(at 101.6 109.22 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "975d09b8-2f2a-43a5-82e5-5fee55439c3a")
+	)
 	(label "USB1_DM"
 		(at 182.88 180.34 180)
 		(effects
@@ -5676,6 +5968,16 @@
 			(justify left bottom)
 		)
 		(uuid "999cfeeb-3d33-456f-8869-7acd080931a8")
+	)
+	(label "VBAT"
+		(at 139.7 76.2 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "99e6c8de-cc57-4d0f-af57-c23027980059")
 	)
 	(label "CAM_TRIG"
 		(at 182.88 182.88 180)
@@ -5737,6 +6039,16 @@
 		)
 		(uuid "abddf509-eb7a-41bf-a603-5c6d67b8081a")
 	)
+	(label "DOCK_SENSE"
+		(at 236.22 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ae1cf56b-102e-4f13-82d3-24dafbdd3d23")
+	)
 	(label "GND"
 		(at 182.88 175.26 180)
 		(effects
@@ -5756,6 +6068,16 @@
 			(justify right bottom)
 		)
 		(uuid "b53f05c4-85c3-472a-8498-d6860a03ac9e")
+	)
+	(label "DOCK_SENSE"
+		(at 50.8 215.9 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ba1e1eb4-87da-4f82-ac79-452328dba1d3")
 	)
 	(label "GND"
 		(at 182.88 231.14 180)
@@ -5786,6 +6108,16 @@
 			(justify right bottom)
 		)
 		(uuid "c940cbe6-7a2e-44e3-8347-8c609ae515ff")
+	)
+	(label "GND"
+		(at 304.8 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c9ea7408-b0ce-4e6d-a815-53fcb1a81439")
 	)
 	(label "USB1_DP"
 		(at 50.8 78.74 180)
@@ -5867,7 +6199,56 @@
 		)
 		(uuid "dcac41d1-fbf0-47ea-bf2a-acaf8439a4e2")
 	)
-	
+	(label "GND"
+		(at 312.42 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "e59dd42c-ee77-4eb4-9125-ffdde09be3b1")
+	)
+	(label "+5V_CAM"
+		(at 337.82 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "e67917a3-d302-4a1c-b11c-ae75d640751f")
+	)
+	(label "VDD_3V3"
+		(at 363.22 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "e6b69911-d8df-4dc7-bb5e-7137333261d8")
+	)
+	(label "LASER_PLUS"
+		(at 388.62 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "e6e22b83-7afd-497c-8a33-29eacd49f6d6")
+	)
+	(label "GND"
+		(at 271.78 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e8cf421a-b506-45ba-baba-1d4fae42aaf2")
+	)
 	(label "BAT_SENSE"
 		(at 297.18 57.15 0)
 		(effects
@@ -5877,6 +6258,26 @@
 			(justify left bottom)
 		)
 		(uuid "e9038c1c-fa87-4ffe-a90e-2db1dfb07bb0")
+	)
+	(label "LASER_CTRL"
+		(at 433.07 190.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "ea2ec640-0bd2-48e7-8c91-6ac18b2d2dcc")
+	)
+	(label "VBAT"
+		(at 325.12 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "ebd4a897-d72c-48b0-8ae2-8539ec9697e3")
 	)
 	(label "USB_5V"
 		(at 50.8 73.66 180)
@@ -6217,6 +6618,89 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 271.78 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "140d608c-c83a-4eeb-8c4c-e624b21695d6")
+		(property "Reference" "C2"
+			(at 274.32 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n"
+			(at 274.32 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "canary:C_Ceramic_P3.00mm_Lying"
+			(at 271.78 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 271.78 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Dock sense filter capacitor, value TBD as for the battery sense (C1)"
+			(at 271.78 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e9447f3f-b2c7-4566-8773-2059755c41bf")
+		)
+		(pin "2"
+			(uuid "ec012b86-1aef-46f7-8486-406540b31aac")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "C2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 165.1 139.7 0)
 		(unit 1)
@@ -6291,6 +6775,87 @@
 			(project "canary-camera-pcb"
 				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
 					(reference "#FLG02")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 325.12 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1e446df5-613d-417a-a779-2c9e38d66727")
+		(property "Reference" "TP2"
+			(at 322.58 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "VBAT"
+			(at 322.58 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 325.12 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 325.12 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 325.12 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "c318f5fe-fc74-4704-8efd-bc0da1df8a15")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "TP2")
 					(unit 1)
 				)
 			)
@@ -6377,6 +6942,251 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 254 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "243e6566-726d-4328-a372-2ed00df3a73b")
+		(property "Reference" "R9"
+			(at 256.54 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 256.54 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+			(at 254 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 254 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Dock sense divider, lower"
+			(at 254 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "57396789-49ea-4fb4-b658-4b14c89bcad0")
+		)
+		(pin "2"
+			(uuid "3801e524-8de9-440e-a9a2-9810719fa726")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "R9")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 350.52 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "2feb4894-4cab-405d-b2a1-4c66dcc36c52")
+		(property "Reference" "TP4"
+			(at 347.98 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "LASER_CTRL"
+			(at 347.98 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 350.52 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 350.52 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 350.52 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "e48aa12b-3ddd-4dbd-94e9-3afd8339a5c2")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "TP4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 388.62 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "55ae756d-422f-49b3-912c-0dad8451adb5")
+		(property "Reference" "TP7"
+			(at 386.08 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "LASER_PLUS"
+			(at 386.08 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 388.62 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 388.62 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 388.62 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "ad89e14c-8eb5-45d8-8ec8-715a67c30fa1")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "TP7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:C")
 		(at 347.98 50.8 0)
 		(unit 1)
@@ -6409,7 +7219,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "canary:C_Ceramic_P3.00mm"
+		(property "Footprint" "canary:C_Ceramic_P3.00mm_Lying_Left"
 			(at 347.98 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -6453,6 +7263,90 @@
 			(project "canary-camera-pcb"
 				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
 					(reference "C1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:Polyfuse")
+		(at 139.7 72.39 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "69be8d98-5788-42a5-a66e-332aa2af3000")
+		(property "Reference" "F1"
+			(at 143.51 71.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "MF-RHT200/32"
+			(at 143.51 73.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "canary:PTC_Bourns_MF-RHT200_P5.1mm_Flat"
+			(at 139.7 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 139.7 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 139.7 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "fcc7b6de-305a-4d5b-99a4-97b360f12260")
+		)
+		(pin "2"
+			(uuid "d4976b65-ba33-4e70-b163-f24070a5bb49")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "F1")
 					(unit 1)
 				)
 			)
@@ -6623,6 +7517,171 @@
 			(project "canary-camera-pcb"
 				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
 					(reference "U2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 312.42 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6dfedece-e792-440b-895f-ecd34360f498")
+		(property "Reference" "TP1"
+			(at 309.88 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "GND"
+			(at 309.88 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "canary:TestPoint_Clip_Edge_5x3mm"
+			(at 312.42 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 312.42 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 312.42 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "c4fce8fa-728c-458e-881c-f1ee63779b03")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "TP1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 433.07 184.15 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7838080e-ad47-469e-b7fc-b4af32d3830b")
+		(property "Reference" "R10"
+			(at 435.61 177.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100"
+			(at 435.61 190.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+			(at 433.07 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 433.07 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Series resistor in the PWM line to the laser board (limits the PB2 pin current and edge ringing on the cable)"
+			(at 433.07 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "a7a3e6d0-5ef6-4395-ab62-343dd04f84bc")
+		)
+		(pin "2"
+			(uuid "4ad401e4-d219-4fe8-bf2e-578f6de2ff8b")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "R10")
 					(unit 1)
 				)
 			)
@@ -7182,6 +8241,89 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 304.8 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "95bab3f1-81e3-4815-8c69-372e542f88b2")
+		(property "Reference" "C3"
+			(at 307.34 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100u 16V"
+			(at 307.34 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "canary:CP_Radial_D5.0mm_P2.00mm_Lying"
+			(at 304.8 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 304.8 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Bulk capacitor at the 5 V boost (U2) input; Pololu recommends at least 33 uF electrolytic close to the input. Footprint to be added."
+			(at 304.8 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a6615119-54a9-4460-9054-9cc1faa1a315")
+		)
+		(pin "2"
+			(uuid "5d2ff713-0f67-4613-8c8e-4274fc9cb6c4")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "C3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
 		(at 139.7 50.8 0)
 		(unit 1)
@@ -7650,6 +8792,87 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 337.82 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ae7bfb7e-8e9a-499d-af81-eb11d0315d20")
+		(property "Reference" "TP3"
+			(at 335.28 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "+5V_CAM"
+			(at 335.28 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 337.82 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 337.82 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" ""
+			(at 337.82 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "1"
+			(uuid "8ae061e9-d1b6-4056-b0b3-ee9bb12f1cde")
+		)
+		(instances
+			(project "canary-camera-pcb"
+				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
+					(reference "TP3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
 		(at 139.7 175.26 0)
 		(unit 1)
@@ -7987,600 +9210,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:PWR_FLAG")
-		(at 139.7 139.7 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "e1d7ff10-fdd1-4984-95a2-2aeaa981a81f")
-		(property "Reference" "#FLG01"
-			(at 142.24 133.35 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "PWR_FLAG"
-			(at 142.24 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 139.7 139.7 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 139.7 139.7 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 139.7 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "4761fa44-54cf-49da-9eb6-7f5c268e5a03")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "#FLG01")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:Polyfuse")
-		(at 139.70 72.39 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "69be8d98-5788-42a5-a66e-332aa2af3000")
-		(property "Reference" "F1"
-			(at 143.51 71.12 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "MF-RHT200/32"
-			(at 143.51 73.66 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "canary:PTC_Bourns_MF-RHT200_P5.1mm_Flat"
-			(at 139.70 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 139.70 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 139.70 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "fcc7b6de-305a-4d5b-99a4-97b360f12260")
-		)
-		(pin "2"
-			(uuid "d4976b65-ba33-4e70-b163-f24070a5bb49")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "F1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "BAT_POS"
-		(at 139.70 68.58 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "76a5feca-2794-4750-9be0-0a85dbe157a9")
-	)
-	(label "VBAT"
-		(at 139.70 76.20 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "99e6c8de-cc57-4d0f-af57-c23027980059")
-	)
-	(text "F1: resettable fuse (PPTC), 2 A hold. Fit a wire link instead to omit."
-		(exclude_from_sim no)
-		(at 127.00 62.23 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "9af1b458-ca67-4416-93ed-120ec4c951d5")
-	)
-	
-	(wire
-		(pts
-			(xy 236.22 185.42) (xy 233.68 185.42)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7fe7ae07-caff-4b7e-ae47-2a09e38a2093")
-	)
-	(label "LASER_CTRL"
-		(at 233.68 185.42 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "6ce27bf0-8655-4961-8915-4be85f2d66d8")
-	)
-	
-	
-	
-	(text "Test points (pads on the top face, far end of the board)"
-		(exclude_from_sim no)
-		(at 311.15 96.52 0)
-		(effects
-			(font
-				(size 1.5 1.5)
-			)
-			(justify left bottom)
-		)
-		(uuid "27cd5df8-fb90-4521-9408-1b8f5abd7dcb")
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 312.42 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "6dfedece-e792-440b-895f-ecd34360f498")
-		(property "Reference" "TP1"
-			(at 309.88 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "GND"
-			(at 309.88 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 312.42 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 312.42 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 312.42 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "c4fce8fa-728c-458e-881c-f1ee63779b03")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "GND"
-		(at 312.42 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "e59dd42c-ee77-4eb4-9125-ffdde09be3b1")
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 325.12 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "1e446df5-613d-417a-a779-2c9e38d66727")
-		(property "Reference" "TP2"
-			(at 322.58 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "VBAT"
-			(at 322.58 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 325.12 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 325.12 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 325.12 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "c318f5fe-fc74-4704-8efd-bc0da1df8a15")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "VBAT"
-		(at 325.12 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "ebd4a897-d72c-48b0-8ae2-8539ec9697e3")
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 337.82 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ae7bfb7e-8e9a-499d-af81-eb11d0315d20")
-		(property "Reference" "TP3"
-			(at 335.28 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "+5V_CAM"
-			(at 335.28 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 337.82 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 337.82 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 337.82 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "8ae061e9-d1b6-4056-b0b3-ee9bb12f1cde")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "+5V_CAM"
-		(at 337.82 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "e67917a3-d302-4a1c-b11c-ae75d640751f")
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 350.52 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "2feb4894-4cab-405d-b2a1-4c66dcc36c52")
-		(property "Reference" "TP4"
-			(at 347.98 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LASER_CTRL"
-			(at 347.98 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 350.52 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 350.52 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 350.52 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "e48aa12b-3ddd-4dbd-94e9-3afd8339a5c2")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "LASER_CTRL"
-		(at 350.52 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "23897885-348e-4d1a-824d-8a6918a9079a")
-	)
-	(symbol
 		(lib_id "Connector:TestPoint")
 		(at 363.22 111.76 0)
 		(unit 1)
@@ -8661,19 +9290,9 @@
 			)
 		)
 	)
-	(label "VDD_3V3"
-		(at 363.22 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "e6b69911-d8df-4dc7-bb5e-7137333261d8")
-	)
 	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 375.92 111.76 0)
+		(lib_id "power:PWR_FLAG")
+		(at 139.7 139.7 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8681,9 +9300,10 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b7359212-d341-4675-bb94-f48a08b3f2db")
-		(property "Reference" "TP6"
-			(at 373.38 104.14 0)
+		(uuid "e1d7ff10-fdd1-4984-95a2-2aeaa981a81f")
+		(property "Reference" "#FLG01"
+			(at 142.24 133.35 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8693,8 +9313,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PWR_BTN"
-			(at 373.38 106.68 0)
+		(property "Value" "PWR_FLAG"
+			(at 142.24 146.05 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8704,8 +9324,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 375.92 111.76 0)
+		(property "Footprint" ""
+			(at 139.7 139.7 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8717,7 +9337,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 375.92 111.76 0)
+			(at 139.7 139.7 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8729,152 +9349,26 @@
 			)
 		)
 		(property "Description" ""
-			(at 375.92 111.76 0)
-			(hide yes)
+			(at 139.7 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
 		(pin "1"
-			(uuid "74d8cb8b-d486-4e65-a28a-e3009112dd57")
+			(uuid "4761fa44-54cf-49da-9eb6-7f5c268e5a03")
 		)
 		(instances
 			(project "canary-camera-pcb"
 				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP6")
+					(reference "#FLG01")
 					(unit 1)
 				)
 			)
 		)
-	)
-	(label "PWR_BTN"
-		(at 375.92 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "7dcf29ef-f287-460d-a4a7-724c1b7652d8")
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 388.62 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "55ae756d-422f-49b3-912c-0dad8451adb5")
-		(property "Reference" "TP7"
-			(at 386.08 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LASER_PLUS"
-			(at 386.08 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 388.62 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 388.62 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" ""
-			(at 388.62 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "ad89e14c-8eb5-45d8-8ec8-715a67c30fa1")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "TP7")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "LASER_PLUS"
-		(at 388.62 111.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "e6e22b83-7afd-497c-8a33-29eacd49f6d6")
-	)
-	
-	(text "Dock sense: USB_5V divider to P2.35 (AIN5)"
-		(exclude_from_sim no)
-		(at 236.22 128.27 0)
-		(effects
-			(font
-				(size 1.5 1.5)
-			)
-			(justify left bottom)
-		)
-		(uuid "42ca4d30-46e4-4275-8d53-774a4a0518d9")
-	)
-	(text "Supply capacitors (values and footprints TBD, see netlist draft sections 4 and 7)"
-		(exclude_from_sim no)
-		(at 300 128.27 0)
-		(effects
-			(font
-				(size 1.5 1.5)
-			)
-			(justify left bottom)
-		)
-		(uuid "cc661da1-5150-4676-94f9-8efd52a24777")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -8958,650 +9452,6 @@
 				)
 			)
 		)
-	)
-	(wire
-		(pts
-			(xy 236.22 134.62) (xy 236.22 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "46ef23e1-36e5-47ac-9f2d-2677f1471d59")
-	)
-	(label "USB_5V"
-		(at 236.22 132.08 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "3ccd0153-af5a-4627-8983-fcd87b51c9f7")
-	)
-	(wire
-		(pts
-			(xy 236.22 142.24) (xy 236.22 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "086bb2f3-eaa5-4965-967b-e7edb2c6cdbf")
-	)
-	(label "DOCK_SENSE"
-		(at 236.22 144.78 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "ae1cf56b-102e-4f13-82d3-24dafbdd3d23")
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 254 138.43 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "243e6566-726d-4328-a372-2ed00df3a73b")
-		(property "Reference" "R9"
-			(at 256.54 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100k"
-			(at 256.54 144.78 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
-			(at 254 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 254 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "Dock sense divider, lower"
-			(at 254 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "57396789-49ea-4fb4-b658-4b14c89bcad0")
-		)
-		(pin "2"
-			(uuid "3801e524-8de9-440e-a9a2-9810719fa726")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "R9")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 254 134.62) (xy 254 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4e0f7619-ba85-432a-ad60-51e7c5dc9f60")
-	)
-	(label "DOCK_SENSE"
-		(at 254 132.08 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "3abcd935-b4c3-45b0-919d-e57277e168bf")
-	)
-	(wire
-		(pts
-			(xy 254 142.24) (xy 254 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "38f0d05b-b093-44c3-be1e-0109c6a39001")
-	)
-	(label "GND"
-		(at 254 144.78 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "59937de0-8083-43b0-bc4b-63d47e695ca3")
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 271.78 138.43 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "140d608c-c83a-4eeb-8c4c-e624b21695d6")
-		(property "Reference" "C2"
-			(at 274.32 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100n"
-			(at 274.32 144.78 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "canary:C_Ceramic_P3.00mm"
-			(at 271.78 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 271.78 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "Dock sense filter capacitor, value TBD as for the battery sense (C1)"
-			(at 271.78 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e9447f3f-b2c7-4566-8773-2059755c41bf")
-		)
-		(pin "2"
-			(uuid "ec012b86-1aef-46f7-8486-406540b31aac")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "C2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 271.78 134.62) (xy 271.78 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a60466f1-39a2-4a19-ad54-599d6ad8efc0")
-	)
-	(label "DOCK_SENSE"
-		(at 271.78 132.08 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "0653b4a4-3fd0-4197-83cc-4bd940f18d49")
-	)
-	(wire
-		(pts
-			(xy 271.78 142.24) (xy 271.78 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "39a9cc47-a6e1-4941-94ae-862fa57608e4")
-	)
-	(label "GND"
-		(at 271.78 144.78 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "e8cf421a-b506-45ba-baba-1d4fae42aaf2")
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 304.8 138.43 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "95bab3f1-81e3-4815-8c69-372e542f88b2")
-		(property "Reference" "C3"
-			(at 307.34 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100u 16V"
-			(at 307.34 144.78 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
-			(at 304.8 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 304.8 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "Bulk capacitor at the 5 V boost (U2) input; Pololu recommends at least 33 uF electrolytic close to the input. Footprint to be added."
-			(at 304.8 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "a6615119-54a9-4460-9054-9cc1faa1a315")
-		)
-		(pin "2"
-			(uuid "5d2ff713-0f67-4613-8c8e-4274fc9cb6c4")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "C3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 304.8 134.62) (xy 304.8 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e35b6e73-0ebe-420e-b68a-9d27fa8a79b1")
-	)
-	(label "VBAT"
-		(at 304.8 132.08 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "478a1fed-ac48-4cf9-ae3f-6db9f321202c")
-	)
-	(wire
-		(pts
-			(xy 304.8 142.24) (xy 304.8 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "788d8a32-a097-4833-baf9-ce6fbbc50222")
-	)
-	(label "GND"
-		(at 304.8 144.78 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "c9ea7408-b0ce-4e6d-a815-53fcb1a81439")
-	)
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	(wire
-		(pts
-			(xy 53.34 215.9) (xy 50.8 215.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "478c6b3b-7d8f-4b70-b0b6-92aa0daeda7b")
-	)
-	(label "DOCK_SENSE"
-		(at 50.8 215.9 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "ba1e1eb4-87da-4f82-ac79-452328dba1d3")
-	)
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	(symbol
-		(lib_id "Device:R")
-		(at 433.07 184.15 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7838080e-ad47-469e-b7fc-b4af32d3830b")
-		(property "Reference" "R10"
-			(at 435.61 177.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100"
-			(at 435.61 190.5 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
-			(at 433.07 184.15 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 433.07 184.15 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "Series resistor in the PWM line to the laser board (limits the PB2 pin current and edge ringing on the cable)"
-			(at 433.07 184.15 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "a7a3e6d0-5ef6-4395-ab62-343dd04f84bc")
-		)
-		(pin "2"
-			(uuid "4ad401e4-d219-4fe8-bf2e-578f6de2ff8b")
-		)
-		(instances
-			(project "canary-camera-pcb"
-				(path "/5d1f6a2e-7c3b-4b8e-9a41-2f6c0d8e1b73"
-					(reference "R10")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 433.07 180.34) (xy 433.07 177.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "19a25780-bd3f-4945-841a-1ddc19b35efb")
-	)
-	(label "LASER_PWM"
-		(at 433.07 177.8 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "254c2875-3cf0-44ae-b140-3c88371d6c7d")
-	)
-	(wire
-		(pts
-			(xy 433.07 187.96) (xy 433.07 190.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b232557e-cba2-4ce5-89b5-81b3f7135737")
-	)
-	(label "LASER_CTRL"
-		(at 433.07 190.5 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "ea2ec640-0bd2-48e7-8c91-6ac18b2d2dcc")
-	)
-	
-	
-	
-	
-	
-	
-	
-	(no_connect
-		(at 99.06 180.34)
-		(uuid "88334a05-69a9-4c5b-8cee-8a4e158c0119")
-	)
-	(wire
-		(pts
-			(xy 99.06 109.22) (xy 101.6 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2c07e0be-e939-42e3-9b5c-256d5c27e230")
-	)
-	(label "LASER_PWM"
-		(at 101.6 109.22 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "975d09b8-2f2a-43a5-82e5-5fee55439c3a")
-	)
-	(text "Laser current-set: PWM from P1.36 (EHRPWM2_A) -> R10 -> J_LASER pin 5; filtered on the laser board"
-		(exclude_from_sim no)
-		(at 340 150 0)
-		(effects
-			(font
-				(size 1.5 1.5)
-			)
-			(justify left bottom)
-		)
-		(uuid "1391ccbe-5f34-44d3-8481-0c0a8b46e184")
-	)
-	(no_connect
-		(at 99.06 182.88)
-		(uuid "9c180d3f-0030-494c-b3f0-d79d755c295b")
 	)
 	(sheet_instances
 		(path "/"
