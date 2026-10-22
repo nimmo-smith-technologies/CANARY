@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 WIDTH = 1280
-HEIGHT = 800
+HEIGHT = 720   # the instrument's 1280 x 720 mode (see hardware.py)
 RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
 NS_PER_PRU_ITERATION = 40  # measured in issue #11, same loop shape/compiler flags

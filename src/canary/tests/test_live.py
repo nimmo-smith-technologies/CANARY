@@ -494,7 +494,7 @@ class LiveServerTests(unittest.TestCase):
         self.assertEqual((mine["owner"], theirs["owner"], theirs["active"]), (True, False, True))
         info = json.loads(self.call("/api/preview/info?cid=bbbb2222")[2])
         self.assertTrue(info["live"]["active"] and not info["live"]["owner"])
-        q = "src=live&view=raw&w=1280&h=800&ds=4&seq=1&cid=%s"
+        q = "src=live&view=raw&w=%d&h=%d&ds=4&seq=1&cid=%%s" % (WIDTH, HEIGHT)
         code, headers, body = self.call("/api/preview/plane.png?" + q % "aaaa1111")
         self.assertEqual((code, headers["X-View"]), (200, "raw"))
         self.assertGreater(int(headers["X-Frame"]), 0)

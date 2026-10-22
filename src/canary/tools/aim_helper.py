@@ -6,13 +6,14 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 Aiming aid for the laser: while an acquisition with the laser on is running (for example
 `python3 acquisition.py --rate 5 --count 3000 --laser-duty 100 --laser-offset-us 3000 --laser-pulse-us 100 --exposure-us 5000`),
 this prints, about once a second, how bright the newest frame is and where the laser spot is: the mean, the brightest pixel and its
-position, how many pixels are clearly above the background, and the centroid of those pixels. The sensor is 1280 x 800 pixels
-(3.84 x 2.40 mm), so a centred spot has its centroid near (640, 400). Run it in a second terminal on the board, as the canary user:
+position, how many pixels are clearly above the background, and the centroid of those pixels. The frames are 1280 x 720 pixels (the top
+720 rows of the sensor's 1280 x 800, 3.84 x 2.16 mm); the sensor's centre, row 400, is inside them,
+so a centred spot has its centroid near (640, 400). Run it in a second terminal on the board, as the canary user:
 
     python3 tools/aim_helper.py            # the newest run in /srv/canary/data
     python3 tools/aim_helper.py --run /srv/canary/data/20261020T201327
 
-Reads the pixels straight out of the TIFF files (they sit at byte 8, 1280 x 800 bytes) so it needs nothing but Python.
+Reads the pixels straight out of the TIFF files (they sit at byte 8, 1280 x 720 bytes) so it needs nothing but Python.
 """
 import argparse
 import glob
@@ -20,7 +21,7 @@ import os
 import sys
 import time
 
-WIDTH, HEIGHT = 1280, 800
+WIDTH, HEIGHT = 1280, 720
 PIXELS = WIDTH * HEIGHT
 
 

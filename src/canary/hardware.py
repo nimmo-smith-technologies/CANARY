@@ -39,7 +39,9 @@ from pathlib import Path
 
 WIDTH = 1280
 PIXEL_UM = 3.0      # the OV9281's pixel pitch, micrometres: written into every frame's metadata (acquisition.py, web/capture.py)
-HEIGHT = 800
+HEIGHT = 720   # the camera is run in its 1280 x 720 mode (the top 720 of the sensor's 800 rows, same pixel scale): at 1280 x 800 and
+                # exposures of 3 ms or less the OV9281 camera starts sending truncated frames after about 27 frames, which the uvcvideo
+                # driver silently drops (2026-10-22: stalls and recoveries); the 720-line mode is complete and steady at 100 us
 RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 
 # Selectable sampling rates (issue #31). The PRU trigger period is a compile-time constant, so there is one firmware per

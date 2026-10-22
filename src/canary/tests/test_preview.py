@@ -197,8 +197,8 @@ class ServiceTests(unittest.TestCase):
             self.pv.frame_info("../etc")
 
     def test_the_image_has_the_size_the_region_and_resolution_ask_for(self):
-        for kw, size in (({"ds": 2}, (640, 400)), ({"ds": 1}, (1280, 800)), ({"ds": 4}, (320, 200)),
-                         ({"ds": 2, "proc": 2}, (640, 400)), ({"ds": 4, "proc": 2}, (320, 200)),
+        for kw, size in (({"ds": 2}, (WIDTH // 2, HEIGHT // 2)), ({"ds": 1}, (WIDTH, HEIGHT)), ({"ds": 4}, (WIDTH // 4, HEIGHT // 4)),
+                         ({"ds": 2, "proc": 2}, (WIDTH // 2, HEIGHT // 2)), ({"ds": 4, "proc": 2}, (WIDTH // 4, HEIGHT // 4)),
                          ({"ds": 1, "x": 300, "y": 200, "w": 640, "h": 400}, (640, 400))):
             data, d = self.ask(**kw)
             w, h, pixels, text = decode_png(data)
@@ -207,9 +207,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("not for quantitative use", text)
 
     def test_a_region_past_the_edge_is_trimmed(self):
-        data, _ = self.ask(ds=1, x=1000, y=700, w=640, h=400)
+        data, _ = self.ask(ds=1, x=1000, y=HEIGHT - 100, w=640, h=400)
         w, h, _, _ = decode_png(data)
-        self.assertEqual((w, h), (280, 100))
+        self.assertEqual((w, h), (WIDTH - 1000, 100))
 
     def test_contrast_limits_gamma_and_shading(self):
         import numpy as np
@@ -353,7 +353,7 @@ class ServerTests(unittest.TestCase):
         code, headers, body = self.get("/api/preview/plane.png?" + q)
         self.assertEqual(code, 200)
         self.assertEqual(headers["Content-Type"], "image/png")
-        self.assertEqual(decode_png(body)[:2], (320, 200))
+        self.assertEqual(decode_png(body)[:2], (WIDTH // 4, HEIGHT // 4))
         self.assertTrue(headers["X-Source"].startswith("frame_"))
         self.assertIn("recon;dur=", headers["Server-Timing"])
         self.assertLess(float(headers["X-Lo"]), float(headers["X-Hi"]))

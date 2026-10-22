@@ -9,15 +9,17 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import storage  # noqa: E402
+from hardware import HEIGHT, WIDTH  # noqa: E402
 
 GB = 10 ** 9
 
 
 class StorageTests(unittest.TestCase):
     def test_the_frame_estimate_covers_a_real_frame(self):
-        # a real 1280 x 800 frame measured on the board: 1,024,268 bytes
-        self.assertGreaterEqual(storage.FRAME_BYTES_ESTIMATE, 1024268)
-        self.assertLess(storage.FRAME_BYTES_ESTIMATE, 1024268 + 1000)
+        # a real frame measured on the board: the pixels plus 268 bytes of TIFF header and metadata (1,024,268 bytes at the old 1280 x 800)
+        real = WIDTH * HEIGHT + 268
+        self.assertGreaterEqual(storage.FRAME_BYTES_ESTIMATE, real)
+        self.assertLess(storage.FRAME_BYTES_ESTIMATE, real + 1000)
 
     def test_usable_space_is_what_is_above_the_reserve(self):
         self.assertEqual(storage.usable_bytes(5 * GB, 1 * GB), 4 * GB)
@@ -34,14 +36,14 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(storage.seconds_at_rate(0, 5.0), 0.0)
         self.assertEqual(storage.seconds_at_rate(100, 0), 0.0)
 
-    def test_the_boards_numbers_give_about_an_hour_at_5_hz(self):
-        # 20.27 GB free on 2026-10-07, default reserve
+    def test_the_boards_numbers_give_about_70_minutes_at_5_hz(self):
+        # 20.27 GB free on 2026-10-07, default reserve (62.5 minutes at the old 1280 x 800 frame size; the frames are now 1280 x 720)
         c = storage.capacity(20_272_590_848, storage.DEFAULT_RESERVE_BYTES)
-        self.assertEqual(c["frames"], 18_739)
-        self.assertAlmostEqual(c["seconds"] / 60, 62.46, delta=0.01)
+        self.assertEqual(c["frames"], 20_820)
+        self.assertAlmostEqual(c["seconds"] / 60, 69.4, delta=0.01)
         self.assertEqual([r["hz"] for r in c["rates"]], [5.0, 1.0, 0.5, 0.1])
-        self.assertAlmostEqual(c["rates"][1]["seconds"] / 3600, 5.2, places=1)   # 1 Hz
-        self.assertAlmostEqual(c["rates"][3]["seconds"] / 3600, 52.0, places=0)  # 0.1 Hz
+        self.assertAlmostEqual(c["rates"][1]["seconds"] / 3600, 5.8, places=1)   # 1 Hz
+        self.assertAlmostEqual(c["rates"][3]["seconds"] / 3600, 57.8, places=0)  # 0.1 Hz
 
     def test_a_full_disk_holds_nothing(self):
         c = storage.capacity(storage.DEFAULT_RESERVE_BYTES, storage.DEFAULT_RESERVE_BYTES)

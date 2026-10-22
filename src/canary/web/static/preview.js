@@ -23,7 +23,7 @@ if (!cid) {
   try { sessionStorage.setItem("canary.preview.cid", cid); } catch (e) { /* not kept */ }
 }
 
-let info = null, W = 1280, H = 800, cfg = {};
+let info = null, W = 1280, H = 720, cfg = {};
 let src = { kind: "capture" };  // or { kind: "run", run, count, index } or { kind: "live" }
 let resBeforeLive = null;  // the resolution setting to go back to when the live camera is left
 let bgop = "sub";  // how the recorded background is removed: sub (subtract) or div (divide)
