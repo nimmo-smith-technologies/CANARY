@@ -486,6 +486,13 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(self.req("/logo.svg")[2], b"<svg xmlns='http://www.w3.org/2000/svg'/>")
         self.assertEqual(self.req("/favicon.svg")[0], 404)  # no CANARY icon for a build with its own logo
 
+    def test_preview_request_numbers_start_from_the_clock(self):
+        # The server drops a plane request whose number is below the newest it has seen for the connection id, and the id outlives a
+        # page load (sessionStorage), so a page that restarted its numbers at 0 after a visit to another page was shown black.
+        js = (Path(server.STATIC_DIR) / "preview.js").read_text()
+        self.assertIn("seq = Date.now()", js)
+        self.assertNotIn("seq = 0", js)
+
     def test_the_source_tree_holds_no_canary_artwork_or_trademark_wording(self):
         static = Path(server.STATIC_DIR)
         self.assertEqual(sorted(p.name for p in static.iterdir()),

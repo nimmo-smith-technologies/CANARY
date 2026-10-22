@@ -33,7 +33,10 @@ const view = { x: 0, y: 0, zoom: 1 };  // top-left of the visible region and the
 let cur = null;  // the image on screen: bitmap, region, depth, name and the request that made it
 let last = { lo: 0, hi: 1 };  // the signal limits the server used for the last image
 let locked = false, lim = null, resMode = "auto";
-let draft = false, settleTimer = null, seq = 0, busy = false, pending = false, ready = false;
+// The request number must keep rising across page loads: the server remembers the newest number seen for this connection id (kept in
+// sessionStorage, so the live camera stays this tab's across pages) and drops any lower one as superseded. Starting from the clock
+// instead of 0 means a page reloaded after another page (status, data) is not mistaken for an older request and shown black.
+let draft = false, settleTimer = null, seq = Date.now(), busy = false, pending = false, ready = false;
 
 const dpr = () => window.devicePixelRatio || 1;
 const wait = (on) => document.documentElement.classList.toggle("wait", on);
