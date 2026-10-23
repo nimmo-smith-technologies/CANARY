@@ -212,6 +212,12 @@ class LaserCurrentPwm:
                 time.sleep(0.05)
             if not self.exported():
                 raise OSError("the PWM channel {} did not appear".format(self.dir))
+        # the files of a newly exported channel are not writable for the canary user at first (PermissionError seen on the first laser
+        # run after a boot), so wait for them to become writable
+        for _ in range(60):
+            if all(os.access(self.dir / name, os.W_OK) for name in ("duty_cycle", "period", "enable")):
+                break
+            time.sleep(0.05)
         (self.dir / "duty_cycle").write_text("0")  # a period shorter than the old duty is refused
         (self.dir / "period").write_text(str(PWM_PERIOD_NS))
         (self.dir / "duty_cycle").write_text(str(int(round(PWM_PERIOD_NS * percent / 100.0))))

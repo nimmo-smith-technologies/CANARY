@@ -79,6 +79,25 @@ class TestLaserCurrentPwmSet(unittest.TestCase):
                     hardware.LaserCurrentPwm(pwm_dir=root).set(bad)
             self.assertEqual((d / "duty_cycle").read_text(), "5000")
 
+    def test_set_waits_for_a_freshly_exported_channel_to_become_writable(self):
+        # the sysfs files of a newly exported channel are not writable at first (a PermissionError on the first laser run after a boot);
+        # set() waits for them
+        import os
+        import threading
+        with tempfile.TemporaryDirectory() as root:
+            d = fake_pwm(root, duty="0", enable="0")
+            files = [d / n for n in ("duty_cycle", "period", "enable")]
+            for f in files:
+                os.chmod(f, 0o444)
+            timer = threading.Timer(0.3, lambda: [os.chmod(f, 0o644) for f in files])
+            timer.start()
+            try:
+                hardware.LaserCurrentPwm(pwm_dir=root).set(40)
+            finally:
+                timer.join()
+            self.assertEqual((d / "duty_cycle").read_text(), "4000")
+            self.assertEqual((d / "enable").read_text(), "1")
+
     def test_a_channel_that_does_not_appear_is_an_error(self):
         with tempfile.TemporaryDirectory() as root:
             (Path(root) / "pwmchip1").mkdir()
