@@ -59,6 +59,82 @@ class ApScriptTests(unittest.TestCase):
         self.assertIn("wpa_passphrase=(hidden)", out)
         self.assertNotIn("ocean-intelligence", out)
 
+    # ---- transmit power limit (TXPOWER_DBM) ----
+
+    def limit_line(self, out):
+        return [l for l in out.splitlines() if l.startswith("# transmit power limit:")][0]
+
+    def test_the_default_power_limit_is_10_dbm_and_is_saved_on_first_start(self):
+        r = self.dry_run()
+        self.assertEqual(self.limit_line(r.stdout), "# transmit power limit: 10 dBm")
+        self.assertIn("TXPOWER_DBM=10", self.conf.read_text())
+
+    def test_a_configured_power_limit_is_used(self):
+        self.dry_run()
+        self.conf.write_text(self.conf.read_text().replace("TXPOWER_DBM=10", "TXPOWER_DBM=4"))
+        self.assertEqual(self.limit_line(self.dry_run().stdout), "# transmit power limit: 4 dBm")
+
+    def test_a_power_limit_with_a_leading_zero_is_read_as_decimal(self):
+        self.conf.write_text("SSID=TEST\nPASSPHRASE=abcdefgh\nTXPOWER_DBM=08\n")
+        self.assertEqual(self.limit_line(self.dry_run().stdout), "# transmit power limit: 8 dBm")
+        self.assertEqual(self.start("exit 0")[1], ["phy phy3 set sar_specs 0 0:32"])
+
+    def test_a_missing_power_limit_in_an_older_conf_file_uses_the_default_silently(self):
+        self.conf.write_text("SSID=TEST\nPASSPHRASE=abcdefgh\nCHANNEL=6\nCOUNTRY=GB\n")
+        r = self.dry_run()
+        self.assertEqual(self.limit_line(r.stdout), "# transmit power limit: 10 dBm")
+        self.assertNotIn("TXPOWER_DBM", r.stderr)
+
+    def test_an_invalid_power_limit_falls_back_with_a_warning(self):
+        for bad in ("21", "abc", "-3", "7.5"):
+            self.conf.write_text("SSID=TEST\nPASSPHRASE=abcdefgh\nTXPOWER_DBM=%s\n" % bad)
+            r = self.dry_run()
+            self.assertEqual(self.limit_line(r.stdout), "# transmit power limit: 10 dBm", bad)
+            self.assertIn("invalid TXPOWER_DBM", r.stderr)
+
+    def start(self, iw_script, phy="phy3"):
+        """Run the script for real with a fake iw and a hostapd that does nothing; returns (result, iw calls)."""
+        calls = self.dir / "iw_calls"
+        iw = self.dir / "iw"
+        iw.write_text("#!/bin/sh\necho \"$@\" >> %s\n%s\n" % (calls, iw_script))
+        iw.chmod(0o755)
+        if phy:
+            (self.dir / "net" / "wlan0" / "phy80211").mkdir(exist_ok=True)
+            (self.dir / "net" / "wlan0" / "phy80211" / "name").write_text(phy + "\n")
+        env = dict(self.env, CANARY_IW=str(iw), CANARY_HOSTAPD="/bin/true", CANARY_AP_RETRY_DELAY="0")
+        r = subprocess.run([str(SCRIPT), "wlan0"], env=env, capture_output=True, text=True)
+        return r, (calls.read_text().splitlines() if calls.exists() else [])
+
+    def test_the_sar_limit_is_applied_in_quarter_dbm_before_hostapd_starts(self):
+        r, calls = self.start("exit 0")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(calls, ["phy phy3 set sar_specs 0 0:40"])
+        self.assertIn("limited to 10 dBm (phy3, SAR limit)", r.stderr)
+
+    def test_a_configured_limit_is_scaled_to_quarter_dbm(self):
+        self.dry_run()
+        self.conf.write_text(self.conf.read_text().replace("TXPOWER_DBM=10", "TXPOWER_DBM=0"))
+        self.assertEqual(self.start("exit 0")[1], ["phy phy3 set sar_specs 0 0:0"])
+
+    def test_without_sar_support_iw_txpower_is_the_fallback(self):
+        r, calls = self.start('case "$*" in *sar_specs*) exit 1;; esac; exit 0')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(calls[-1], "dev wlan0 set txpower fixed 1000")
+        self.assertEqual(len([c for c in calls if "sar_specs" in c]), 3)
+        self.assertIn("iw set txpower; no SAR support", r.stderr)
+
+    def test_if_nothing_works_the_ap_still_starts_with_a_warning(self):
+        r, calls = self.start("exit 1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("could not limit the transmit power", r.stderr)
+
+    def test_a_missing_wiphy_does_not_stop_the_ap(self):
+        r, calls = self.start("exit 0", phy=None)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(calls, [])
+        self.assertIn("no wiphy found", r.stderr)
+
+
 
 if __name__ == "__main__":
     unittest.main()

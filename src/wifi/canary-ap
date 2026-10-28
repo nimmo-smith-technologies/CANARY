@@ -18,12 +18,18 @@
 #   PASSPHRASE   8-63 printable characters, default below
 #   CHANNEL      2.4 GHz channel 1-13, default 6
 #   COUNTRY      two-letter regulatory domain, default GB
+#   TXPOWER_DBM  maximum transmit power in dBm, a whole number 0-20, default 10. The WiFi dongle is powered from the dock's
+#                wireless receiver, which it shares with the board and the battery charger, so the power is kept to what the
+#                link needs. Applied at every start (a dongle that is re-plugged or restarted loses it): through the
+#                kernel's SAR limit (iw phy set sar_specs, which the rtw88 driver honours) and, where the driver has no SAR
+#                support, through iw set txpower; if neither works the driver's own power stays and a warning is logged
 # An invalid value is replaced by its default (logged), so a bad edit
 # cannot leave the instrument without a network.
 #
 # CANARY_WIFI_CONF, CANARY_AP_RUN, CANARY_NET_DIR and CANARY_BRAND_CONF override
-# the config path, the runtime directory, /sys/class/net and the brand file (for
-# testing).
+# the config path, the runtime directory, /sys/class/net and the brand file;
+# CANARY_IW, CANARY_HOSTAPD and CANARY_AP_RETRY_DELAY override the iw and hostapd
+# programs and the seconds between tries of the power limit (for testing).
 
 set -euo pipefail
 
@@ -33,6 +39,10 @@ IFACE="${1:-wlan0}"
 CONF="${CANARY_WIFI_CONF:-/etc/canary/wifi.conf}"
 RUN="${CANARY_AP_RUN:-/run/canary-ap}"
 DEFAULT_PASSPHRASE='ocean-intelligence-for-everyone'
+DEFAULT_TXPOWER_DBM=10
+IW="${CANARY_IW:-/usr/sbin/iw}"
+HOSTAPD="${CANARY_HOSTAPD:-/usr/sbin/hostapd}"
+RETRY_DELAY="${CANARY_AP_RETRY_DELAY:-1}"
 
 warn() { echo "canary-ap: $*" >&2; }
 
@@ -76,6 +86,7 @@ if [ ! -f "$CONF" ]; then
 		echo "PASSPHRASE=$DEFAULT_PASSPHRASE"
 		echo "CHANNEL=6"
 		echo "COUNTRY=GB"
+		echo "TXPOWER_DBM=$DEFAULT_TXPOWER_DBM"
 	  } > "$CONF" )
 	warn "created $CONF with defaults"
 fi
@@ -109,6 +120,38 @@ if ! [[ "$COUNTRY" =~ ^[A-Z]{2}$ ]]; then
 	COUNTRY=GB
 fi
 
+TXPOWER_DBM="$(get TXPOWER_DBM)"
+if ! [[ "$TXPOWER_DBM" =~ ^[0-9]+$ ]] || [ "$TXPOWER_DBM" -gt 20 ]; then
+	[ -n "$TXPOWER_DBM" ] && warn "invalid TXPOWER_DBM '$TXPOWER_DBM' (a whole number 0-20); using $DEFAULT_TXPOWER_DBM"
+	TXPOWER_DBM=$DEFAULT_TXPOWER_DBM
+fi
+TXPOWER_DBM=$((10#$TXPOWER_DBM))   # a leading zero ("08") must not be read as octal
+
+# Limit the transmit power of the interface's wiphy. The SAR limit (0.25 dBm units, band index 0 is 2.4 GHz) is tried
+# first because the rtw88 driver accepts "iw set txpower" without acting on it; "iw set txpower" is the fallback for
+# drivers without SAR support. Returns 0 either way: a failure leaves the driver's default power and must not stop the AP.
+apply_txpower() {
+	local phy="" i
+	[ -r "$NET_DIR/$IFACE/phy80211/name" ] && phy="$(cat "$NET_DIR/$IFACE/phy80211/name")"
+	if [ -z "$phy" ]; then
+		warn "no wiphy found for $IFACE; the transmit power is not limited"
+		return 0
+	fi
+	for i in 1 2 3; do
+		if "$IW" phy "$phy" set sar_specs 0 "0:$((TXPOWER_DBM * 4))" >/dev/null 2>&1; then
+			warn "transmit power limited to $TXPOWER_DBM dBm ($phy, SAR limit)"
+			return 0
+		fi
+		sleep "$RETRY_DELAY"
+	done
+	if "$IW" dev "$IFACE" set txpower fixed "$((TXPOWER_DBM * 100))" >/dev/null 2>&1; then
+		warn "transmit power set to $TXPOWER_DBM dBm on $IFACE (iw set txpower; no SAR support)"
+		return 0
+	fi
+	warn "could not limit the transmit power on $phy; the driver's default power stays"
+	return 0
+}
+
 CONFIG="interface=$IFACE
 driver=nl80211
 ssid=$SSID
@@ -125,9 +168,11 @@ ctrl_interface=$RUN/ctrl"
 
 if [ "$DRY" = 1 ]; then
 	echo "$CONFIG" | sed 's/^wpa_passphrase=.*/wpa_passphrase=(hidden)/'
+	echo "# transmit power limit: $TXPOWER_DBM dBm"
 	exit 0
 fi
 
 mkdir -p "$RUN"
 ( umask 077; echo "$CONFIG" > "$RUN/hostapd.conf" )
-exec /usr/sbin/hostapd "$RUN/hostapd.conf"
+apply_txpower
+exec "$HOSTAPD" "$RUN/hostapd.conf"

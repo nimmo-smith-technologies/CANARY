@@ -240,6 +240,17 @@ The kernel's TPS65219 driver can crash the PMIC's interrupt thread, after which 
 delivered. The status page shows "Reed switch: not working on this boot", the warning LED blinks fast, and the boot log
 records `pmic_irq_thread=ok|dead|NA`; shutting down from the page still works.
 
+### WiFi transmit power
+
+`TXPOWER_DBM` in `/etc/canary/wifi.conf` (a whole number 0 to 20, default 10) limits the access point's transmit power. The WiFi dongle is
+powered from the dock's wireless receiver, which it shares with the board and the battery charger, and a dongle on the dock supply failed twice
+under sustained transmitting while the cell was charging, so the power is kept to what the link needs (a 0 dBm limit still gave a 54 Mb/s link
+a few metres away). `canary-ap` applies it at every start, before `hostapd`, through the kernel's SAR limit (`iw phy <phy> set sar_specs 0 0:<4 x dBm>`),
+which the `rtw88` driver honours (it accepts `iw set txpower` without acting on it); drivers without SAR support get `iw dev wlan0 set txpower`
+instead. A dongle that is re-plugged or restarted loses the limit, and the service applies it again when the dongle reappears. If neither command
+works the driver's default power stays and `canary-ap` logs a warning; the access point still starts. The applied index can be read in
+`/sys/kernel/debug/ieee80211/<phy>/rtw88/tx_pwr_tbl` (root).
+
 ### WiFi settings
 
 The Config page's WiFi settings section changes the network name and/or the passphrase (blank fields keep the current
