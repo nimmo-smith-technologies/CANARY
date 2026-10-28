@@ -327,6 +327,17 @@ python3 canary/tools/verify_frames.py [-v] <run folder | run.zip | frame.tiff> .
 ```
   `rsync` and `scp` over SSH as the canary user also work.
 
+## Discharge test
+
+`canary/tools/discharge_test.py LOG.csv` runs the acquisition loop (camera streaming, frames discarded) on battery and logs a CSV row every 10 s: battery
+voltage (mean, minimum and maximum of one reading per second), dock-sense counts, the temperature and pressure sensors, frame count and rate, SoC temperature
+and load. Every 20 minutes (`--cpu-steps`) the load alternates between the camera alone and the camera plus one busy loop per core, so the voltage step
+between the phases gives the loaded resistance of the cell through the discharge. A watchdog stops the run, makes the laser path safe and powers the board
+off when the temperature reaches 45 C, rises 5 C above its baseline or 3 C within 10 minutes, cannot be read for 90 s, or the battery falls below 3250 mV
+(a backstop to the low-battery monitor). The run refuses to start while the board is docked (`--allow-docked` overrides). Each line is synced, a `# end` line
+closes a finished run, and a log whose last line is not `# end` ended without a stop (power lost), which the next start records. Run it from a serial
+console or a detached session, since WiFi does not work on battery alone.
+
 ## Storage guard
 
 A frame is an uncompressed TIFF of about 1.02 MB, so 5 Hz fills the card at about
