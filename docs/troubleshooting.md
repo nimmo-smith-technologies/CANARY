@@ -28,6 +28,20 @@ here too, so a board that won't start shows how far it got.
 Automatic login on the debug UART is set up by the board provisioning
 script, `sudo src/provision.sh`.
 
+**Scripted use.** `src/scripts/serial_console.py` runs one command on the
+board over this connection and prints its output, and copies a file to the
+board with each chunk's length checked, so it works when the network is
+down or the board has no access point:
+
+```bash
+src/scripts/serial_console.py 'uname -r'
+src/scripts/serial_console.py --push LOCAL_FILE /home/canary/REMOTE_FILE
+```
+
+Only one program can hold the port, so close `screen` first. The script
+waits for a quiet console before sending anything and stops at a U-Boot or
+login prompt. It needs only the Python standard library.
+
 To leave `screen`, press `Ctrl-A` then `\`.
 
 Keys pressed in the first seconds after power-up stop U-Boot at its `=>`
