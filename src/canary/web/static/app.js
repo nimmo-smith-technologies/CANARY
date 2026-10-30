@@ -17,7 +17,7 @@ function rows(st) {
   out.push(["Time (UTC)", st.time_utc.replace("T", " ").replace("Z", "")]);
   out.push(["Running for", fmtDuration(st.uptime_s)]);
   if (st.battery_mv == null) out.push(["Battery", `not available${st.battery_error ? " (" + st.battery_error + ")" : ""}`, true]);
-  else out.push(["Battery", `${(st.battery_mv / 1000).toFixed(2)} V`, st.battery_mv < 3500]);
+  else out.push(["Battery", `${(st.battery_mv / 1000).toFixed(2)} V`, st.battery_mv < 3600]);
   if (st.disk) out.push(["Storage free", `${(st.disk.free_bytes / 1e9).toFixed(1)} of ${(st.disk.total_bytes / 1e9).toFixed(1)} GB`]);
   const c = st.capacity;
   if (c) {

@@ -47,13 +47,13 @@ class ConfigTests(unittest.TestCase):
     def test_invalid_values_fall_back_with_a_warning(self):
         cfg, w = self.load("GAIN=abc\nSHUTDOWN_MV=100\nDEBOUNCE_S=0\n")
         self.assertEqual(cfg["GAIN"], 1.0)
-        self.assertEqual(cfg["SHUTDOWN_MV"], 3300.0)
+        self.assertEqual(cfg["SHUTDOWN_MV"], 3450.0)
         self.assertEqual(cfg["DEBOUNCE_S"], 30.0)
         self.assertEqual(len(w), 3)
 
     def test_warning_level_must_be_above_shutdown_level(self):
-        cfg, w = self.load("SHUTDOWN_MV=3600\nWARN_MV=3500\n")
-        self.assertEqual((cfg["WARN_MV"], cfg["SHUTDOWN_MV"]), (3500.0, 3300.0))
+        cfg, w = self.load("SHUTDOWN_MV=3700\nWARN_MV=3600\n")
+        self.assertEqual((cfg["WARN_MV"], cfg["SHUTDOWN_MV"]), (3600.0, 3450.0))
         self.assertTrue(w)
 
     def test_shell_syntax_is_not_evaluated(self):
@@ -64,7 +64,7 @@ class ConfigTests(unittest.TestCase):
 
 class MonitorTests(unittest.TestCase):
     def setUp(self):
-        self.m = battery.Monitor(dict(battery.DEFAULTS))  # shutdown 3300, warn 3500, debounce 30 s
+        self.m = battery.Monitor(dict(battery.DEFAULTS))  # shutdown 3450, warn 3600, debounce 30 s
 
     def test_no_action_when_healthy(self):
         for t in range(0, 100, 10):
@@ -79,7 +79,7 @@ class MonitorTests(unittest.TestCase):
     def test_a_brief_dip_does_not_shut_down(self):
         self.m.update(0, 3250)
         self.m.update(10, 3250)
-        self.assertIsNone(self.m.update(20, 3400))   # recovered above the shutdown level
+        self.assertIsNone(self.m.update(20, 3550))   # recovered above the shutdown level
         self.assertIsNone(self.m.update(25, 3250))   # dips again: the timer restarts
         self.assertIsNone(self.m.update(50, 3250))
         self.assertEqual(self.m.update(55, 3250), "shutdown")
@@ -92,11 +92,11 @@ class MonitorTests(unittest.TestCase):
             self.assertIsNone(self.m.update(t, 3200))
 
     def test_warning_once_then_recovery_with_hysteresis(self):
-        self.assertEqual(self.m.update(0, 3450), "warn")
-        self.assertIsNone(self.m.update(10, 3440))
-        self.assertIsNone(self.m.update(20, 3550))     # above WARN but inside the hysteresis band
-        self.assertEqual(self.m.update(30, 3650), "recovered")
-        self.assertEqual(self.m.update(40, 3450), "warn")
+        self.assertEqual(self.m.update(0, 3550), "warn")
+        self.assertIsNone(self.m.update(10, 3540))
+        self.assertIsNone(self.m.update(20, 3650))     # above WARN but inside the hysteresis band
+        self.assertEqual(self.m.update(30, 3750), "recovered")
+        self.assertEqual(self.m.update(40, 3550), "warn")
 
     def test_an_implausible_reading_is_a_sensor_fault_not_a_shutdown(self):
         self.assertEqual(self.m.update(0, 0), "fault")

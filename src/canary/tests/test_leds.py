@@ -63,8 +63,8 @@ class PatternTests(unittest.TestCase):
         self.assertEqual(leds.patterns(status(wifi={"ssid": "x", "clients": 2}))[3], leds.FAST)
 
     def test_the_warning_light(self):
-        self.assertEqual(leds.patterns(status(battery_mv=3499))[4], leds.SLOW)
-        self.assertEqual(leds.patterns(status(battery_mv=3500))[4], leds.OFF)
+        self.assertEqual(leds.patterns(status(battery_mv=3599))[4], leds.SLOW)
+        self.assertEqual(leds.patterns(status(battery_mv=3600))[4], leds.OFF)
         self.assertEqual(leds.patterns(status(battery_mv=None))[4], leds.OFF)            # no reading is not a warning
         self.assertEqual(leds.patterns(sampling(recoveries=1))[4], leds.VERY_FAST)       # the camera stalled and was recovered
         self.assertEqual(leds.patterns(sampling(stale=True))[4], leds.VERY_FAST)         # the run's state has stopped updating

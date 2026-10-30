@@ -15,8 +15,8 @@ by line, never evaluated as shell):
     GAIN, OFFSET_MV   calibration: volts = GAIN * nominal + OFFSET_MV
                       (see tools/calibrate_battery_adc.py)
     DIVIDER           nominal divider ratio, default 2.0 (100k + 100k)
-    SHUTDOWN_MV       power off below this loaded voltage, default 3300
-    WARN_MV           log a warning below this, default 3500
+    SHUTDOWN_MV       power off below this loaded voltage, default 3450
+    WARN_MV           log a warning below this, default 3600
     DEBOUNCE_S        how long the voltage must stay below SHUTDOWN_MV, default 30
     INTERVAL_S        seconds between readings, default 10
 An invalid value is replaced by its default (logged).
@@ -45,8 +45,8 @@ HYSTERESIS_MV = 100
 MIN_PLAUSIBLE_MV = 2500  # below this the sense line is faulty: the board's power switch cuts out at 2.9 V
 INFO_EVERY_S = 600
 
-DEFAULTS = {"GAIN": 1.0, "OFFSET_MV": 0.0, "DIVIDER": 2.0, "SHUTDOWN_MV": 3300.0,
-            "WARN_MV": 3500.0, "DEBOUNCE_S": 30.0, "INTERVAL_S": 10.0}
+DEFAULTS = {"GAIN": 1.0, "OFFSET_MV": 0.0, "DIVIDER": 2.0, "SHUTDOWN_MV": 3450.0,
+            "WARN_MV": 3600.0, "DEBOUNCE_S": 30.0, "INTERVAL_S": 10.0}
 LIMITS = {"GAIN": (0.5, 2.0), "OFFSET_MV": (-500.0, 500.0), "DIVIDER": (1.0, 10.0),
           "SHUTDOWN_MV": (2800.0, 4000.0), "WARN_MV": (2800.0, 4200.0),
           "DEBOUNCE_S": (1.0, 600.0), "INTERVAL_S": (1.0, 600.0)}
