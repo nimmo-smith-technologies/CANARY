@@ -53,6 +53,26 @@ system ID and hostname service, the web interface service with nginx in front of
 it on port 80, the data store and its read-only SFTP account).
 It is safe to re-run.
 
+### RTL8188EUS dongle (USB ID 0bda:8179)
+
+The kernel's own driver for this dongle (`rtl8xxxu`) cannot run an access point, so it needs an out-of-tree module. A prebuilt `8188eu.ko` and its `.sha256`
+file are attached to the releases of `github.com/nimmo-smith-technologies/rtl8188eus` (release `nst-ap-1` is built for kernel 6.12.57-ti-arm64-r58, the
+kernel of the pinned image; the source is the `nst-ap` branch of that repository). A module loads only on the exact kernel it was built for, and the installer
+refuses one built for another kernel. Dongles that the kernel supports as access points (for example the RTL8822BU) need none of this.
+
+Install it over the USB tether, in the same session as provisioning and before the reboot (after the reboot the USB-C port is in host mode and the tether is gone), once the source tree is on
+the board in `~/canary-src` (see above). From a terminal on the development machine (`scp` and `ssh` are included with Windows 10 and later, macOS and Linux), with the module and its `.sha256` file downloaded:
+
+```bash
+scp 8188eu.ko 8188eu.ko.sha256 canary@192.168.7.2:
+ssh canary@192.168.7.2
+sudo ~/canary-src/provision.sh
+sudo ~/canary-src/wifi/install-driver.sh ~/8188eu.ko
+sudo reboot
+```
+
+After a kernel update the module must be replaced by one built for the new kernel; until then the access point does not start.
+
 ## Web interface
 
 The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (with
