@@ -267,7 +267,8 @@ powered from the dock's wireless receiver, which it shares with the board and th
 under sustained transmitting while the cell was charging, so the power is kept to what the link needs (a 0 dBm limit still gave a 54 Mb/s link
 a few metres away). `canary-ap` applies it at every start, before `hostapd`, through the kernel's SAR limit (`iw phy <phy> set sar_specs 0 0:<4 x dBm>`),
 which the `rtw88` driver honours (it accepts `iw set txpower` without acting on it); drivers without SAR support get `iw dev wlan0 set txpower`
-instead. A dongle that is re-plugged or restarted loses the limit, and the service applies it again when the dongle reappears. If neither command
+instead. The out-of-tree driver of the RTL8188EUS dongle is of that kind and also accepts it without acting on it: with that dongle the limit has no
+effect (the signal received by a client did not change between 20, 10 and 0 dBm), and `canary-ap` logs that the power was requested, not that it was set. A dongle that is re-plugged or restarted loses the limit, and the service applies it again when the dongle reappears. If neither command
 works the driver's default power stays and `canary-ap` logs a warning; the access point still starts. The applied index can be read in
 `/sys/kernel/debug/ieee80211/<phy>/rtw88/tx_pwr_tbl` (root).
 

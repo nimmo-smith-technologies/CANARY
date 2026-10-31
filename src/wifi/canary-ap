@@ -22,7 +22,8 @@
 #                wireless receiver, which it shares with the board and the battery charger, so the power is kept to what the
 #                link needs. Applied at every start (a dongle that is re-plugged or restarted loses it): through the
 #                kernel's SAR limit (iw phy set sar_specs, which the rtw88 driver honours) and, where the driver has no SAR
-#                support, through iw set txpower; if neither works the driver's own power stays and a warning is logged
+#                support, by requesting it with iw set txpower, which some drivers (rtw88, the out-of-tree 8188eu) accept
+#                without acting on it; if neither command is accepted the driver's own power stays and a warning is logged
 # An invalid value is replaced by its default (logged), so a bad edit
 # cannot leave the instrument without a network.
 #
@@ -129,7 +130,7 @@ TXPOWER_DBM=$((10#$TXPOWER_DBM))   # a leading zero ("08") must not be read as o
 
 # Limit the transmit power of the interface's wiphy. The SAR limit (0.25 dBm units, band index 0 is 2.4 GHz) is tried
 # first because the rtw88 driver accepts "iw set txpower" without acting on it; "iw set txpower" is the fallback for
-# drivers without SAR support. Returns 0 either way: a failure leaves the driver's default power and must not stop the AP.
+# drivers without SAR support, some of which (the out-of-tree 8188eu) also accept it without acting on it. Returns 0 either way: a failure leaves the driver's default power and must not stop the AP.
 apply_txpower() {
 	local phy="" i
 	[ -r "$NET_DIR/$IFACE/phy80211/name" ] && phy="$(cat "$NET_DIR/$IFACE/phy80211/name")"
@@ -145,7 +146,7 @@ apply_txpower() {
 		sleep "$RETRY_DELAY"
 	done
 	if "$IW" dev "$IFACE" set txpower fixed "$((TXPOWER_DBM * 100))" >/dev/null 2>&1; then
-		warn "transmit power set to $TXPOWER_DBM dBm on $IFACE (iw set txpower; no SAR support)"
+		warn "transmit power requested as $TXPOWER_DBM dBm on $IFACE (iw set txpower; no SAR support, so the driver may ignore it)"
 		return 0
 	fi
 	warn "could not limit the transmit power on $phy; the driver's default power stays"

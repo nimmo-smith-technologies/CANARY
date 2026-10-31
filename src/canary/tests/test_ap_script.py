@@ -122,6 +122,9 @@ class ApScriptTests(unittest.TestCase):
         self.assertEqual(calls[-1], "dev wlan0 set txpower fixed 1000")
         self.assertEqual(len([c for c in calls if "sar_specs" in c]), 3)
         self.assertIn("iw set txpower; no SAR support", r.stderr)
+        self.assertIn("requested as 10 dBm", r.stderr)
+        self.assertIn("may ignore it", r.stderr)
+        self.assertNotIn("transmit power set to", r.stderr)
 
     def test_if_nothing_works_the_ap_still_starts_with_a_warning(self):
         r, calls = self.start("exit 1")
