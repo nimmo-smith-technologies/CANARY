@@ -11,11 +11,13 @@ towards +X, X = 0 is the seat plane, Z is up):
 
   base      plate with a rail along X, a stop block at the front end for the lens cell, and a scale on the rail top.
   cell      (print with its back face, the one towards the screen, flat on the bed so the seat comes out flat) cylinder with the lens pocket
-            (bore, seat 3.0 mm thick, clear aperture) and three M3 nut pockets in its front face; a channel block under it slides on
-            the rail against the stop and locks with two M3 screws like the carriage.
+            (bore, seat 3.0 mm thick, clear aperture) and three radial slots for M3 nuts, cut from the outside to a plane 1.6 mm behind
+            the front face (the nuts slide in from the side, so the face the ring clamps against stays flat and the nuts cannot fall out
+            while the ring is off); a channel block under it slides on the rail against the stop and locks with two M3 screws like
+            the carriage.
   ring      (print with its front face down) retaining ring: a short spigot locates in the bore and a 45 degree chamfer on its inner
             edge bears on the lens's curved face near its rim, which pushes the lens towards the axis; no rubber. Three M3 screws pass
-            through it into M3 nuts in the cell's front pockets. There is no hard stop: the ring stands off the cell by about 1 to 2 mm
+            through it into M3 nuts in the cell's radial slots. There is no hard stop: the ring stands off the cell by about 1 to 2 mm
             (printed in the output below for each lens) and is tightened until the lens is held.
   carriage  (print with its front face, the white screen, flat on the bed) screen plate whose front face is flush with the front of the
             channel block that slides on the rail; locks with M3 screws.
@@ -56,6 +58,7 @@ Z_AX = 36.0                       # optical axis height above the underside of t
 SCREW_R = 18.0                    # M3 screw circle radius
 SCREW_ANGLES = (90.0, 210.0, 330.0)   # degrees from +Y towards +Z
 M3_CLEAR, M3_NUT_AF, M3_NUT_T = 3.2, 5.8, 2.6
+NUT_WALL = 1.6                    # material between the cell's front face and each nut slot
 RING_T, RING_R = 4.0, 21.0        # ring flange thickness and outer radius
 SPIG_L = 2.0                      # spigot length
 CONE_R_MAX = 11.8                 # radius of the chamfer's outer edge, where it meets the lens (inside the lens rim)
@@ -115,9 +118,14 @@ def yz_prism(x0, x1, pts):
     return Part.Face(Part.makePolygon(poly)).extrude(V(x1 - x0, 0, 0))
 
 
-def hex_x(x0, x1, y, z, af):
-    r = af / math.sqrt(3.0)
-    return yz_prism(x0, x1, [(y + r * math.cos(math.radians(60 * i)), z + r * math.sin(math.radians(60 * i))) for i in range(6)])
+def nut_slot(xf, angle):
+    """Radial slot for an M3 nut at the screw position at the given angle: its flats lie across the slot, its inner end is just beyond the
+    nut's corners, and it opens through the cell's outer surface; NUT_WALL behind the front face (x = xf)."""
+    corner = M3_NUT_AF / math.cos(math.radians(30.0))
+    w = M3_NUT_AF + 0.2
+    slot = box(xf + NUT_WALL, xf + NUT_WALL + M3_NUT_T, -w / 2.0, w / 2.0, Z_AX + SCREW_R - corner / 2.0 - 0.1, Z_AX + CELL_R + 1.0)
+    slot.rotate(V(0, 0, Z_AX), V(1, 0, 0), angle - 90.0)
+    return slot
 
 
 def screw_points(zc):
@@ -172,8 +180,9 @@ def make_cell():
     s = s.cut(cyl_x(xf - 0.1, 0.0, 0, Z_AX, BORE_D / 2.0))            # lens pocket
     s = s.cut(cyl_x(-0.1, xb + 0.1, 0, Z_AX, SEAT_R))                  # clear aperture through the seat wall
     for (y, z) in screw_points(Z_AX):
-        s = s.cut(cyl_x(xf - 0.1, xb + 0.1, y, z, M3_CLEAR / 2.0))
-        s = s.cut(hex_x(xf - 0.1, xf + M3_NUT_T, y, z, M3_NUT_AF + 0.2))
+        s = s.cut(cyl_x(xf - 0.1, xb + 0.1, y, z, M3_CLEAR / 2.0))      # through hole: the screw tip passes the nut
+    for a in SCREW_ANGLES:
+        s = s.cut(nut_slot(xf, a))
     return s
 
 
@@ -258,7 +267,13 @@ def main():
 
     print("\nlens pocket: bore depth %.1f mm, bore %.1f mm, spigot OD %.1f mm; chamfer edge radius %.1f mm, aperture %.1f mm" % (
         BORE_DEPTH, BORE_D, SPIG_OD, CONE_R_MAX, 2 * A_R))
-    print("ring screws: M3 x 12 (ring %.1f + gap + pocket %.1f + disc %.1f)" % (RING_T, M3_NUT_T, STOP_T))
+    bore_cyl = cyl_x(-BORE_DEPTH - 1.0, 0.0, 0, Z_AX, BORE_D / 2.0)
+    print("nut slots: %.1f mm behind the front face, %.1f mm thick; wall left to the bore: %.2f mm; slots cut into the bore: %.3f mm3" % (
+        NUT_WALL, M3_NUT_T, SCREW_R - M3_NUT_AF / math.cos(math.radians(30.0)) / 2.0 - 0.1 - BORE_D / 2.0,
+        sum(nut_slot(-BORE_DEPTH, a).common(bore_cyl).Volume for a in SCREW_ANGLES)))
+    for k in LENSES:
+        reach = RING_T + (-x_flange[k] - BORE_DEPTH) + STOP_T + NUT_WALL + (M3_NUT_T - 0.2)
+        print("ring screw M3 x 12 on %s (with a stop disc): reaches the nut's far face at %.1f mm, tip beyond it %.1f mm" % (k, reach, 12.0 - reach))
     for k, p in LENSES.items():
         R, thick = LGEO[k]
         lens = make_lens(k)
