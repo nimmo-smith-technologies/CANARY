@@ -1,0 +1,17 @@
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+* AC-coupled PLUS gate (proposal, issue #43): PLUS -> C -> node n (R to ground, diode clamp) -> Schmitt-trigger buffer -> Q4 stage.
+* The laser can be on only while n is above the buffer's threshold, so a PLUS held high gives a pulse of about R*C*ln(3.3/VT).
+* The buffer is an ideal threshold with a smooth edge (30 mV); VT is varied by the runner to cover the real part's spread.
+* Placeholders {R} {C} {VT} {SRC} are filled in by gate_sim.py. Not a model of any real part.
+Vplus plus_src 0 {SRC}
+Rsrc plus_src plus 40
+C1 plus n {C}
+R1 n 0 {R}
+Cin n 0 5p
+D1 0 n DCLAMP
+.model DCLAMP D(IS=1e-9 N=1.8 RS=5 CJO=2p)
+Bg out 0 V=5/(1+exp(-(V(n)-{VT})/0.03))
+Rl out 0 1meg
+.tran 10n {TSTOP} 0 10n
+.end
