@@ -12,9 +12,9 @@ Status: simulated with generic models only (2026-10-17); not built or measured. 
 
 A small board in the laser housing, fed over the four-wire J_LASER cable from the camera-housing PCB: +5V_CAM, GND, PLUS and LASER_CTRL.
 PLUS (3.3 V logic from the PB2's PRU) gates the laser for the pulse. LASER_CTRL is a PWM from the PB2 (EHRPWM2_A on P1.36, through R10, straight
-to J_LASER pin 5) that sets the peak current: the duty cycle is the setting. The pulse width stays fixed. The laser is a 650 nm fibre-coupled diode with its case tied
-to its cathode (mount it on plastic, not carbon-fibre filament, so the case floats).
-The software limits the duty to 60 % (`LASER_MAX_DUTY_PERCENT` in `src/canary/hardware.py`), about 56 mA, below the 70 mA rating of the laser module (LaserTree LT-660030-SM-FC).
+to J_LASER pin 5) that sets the peak current: the duty cycle is the setting. The pulse width stays fixed. The laser is the LaserTree LT-660030-SM-FC fibre-coupled module (660 nm, 31 mW at its rated 70 mA and 2.3 V, test report of
+2026-11-05; pin 1 LD+, pin 2 LD-; the report does not say whether its case is connected to a pin, so it should be mounted on plastic, not carbon-fibre filament, so that the case floats, until that is checked). The unmarked 650 nm diode used on the bench before it had its case tied to its cathode.
+The software limits the duty to 60 % (`LASER_MAX_DUTY_PERCENT` in `src/canary/hardware.py`), about 56 mA, below the module's 70 mA rating.
 
 Circuit (see `simulation/laser_driver.cir`):
 
@@ -97,12 +97,12 @@ the voltage across the load resistor gave the same value to within 3 % at the st
 - Steady-state readings with PLUS held high ran about 10 % above the pulsed ones (Q1 warms); the pulsed values are the ones in the table.
 - Timing at 50 to 100 % duty: the current starts to rise about 0.66 to 0.68 µs after PLUS rises, and takes about 0.24 µs (50 %) growing to about 0.37 µs (100 %) to reach the top; it starts to fall about 1.36 µs after PLUS falls and takes about 50 ns. So a PLUS pulse gives a current pulse about 0.7 µs longer. The flat top is clean at every setting measured. The simulation gave 330 ns delay and a rise of 76 to 354 ns.
 - Ripple at the top of the pulse (10 mV, 5 µs period) and at LM358 pin 3 (about 12 mV at 0 % duty) equals what the scope shows with its probe tip on ground, so it is measurement pickup, not the circuit.
-- With a 20 Ω load the cap would not be reached (about 5 V in total would be used at 200 mA), so the 10 Ω load was used above 50 % duty. The 650 nm diode drops about 2.7 V at 0.2 A, like about 13 Ω.
+- With a 20 Ω load the cap would not be reached (about 5 V in total would be used at 200 mA), so the 10 Ω load was used above 50 % duty. The earlier 650 nm bench diode dropped about 2.7 V at 0.2 A, like about 13 Ω.
 - The 3.3 V PWM level was 3.32 V peak to peak at 100.2 kHz (3.38 V maximum) at CTRL. The PWM from P1.36 gave an average at pin 3 within 2 % of the filter's calculation from 50 % duty up; below 50 % the readings were up to 49 mV above it.
 
 ## Bench results with the laser diode (2026-10-20)
 
-The same breadboard circuit drove the 650 nm fibre-coupled laser (D2 fitted, red lead to the 5 V rail, cathode to Q1's collector), with PLUS from the PRU0 laser test firmware (30 µs pulses at 100 Hz, so
+The same breadboard circuit drove the earlier 650 nm fibre-coupled bench laser (D2 fitted, red lead to the 5 V rail, cathode to Q1's collector), with PLUS from the PRU0 laser test firmware (30 µs pulses at 100 Hz, so
 a duty cycle of 0.3 %) and the PWM stepped up from 30 % duty. A photo-resistor (light-dependent resistor) in front of the fibre end gave a relative light reading; it responds over seconds, and
 its response is not linear in light, so the values show the trend, not a calibrated power. The 40 % and 50 % values were still falling when noted.
 

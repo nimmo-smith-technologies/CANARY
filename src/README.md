@@ -209,7 +209,7 @@ src/scripts/install-preview-deps.sh      # downloads the pinned wheels, unpacks 
 Importing them costs about 56 MB of the board's RAM for as long as the web service runs, and a hologram being
 processed another 100 to 130 MB; those are released after three minutes without a request. The preview is
 refused (HTTP 409) while the camera is in use, so it never competes with an acquisition. Its starting
-settings (pixel size 3 µm for the OV9281, wavelength 650 nm, refractive index 1.33, offset 0 mm) can be set with
+settings (pixel size 3 µm for the OV9281, wavelength 660 nm, refractive index 1.33, offset 0 mm) can be set with
 `--preview-pixel-um`, `--preview-wavelength-nm`, `--preview-n` and `--preview-offset-mm` on `web/server.py`,
 and each browser keeps its own changes. **The offset (the air-equivalent distance from the sensor to the front
 of the sample volume) is a placeholder until it is measured**; the wavelength is the laser's as drawn in
