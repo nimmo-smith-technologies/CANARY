@@ -112,6 +112,11 @@ PWM_DIR = Path(os.environ.get("CANARY_PWM_DIR", "/sys/class/pwm"))
 PWM_CHIP = "pwmchip1"
 PWM_CHANNEL = 0
 PWM_PERIOD_NS = 10000  # 100 kHz
+# Ceiling for the laser current-set PWM, in percent duty. The laser module (LaserTree LT-660030-SM-FC) is rated 70 mA (its test report of
+# 2026-11-05, which gives no maximum or pulsed rating). On the finished laser driver board (R4 = 10 ohm, LED load) duty 60 % gave about 56 mA
+# and 70 % about 72 mA, so 60 % keeps the peak current below the rating with a margin for the difference between that load and the diode.
+# Raising it takes a code change, after the current has been measured with the module.
+LASER_MAX_DUTY_PERCENT = 60.0
 # The laser pulse the camera_trigger firmware sends (src/pru/camera_trigger/main.c; keep in step with it).
 LASER_PULSE_US = 5.0       # defaults; both can be changed per run (patch_laser_timing)
 LASER_OFFSET_US = 1350.0   # the middle of the camera's exposure window (about 1.25 to 1.45 ms after the trigger at the minimum exposure, measured 2026-10-20)
@@ -175,8 +180,9 @@ class LaserCurrentPwm:
     """The PWM that sets the laser's peak current. Duty 0 means no current whatever PLUS does (the driver board's R2
     holds the control voltage at 0 V when the PWM is zero, disabled, or not exported at all)."""
 
-    def __init__(self, pwm_dir=None, chip=PWM_CHIP, channel=PWM_CHANNEL):
+    def __init__(self, pwm_dir=None, chip=PWM_CHIP, channel=PWM_CHANNEL, max_percent=LASER_MAX_DUTY_PERCENT):
         self.dir = Path(pwm_dir if pwm_dir is not None else PWM_DIR) / chip / "pwm{}".format(channel)
+        self.max_percent = max_percent
 
     def exported(self):
         return self.dir.is_dir()
@@ -195,11 +201,12 @@ class LaserCurrentPwm:
         return ok
 
     def set(self, percent):
-        """Set the duty cycle in percent (0 to 100) at 100 kHz and enable the channel, exporting it first if needed. 0 is the
-        same as zero(). ValueError outside 0 to 100; OSError if sysfs cannot be written or the channel does not appear."""
+        """Set the duty cycle in percent (0 to LASER_MAX_DUTY_PERCENT) at 100 kHz and enable the channel, exporting it first if
+        needed. 0 is the same as zero(). ValueError outside that range (nothing is written); OSError if sysfs cannot be written or
+        the channel does not appear."""
         percent = float(percent)
-        if not 0.0 <= percent <= 100.0:
-            raise ValueError("the laser duty must be between 0 and 100 percent")
+        if not 0.0 <= percent <= self.max_percent:
+            raise ValueError("the laser duty must be between 0 and {:g} percent".format(self.max_percent))
         if percent == 0.0:
             if not self.zero():
                 raise OSError("could not zero the laser current PWM")
@@ -430,8 +437,8 @@ class Hardware:
         self.camera.setup()
 
     def laser_set(self, percent):
-        """Set the laser current-set PWM (percent duty). With the PRU's PLUS pulses and the camera boost on, the laser then
-        emits at that peak current; 0 means no current."""
+        """Set the laser current-set PWM (percent duty, at most LASER_MAX_DUTY_PERCENT). With the PRU's PLUS pulses and the camera
+        boost on, the laser then emits at that peak current; 0 means no current."""
         self.laser_pwm.set(percent)
 
     def triggers_start(self):

@@ -76,8 +76,8 @@ import shutil
 import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
-from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, GAIN_DEFAULT, GAIN_MAX, HEIGHT, LASER_OFFSET_US, LASER_PULSE_US, PIXEL_UM,
-                      RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing)
+from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, GAIN_DEFAULT, GAIN_MAX, HEIGHT, LASER_MAX_DUTY_PERCENT, LASER_OFFSET_US,
+                      LASER_PULSE_US, PIXEL_UM, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing)
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
 
@@ -326,7 +326,7 @@ class Acquisition:
             self.sensors.start()
         self.event("laser: {}".format(
             "off (duty 0)" if self.laser_duty <= 0 else
-            "duty {:g} % (100 % is about 200 mA), {:g} us pulse {:g} us after each trigger; exposure {:g} us, gain {:g}".format(
+            "duty {:g} %, {:g} us pulse {:g} us after each trigger; exposure {:g} us, gain {:g}".format(
                 self.laser_duty, self.laser_pulse_us, self.laser_offset_us, self.exposure_us, self.gain)))
         self.hw.boost_on()
         if not self.hw.wait_camera(CAMERA_WAIT_S):
@@ -432,8 +432,8 @@ def main():
     parser.add_argument("--no-load-firmware", action="store_true",
                         help="skip loading PRU firmware (assume it is already running)")
     parser.add_argument("--laser-duty", type=float, default=0.0,
-                        help="laser peak-current setting as percent PWM duty (0 to 100, default 0 = the laser stays off; "
-                             "100 is about 200 mA); the firmware pulses PLUS each frame, the PWM sets the current")
+                        help="laser peak-current setting as percent PWM duty (0 to %g, default 0 = the laser stays off); "
+                             "the firmware pulses PLUS each frame, the PWM sets the current" % LASER_MAX_DUTY_PERCENT)
     parser.add_argument("--laser-offset-us", type=float, default=LASER_OFFSET_US,
                         help="microseconds from the camera trigger's rising edge to the laser PLUS rising edge "
                              "(default %(default)g; resolution 0.04 us)")
@@ -471,8 +471,8 @@ def main():
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
-    if not 0.0 <= args.laser_duty <= 100.0:
-        parser.error("--laser-duty must be between 0 and 100")
+    if not 0.0 <= args.laser_duty <= LASER_MAX_DUTY_PERCENT:
+        parser.error("--laser-duty must be between 0 and %g" % LASER_MAX_DUTY_PERCENT)
     if args.exposure_us is None:
         args.exposure_us = default_exposure_us(args.laser_duty)
     if not EXPOSURE_MIN_US <= args.exposure_us <= EXPOSURE_MAX_US:

@@ -71,10 +71,23 @@ class TestLaserCurrentPwmSet(unittest.TestCase):
             self.assertEqual((d / "duty_cycle").read_text(), "0")
             self.assertEqual((d / "enable").read_text(), "0")
 
+    def test_the_ceiling_is_the_module_rating_with_a_margin(self):
+        # LT-660030-SM-FC: 70 mA rated; the finished driver board gave about 56 mA at 60 % duty and about 72 mA at 70 %
+        self.assertEqual(hardware.LASER_MAX_DUTY_PERCENT, 60.0)
+
+    def test_the_ceiling_itself_is_accepted_and_above_it_is_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = fake_pwm(root, duty="0", enable="0")
+            hardware.LaserCurrentPwm(pwm_dir=root).set(hardware.LASER_MAX_DUTY_PERCENT)
+            self.assertEqual((d / "duty_cycle").read_text(), "6000")
+            with self.assertRaises(ValueError):
+                hardware.LaserCurrentPwm(pwm_dir=root).set(hardware.LASER_MAX_DUTY_PERCENT + 0.1)
+            self.assertEqual((d / "duty_cycle").read_text(), "6000")  # the refused value was not written
+
     def test_out_of_range_is_refused_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as root:
             d = fake_pwm(root)
-            for bad in (-1, 100.5, "x"):
+            for bad in (-1, 60.5, 100, "x"):
                 with self.assertRaises(ValueError):
                     hardware.LaserCurrentPwm(pwm_dir=root).set(bad)
             self.assertEqual((d / "duty_cycle").read_text(), "5000")

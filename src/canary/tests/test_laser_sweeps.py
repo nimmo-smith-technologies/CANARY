@@ -72,7 +72,7 @@ class TestSweepTables(unittest.TestCase):
     def test_every_configuration_is_within_the_acquisition_limits(self):
         for name, rows in sweeps.SWEEPS.items():
             for label, gain, duty, pulse in rows:
-                self.assertTrue(0 <= gain <= 100 and 0 <= duty <= 100, (name, label))
+                self.assertTrue(0 <= gain <= 100 and 0 <= duty <= sweeps.hardware.LASER_MAX_DUTY_PERCENT, (name, label))
                 sweeps.hardware.check_laser_timing(3000.0, pulse)
 
 

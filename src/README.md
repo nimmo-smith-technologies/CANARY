@@ -146,7 +146,7 @@ the camera trigger (P2.04). Whether the laser emits is the current-set PWM: it s
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--laser-duty PERCENT` | 0 | PWM duty (0 to 100); 100 is about 200 mA peak (see `hardware/electronics/laser-driver/README.md`); 0 keeps the laser off |
+| `--laser-duty PERCENT` | 0 | PWM duty, 0 to 60 (`LASER_MAX_DUTY_PERCENT` in `canary/hardware.py`: the laser module is rated 70 mA, and 60 % gave about 56 mA on the driver board with an LED load; see `hardware/electronics/laser-driver/README.md`); 0 keeps the laser off |
 | `--laser-offset-us US` | 1350 | PLUS rising edge after the camera trigger's rising edge (12 µs to 1 s, 40 ns steps); 1350 is the middle of the camera's exposure window at the minimum exposure |
 | `--laser-pulse-us US` | 5 | PLUS width (0.04 to 100 µs, 40 ns steps) |
 | `--exposure-us US` | 100 with the laser on, 10000 without | camera exposure setting, rounded to the camera's 100 µs step (100 to 500000); the real exposure is about 1.7 times the setting (200 µs at the minimum) |

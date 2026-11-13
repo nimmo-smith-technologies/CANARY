@@ -44,9 +44,9 @@ DISCARD = 6                # frames thrown away at the start of a run (the camer
 
 SWEEPS = {
     # name: list of (label, gain, duty percent, pulse us)
-    "gain": [("g%d" % g, g, 100, 3) for g in (0, 25, 50, 75, 100)],
-    "width": [("p%g" % p, 0, 100, p) for p in (3, 5, 10, 20, 50, 100)],
-    "current": [("d%d" % d, 0, d, 100) for d in (30, 40, 50, 60, 70, 80, 90, 100)],
+    "gain": [("g%d" % g, g, hardware.LASER_MAX_DUTY_PERCENT, 3) for g in (0, 25, 50, 75, 100)],
+    "width": [("p%g" % p, 0, hardware.LASER_MAX_DUTY_PERCENT, p) for p in (3, 5, 10, 20, 50, 100)],
+    "current": [("d%d" % d, 0, d, 100) for d in (10, 20, 30, 40, 50, 60)],
 }
 
 

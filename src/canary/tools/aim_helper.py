@@ -4,7 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 Aiming aid for the laser: while an acquisition with the laser on is running (for example
-`python3 acquisition.py --rate 5 --count 3000 --laser-duty 100 --laser-offset-us 3000 --laser-pulse-us 100 --exposure-us 5000`),
+`python3 acquisition.py --rate 5 --count 3000 --laser-duty 50 --laser-offset-us 3000 --laser-pulse-us 100 --exposure-us 5000`),
 this prints, about once a second, how bright the newest frame is and where the laser spot is: the mean, the brightest pixel and its
 position, how many pixels are clearly above the background, and the centroid of those pixels. The frames are 1280 x 720 pixels (the top
 720 rows of the sensor's 1280 x 800, 3.84 x 2.16 mm); the sensor's centre, row 400, is inside them,

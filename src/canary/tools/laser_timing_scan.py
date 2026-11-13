@@ -131,7 +131,7 @@ def main():
     p.add_argument("--exposure-us", type=float, default=hardware.EXPOSURE_MIN_US, help="camera exposure (default the minimum, %(default)g)")
     p.add_argument("--gain", type=int, default=hardware.GAIN_DEFAULT, help="camera gain, 0 to 100 (default %(default)d)")
     p.add_argument("--pulse-us", type=float, default=hardware.LASER_PULSE_US, help="laser pulse width (default %(default)g)")
-    p.add_argument("--laser-duty", type=float, default=40.0, help="laser PWM duty, percent (default %(default)g; 0 to 100)")
+    p.add_argument("--laser-duty", type=float, default=40.0, help="laser PWM duty, percent (default %(default)g; 0 to " + "%g)" % hardware.LASER_MAX_DUTY_PERCENT)
     p.add_argument("--start-us", type=float, default=hardware.LASER_OFFSET_MIN_US)
     p.add_argument("--stop-us", type=float, default=1500.0)
     p.add_argument("--step-us", type=float, default=20.0)
@@ -142,8 +142,8 @@ def main():
                         "with the laser off, to see whether the exposure setting changes the brightness (needs a steady light)")
     p.add_argument("--out", default=None, help="CSV file (default laser_timing_scan_<time>.csv in the current directory)")
     args = p.parse_args()
-    if not 0.0 <= args.laser_duty <= 100.0:
-        p.error("--laser-duty must be between 0 and 100")
+    if not 0.0 <= args.laser_duty <= hardware.LASER_MAX_DUTY_PERCENT:
+        p.error("--laser-duty must be between 0 and %g" % hardware.LASER_MAX_DUTY_PERCENT)
     if not hardware.EXPOSURE_MIN_US <= args.exposure_us <= hardware.EXPOSURE_MAX_US:
         p.error("--exposure-us must be between {} and {}".format(hardware.EXPOSURE_MIN_US, hardware.EXPOSURE_MAX_US))
     if args.step_us <= 0 or args.stop_us < args.start_us:

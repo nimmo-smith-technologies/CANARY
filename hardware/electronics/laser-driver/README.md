@@ -14,6 +14,7 @@ A small board in the laser housing, fed over the four-wire J_LASER cable from th
 PLUS (3.3 V logic from the PB2's PRU) gates the laser for the pulse. LASER_CTRL is a PWM from the PB2 (EHRPWM2_A on P1.36, through R10, straight
 to J_LASER pin 5) that sets the peak current: the duty cycle is the setting. The pulse width stays fixed. The laser is a 650 nm fibre-coupled diode with its case tied
 to its cathode (mount it on plastic, not carbon-fibre filament, so the case floats).
+The software limits the duty to 60 % (`LASER_MAX_DUTY_PERCENT` in `src/canary/hardware.py`), about 56 mA, below the 70 mA rating of the laser module (LaserTree LT-660030-SM-FC).
 
 Circuit (see `simulation/laser_driver.cir`):
 
