@@ -25,7 +25,6 @@
     </label>
     <div id="viewbox" class="grp" title="raw: the camera's own image, nothing else applies. preview: the reconstruction with all the controls.">
       <button type="button" id="vraw" title="Show just the raw image: the controls for depth, contrast and reconstruction are inactive">raw</button>
-      <button type="button" id="vcor" title="Live only: the hologram divided by the background, without reconstruction" hidden>background removed</button>
       <button type="button" id="vpre" class="on" title="The reconstructed preview with all the controls">preview</button>
     </div>
     <button type="button" id="capture" title="Take one image now with the camera (the laser is not enabled) and show it" hidden>Capture image</button>
@@ -43,18 +42,16 @@
       <span id="livestat" class="muted" role="status"></span>
     </div>
     <div class="row">
-      <button type="button" id="bgcollect" title="Record a background: 10 frames, one every 2 seconds (0.5 Hz), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.">Record background</button>
-      <button type="button" id="bgclear" title="Throw the recorded background away">Clear</button>
-      <div class="grp" title="How the recorded background is removed from the live frame: subtract it, or divide by it">remove it by
-        <button type="button" id="bgsub" class="on" title="Live frame minus background">subtract</button>
-        <button type="button" id="bgdiv" title="Live frame divided by background">divide</button>
+      <div class="grp">background
+        <button type="button" id="bgcollect" title="Record a background: 10 frames, one every 2 seconds (0.5 Hz), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.">Record</button>
+        <button type="button" id="bgclear" title="Throw the recorded background away">Clear</button>
       </div>
-      <label title="Reconstruct from the live frame with the recorded background removed (when there is one)"><input id="usebg" type="checkbox" checked> remove background before reconstruction</label>
-    </div>
-    <div class="row">
       <progress id="bgprog" max="1" value="0"></progress>
+      <details id="bgdet">
+        <summary title="Summary of the recorded background">details</summary>
+        <div id="bgstat" class="muted" title="Noise is the standard deviation of a pixel over the frames, in grey levels (0 to 255). The change is the fitted change in the mean brightness during the recording."></div>
+      </details>
     </div>
-    <div id="bgstat" class="muted" title="Summary of the recorded background. Noise is the standard deviation of a pixel over the frames, in grey levels (0 to 255). The change is the fitted change in the mean brightness during the recording."></div>
   </div>
 
   <div class="wrap">
@@ -79,14 +76,13 @@
     </div>
 
     <details id="dd" class="card">
-      <summary title="Show or hide the display settings: contrast, clip, gamma, range, shading, grid and resolution">Display settings</summary>
+      <summary title="Show or hide the display settings: contrast, clip, gamma, shading and grid">Display settings</summary>
       <div class="row">
         <div id="gcontrast" class="grp">contrast
           <button type="button" id="bauto" title="The signal range is set again for every view, using the clip setting">auto</button>
-          <button type="button" id="block" title="Use the frozen signal range, the same for every plane, so planes can be compared">locked</button>
-          <button type="button" id="lock" title="Freeze the signal range of the image now showing, and switch to locked">lock current</button>
+          <button type="button" id="block" title="Freeze the signal range of the image now showing, the same for every plane from then on, so planes can be compared. Press auto to unfreeze it.">lock</button>
         </div>
-        <div id="gclip" class="grp" title="Auto mode only. Percent of pixels clipped at each end of the signal range (strongest signal, normally the particles, and weakest). 0 uses the full range; higher is harsher.">clip
+        <div id="gclip" class="grp" title="Auto contrast only (greyed while locked). Percent of pixels clipped at each end of the signal range (strongest signal, normally the particles, and weakest). 0 uses the full range; higher is harsher.">clip
           <button type="button" class="nb" data-t="clip" data-d="-1" title="Less clipping (hold to repeat)">&#9664;</button>
           <input id="clip" type="range" min="0" max="5" step="0.1" value="0.5">
           <button type="button" class="nb" data-t="clip" data-d="1" title="More clipping (hold to repeat)">&#9654;</button>
@@ -98,21 +94,10 @@
           <button type="button" class="nb" data-t="gamma" data-d="1" title="Higher gamma (hold to repeat)">&#9654;</button>
           <span id="gamv" class="val">0.50</span>
         </div>
-        <div id="grange" class="grp" title="Locked mode only. Widens (right) or narrows (left) the frozen signal range, keeping its lower limit. Wider is softer, narrower is harsher.">range
-          <button type="button" class="nb" data-t="range" data-d="-1" title="Narrower range, harsher (hold to repeat)">&#9664;</button>
-          <input id="range" type="range" min="-2" max="2" step="0.1" value="0">
-          <button type="button" class="nb" data-t="range" data-d="1" title="Wider range, softer (hold to repeat)">&#9654;</button>
-          <span id="rngv" class="val">&times;1.0</span>
-        </div>
       </div>
       <div class="row">
         <label id="linv" title="Ticked: particles dark on a light background. Unticked: particles light on a dark background."><input id="inv" type="checkbox" checked> dark on light</label>
         <label title="Overlay a grid with round spacing, fixed to the display window so the hologram moves beneath it (line particles up with the lines to judge size). It is included when the view is saved."><input id="grid" type="checkbox"> grid</label>
-        <div id="gres" class="grp" title="low: the hologram is binned 2x2 before processing (about 4x less work, less fine detail). auto: low while moving, full when still. full: always full.">resolution
-          <button type="button" id="rauto" class="on" title="Low resolution while moving, full when you stop">auto</button>
-          <button type="button" id="rlow" title="Always low resolution (2x2 binned hologram)">low</button>
-          <button type="button" id="rfull" title="Always full resolution">full</button>
-        </div>
       </div>
     </details>
 
@@ -125,15 +110,11 @@
         <div class="grp">offset <input id="offset" type="number" step="any" title="Air-equivalent distance from the sensor to the front of the sample volume (mm). Depth z = 0 is at this distance from the sensor. The default is a placeholder until the geometry is measured."> mm</div>
         <div class="grp">pixel size <input id="pix" type="number" step="any" title="Size of one pixel at the sensor (microns); the OV9281 is 3. Sets the reconstruction, the scale bar and the grid."> &micro;m</div>
         <div class="grp">wavelength <input id="wl" type="number" step="any" title="Laser wavelength (nanometres)"> nm</div>
-        <div class="grp">refractive index <input id="nidx" type="number" step="any" title="Refractive index of the sample medium (1.33 for water)"></div>
-        <button type="button" id="cfgreset" title="Put the reconstruction settings back to the instrument's defaults">defaults</button>
+        <div class="grp">refractive index <input id="nidx" type="number" step="any" title="Refractive index of the sample medium (1.33 for water)">
+          <button type="button" id="cfgreset" title="Put the reconstruction settings back to the instrument's defaults">defaults</button></div>
       </div>
     </details>
 
-    <details id="dh" class="card">
-      <summary title="Show or hide the timing of the last request">Request details</summary>
-      <div id="hud" title="Last request: signal limits (relative units, not calibrated intensity), timing and size"></div>
-    </details>
     <p class="muted small">A preview for checking the optical path and looking through recorded data. The values are relative, not calibrated, and are not for measurement: standardised processing is done with PyOPIA after download.</p>
   </div>
 </main>

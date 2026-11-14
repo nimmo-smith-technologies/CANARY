@@ -4,7 +4,7 @@
 
 // The reconstruction preview page (issue #40): one hologram, one plane at a time, on request.
 // One request is in flight at a time; the newest settings are sent when it comes back. While the view is
-// moving the image is asked for at low resolution (the hologram binned 2 x 2 before processing) and the
+// moving (and always for the live camera) the image is asked for at low resolution (the hologram binned 2 x 2 before processing) and the
 // sharp image follows once it has been still for SETTLE_MS. common.js (loaded first) has $ and brand().
 
 const cv = $("cv");
@@ -25,14 +25,12 @@ if (!cid) {
 
 let info = null, W = 1280, H = 720, cfg = {};
 let src = { kind: "capture" };  // or { kind: "run", run, count, index } or { kind: "live" }
-let resBeforeLive = null;  // the resolution setting to go back to when the live camera is left
-let bgop = "sub";  // how the recorded background is removed: sub (subtract) or div (divide)
-let viewMode = "preview";  // raw, corrected (live only: background removed) or preview (the reconstruction)
+let viewMode = "preview";  // raw (the camera's own image) or preview (the reconstruction)
 let live = { active: false, owner: false, state: "stopped", frames: 0, fps: 0, background: { n: 0 } };
 const view = { x: 0, y: 0, zoom: 1 };  // top-left of the visible region and the zoom, in full-size pixels
 let cur = null;  // the image on screen: bitmap, region, depth, name and the request that made it
 let last = { lo: 0, hi: 1 };  // the signal limits the server used for the last image
-let locked = false, lim = null, resMode = "auto";
+let locked = false, lim = null;
 // The request number must keep rising across page loads: the server remembers the newest number seen for this connection id (kept in
 // sessionStorage, so the live camera stays this tab's across pages) and drops any lower one as superseded. Starting from the clock
 // instead of 0 means a page reloaded after another page (status, data) is not mistaken for an older request and shown black.
@@ -79,20 +77,19 @@ function region() {
   view.y = Math.max(0, Math.min(H - h, view.y));
   return { x: Math.round(view.x), y: Math.round(view.y), w, h };
 }
-function limits() { return { lo: lim.lo, hi: lim.lo + (lim.hi - lim.lo) * Math.pow(2, +$("range").value) }; }
 
 function params() {
   const r = region();
   let ds = Math.max(1, Math.floor(r.w / cv.width));
-  const low = viewMode === "preview" && (resMode === "low" || (resMode === "auto" && draft));
+  const low = viewMode === "preview" && (src.kind === "live" || draft);   // the half-size reconstruction keeps up with the live camera
   if (low) ds = Math.max(2, ds * 2);
   const q = new URLSearchParams({
-    src: src.kind, view: viewMode, bg: $("usebg").checked ? 1 : 0, bgop, z: $("z").value, x: r.x, y: r.y, w: r.w - r.w % ds, h: r.h - r.h % ds, ds, proc: low ? 2 : 1,
+    src: src.kind, view: viewMode, bg: 1, bgop: "sub", z: $("z").value, x: r.x, y: r.y, w: r.w - r.w % ds, h: r.h - r.h % ds, ds, proc: low ? 2 : 1,
     mode: locked && lim ? "static" : "auto", clip: $("clip").value, gamma: $("gamma").value, inv: $("inv").checked ? 1 : 0,
     pixel_um: cfg.pixel_um, wavelength_nm: cfg.wavelength_nm, n: cfg.n, offset_mm: cfg.offset_mm,
   });
   if (src.kind === "run") { q.set("run", src.run); q.set("index", src.index); }
-  if (locked && lim) { const l = limits(); q.set("lo", l.lo); q.set("hi", l.hi); }
+  if (locked && lim) { q.set("lo", lim.lo); q.set("hi", lim.hi); }
   return { q, r, ds, low };
 }
 
@@ -107,7 +104,6 @@ async function render() {
   const { q, r, ds, low } = params();
   q.set("seq", ++seq);
   q.set("cid", cid);
-  const t0 = performance.now();
   const resp = await fetch("/api/preview/plane.png?" + q);
   if (resp.status === 409) {
     const body = await resp.json().catch(() => ({}));
@@ -120,18 +116,13 @@ async function render() {
     throw err;
   }
   if (!resp.ok) throw new Error(await errorText(resp));
-  const blob = await resp.blob(), t1 = performance.now();
-  const bmp = await createImageBitmap(blob), t2 = performance.now();
+  const bmp = await createImageBitmap(await resp.blob());
+  if (q.get("src") !== src.kind) return;   // the source was changed while this was on its way: its image is not wanted now
   last = { lo: +resp.headers.get("X-Lo"), hi: +resp.headers.get("X-Hi") };
   cur = { bmp, r, ds, low, z: +q.get("z"), q, name: resp.headers.get("X-Source") || "preview",
           view: resp.headers.get("X-View") || "preview", frame: +resp.headers.get("X-Frame") || 0 };
   paint();
   note("");
-  const t3 = performance.now();
-  $("hud").textContent = `${low ? "[low res] " : ""}${cur.name}  ${cur.view}  z ${(+$("z").value).toFixed(2)} mm  view ${r.w}x${r.h} px at (${r.x},${r.y})  ds ${ds}\n` +
-    `contrast ${locked && lim ? "locked" : "auto"} ${last.lo.toPrecision(3)}..${last.hi.toPrecision(3)} (relative units)\n` +
-    `total ${(t3 - t0).toFixed(0)} ms (request+server+transfer ${(t1 - t0).toFixed(0)}, decode ${(t2 - t1).toFixed(0)}, draw ${(t3 - t2).toFixed(0)})  ` +
-    `${(blob.size / 1024).toFixed(0)} kB  cache ${resp.headers.get("X-Cache")}\n${resp.headers.get("Server-Timing") || ""}`;
 }
 
 // ---- the camera is in use (sampling is running): say so on the canvas, and carry on by itself when it stops ----------
@@ -182,7 +173,7 @@ function schedule() {
 
 // a change that is likely to keep going (slider, pan, zoom, frame): low resolution until it stops
 function touch() {
-  if (resMode === "auto" && viewMode === "preview") {
+  if (viewMode === "preview") {
     draft = true;
     wait(true);
     clearTimeout(settleTimer);
@@ -195,6 +186,12 @@ function touch() {
 function sizeCanvas() {
   const w = Math.round(cv.clientWidth * dpr()), h = Math.round(w * H / W);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+function blank() {   // nothing to show: the live camera is not running
+  cur = null;
+  sizeCanvas();
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cv.width, cv.height);
 }
 
 function niceLength(umPerPx, maxPx) {
@@ -241,7 +238,7 @@ function paint() {
   ctx.textAlign = "right";
   const lines = [cur.name];
   if (cur.view === "preview") lines.push(`z ${cur.z.toFixed(2)} mm`, cur.low ? "low res" : "full res");
-  else lines.push(cur.view === "raw" ? "raw image" : "background removed");
+  else lines.push("raw image");
   if (cur.frame) lines.push(`frame ${cur.frame}`);
   lines.forEach((t, i) => text(t, cv.width - m, m + (10 + 18 * i) * s));
   ctx.restore();
@@ -253,8 +250,8 @@ function saveName() {
   const stem = cur.name.replace(/[^A-Za-z0-9._-]/g, "_");
   const display = [q.get("mode") === "static" ? "L" + (+q.get("hi")).toPrecision(2) : "A" + (+q.get("clip")).toFixed(1),
                    "g" + (+q.get("gamma")).toFixed(2), q.get("inv") === "1" ? "dark" : "light"];
-  // raw: just the camera's pixels; background removed: the ratio image with its display settings; preview: depth and resolution too
-  const code = cur.view === "raw" ? ["raw"] : cur.view === "corrected" ? ["bgrem"].concat(display) : (q.get("src") === "live" && $("usebg").checked ? ["bg"] : []).concat(display);
+  // raw: just the camera's pixels; preview: the display settings, depth and resolution too
+  const code = cur.view === "raw" ? ["raw"] : (q.get("src") === "live" && live.background && live.background.state === "done" ? ["bg"] : []).concat(display);
   if ($("grid").checked) code.push("grid");
   const depth = cur.view === "preview" ? `_z${cur.z.toFixed(2)}mm` : "";
   return `preview_${stem}_x${Math.round((c.x + c.w / 2) * u)}um_y${Math.round((c.y + c.h / 2) * u)}um${depth}_` +
@@ -271,22 +268,18 @@ function setOff(el, off) {
   el.classList.toggle("off", off);
   el.querySelectorAll("input,button,select").forEach((e) => { e.disabled = off; });
 }
-// which controls apply: raw shows the camera's pixels only; background removed needs no depth; preview has everything
+// which controls apply: raw shows the camera's pixels only; preview has everything
 function updateControls() {
   const pre = viewMode === "preview", raw = viewMode === "raw";
-  for (const [id, m] of [["vraw", "raw"], ["vcor", "corrected"], ["vpre", "preview"]]) $(id).classList.toggle("on", viewMode === m);
-  $("vcor").hidden = src.kind !== "live";
-  $("vcor").disabled = !(live.background && live.background.state === "done");
+  for (const [id, m] of [["vraw", "raw"], ["vpre", "preview"]]) $(id).classList.toggle("on", viewMode === m);
   $("capture").hidden = src.kind !== "capture";
   $("livebox").hidden = src.kind !== "live";
   $("bauto").classList.toggle("on", !locked);
   $("block").classList.toggle("on", locked);
   setOff($("zrow"), !pre);
   setOff($("gcontrast"), raw);
-  setOff($("gres"), raw);
-  setOff($("gclip"), raw || locked);
+  setOff($("gclip"), raw || locked);   // clip belongs to auto contrast; gamma applies to both
   setOff($("ggamma"), raw);
-  setOff($("grange"), raw || !locked);
   $("inv").disabled = raw;
   $("linv").classList.toggle("off", raw);
   $("dr").classList.toggle("off", !pre);
@@ -309,15 +302,11 @@ function setView(mode) {
   schedule();
 }
 $("vraw").onclick = () => setView("raw");
-$("vcor").onclick = () => setView("corrected");
 $("vpre").onclick = () => setView("preview");
-$("usebg").onchange = schedule;
 $("bauto").onclick = () => { locked = false; modeButtons(); schedule(); };
-$("block").onclick = () => { if (!lim) lim = { lo: last.lo, hi: last.hi }; locked = true; modeButtons(); schedule(); };
-$("lock").onclick = () => {
+$("block").onclick = () => {          // freeze the range of the image now showing (a second press while locked changes nothing: press auto first)
+  if (locked || !cur) return;
   lim = { lo: last.lo, hi: last.hi };
-  $("range").value = 0;
-  $("rngv").textContent = "×1.0";
   locked = true;
   modeButtons();
   schedule();
@@ -327,16 +316,6 @@ $("inv").onchange = schedule;
 $("grid").onchange = paint;
 $("clip").oninput = () => { $("clipv").textContent = (+$("clip").value).toFixed(1) + "%"; schedule(); };
 $("gamma").oninput = () => { $("gamv").textContent = (+$("gamma").value).toFixed(2); schedule(); };
-$("range").oninput = () => { $("rngv").textContent = "×" + Math.pow(2, +$("range").value).toFixed(2); schedule(); };
-function setRes(mode) {
-  resMode = mode;
-  draft = false;
-  for (const k of ["auto", "low", "full"]) $("r" + k).classList.toggle("on", k === mode);
-  schedule();
-}
-$("rauto").onclick = () => setRes("auto");
-$("rlow").onclick = () => setRes("low");
-$("rfull").onclick = () => setRes("full");
 
 // reconstruction settings
 for (const [key, id] of Object.entries(CFG_FIELDS)) {
@@ -474,18 +453,16 @@ async function chooseSource() {
   }
   if (v === "live") {
     src = { kind: "live" };
-    // the half-size reconstruction keeps up with two updates a second; the full-size one takes about 0.8 s
-    if (resBeforeLive === null) { resBeforeLive = resMode; if (resMode === "auto") setRes("low"); }
+    if (!(live.owner && live.state === "running")) blank();   // no image from an earlier source or an earlier session
   } else if (v === "capture") {
     src = { kind: "capture" };
+    if (!info.capture) blank();                            // nothing captured yet: no image from the earlier source stays on screen
   } else {
     const run = v.slice(4);
     const r = await fetch("/api/preview/frame?run=" + encodeURIComponent(run));
     if (!r.ok) { note(await errorText(r)); return; }
     src = { kind: "run", run, count: (await r.json()).count, index: 0 };
   }
-  if (src.kind !== "live" && viewMode === "corrected") viewMode = "preview";
-  if (src.kind !== "live" && resBeforeLive !== null) { const back = resBeforeLive; resBeforeLive = null; if (resMode === "low" && back === "auto") setRes("auto"); }
   updateControls();
   setLive(live);
   schedule();
@@ -530,14 +507,14 @@ function setLive(st) {
     : (st.ended || (st.error ? "Stopped: " + st.error : "The camera is off. The laser is not enabled."));
   const recording = bg.state === "recording";
   $("bgcollect").disabled = !on || recording;
-  $("bgcollect").textContent = recording ? `Recording… ${bg.frames}/${bg.target}`
-    : `Record background (${bg.target} frames, ${Math.round((bg.target - 1) * bg.interval_s)} s)`;
+  $("bgcollect").textContent = recording ? `Recording ${bg.frames}/${bg.target}` : "Record";
+  $("bgcollect").title = `Record a background: ${bg.target} frames, one every ${bg.interval_s} s (${Math.round((bg.target - 1) * bg.interval_s)} s), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.`;
   $("bgclear").disabled = !on || bg.state === "none";
   $("bgprog").value = bg.state === "done" ? 1 : bg.frames / bg.target;
   $("bgstat").style.whiteSpace = "pre-line";
   $("bgstat").textContent = backgroundText(bg);
+  if (src.kind === "live" && !on && cur) blank();   // the camera has stopped: the last frame goes
   if (was.owner && !st.owner && st.ended) note(`The live camera ${st.ended}.`);
-  if (was.owner && !st.owner && src.kind === "live" && viewMode === "corrected") viewMode = "preview";
   updateControls();
 }
 async function refreshLive() {
@@ -564,9 +541,6 @@ $("livego").onclick = async () => {
   }
 };
 $("bgcollect").onclick = () => liveCall("background", { action: "record" }).catch((e) => note(e.message));
-for (const [id, op] of [["bgsub", "sub"], ["bgdiv", "div"]]) {
-  $(id).onclick = () => { bgop = op; $("bgsub").classList.toggle("on", op === "sub"); $("bgdiv").classList.toggle("on", op === "div"); schedule(); };
-}
 $("bgclear").onclick = () => liveCall("background", { action: "clear" }).catch((e) => note(e.message));
 // about two frames a second while the camera runs and this page is showing it
 setInterval(() => { if (src.kind === "live" && live.owner && live.state === "running" && !busy && !document.hidden) schedule(); }, 500);
@@ -606,7 +580,7 @@ async function loadRuns() {
 }
 
 // ---- remembered open and closed sections --------------------------------------------------------------------------
-for (const id of ["dd", "dr", "dh"]) {
+for (const id of ["dd", "dr"]) {
   const d = $(id);
   try { if (localStorage.getItem("canary.preview." + id) === "1") d.open = true; } catch (e) { /* default */ }
   d.addEventListener("toggle", () => { try { localStorage.setItem("canary.preview." + id, d.open ? "1" : "0"); } catch (e) { /* not kept */ } });

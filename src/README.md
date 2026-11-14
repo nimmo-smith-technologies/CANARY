@@ -187,8 +187,8 @@ standardised processing is done with PyOPIA after download. `web/preview.py` hol
 
 **Live camera (bench test).** The Preview page's image source "Live camera" runs the camera while the page is open
 (about 3.5 s to start, 5 frames a second from the PRU firmware, the page showing about two a second) and shows the
-latest frame as the raw image, with a recorded background removed (subtracted or divided), or reconstructed at the
-slider depth. "Record background" takes 10 frames, one every 2 s, then stops and shows summary statistics: the mean
+latest frame as the raw image or reconstructed at the slider depth, with a recorded background subtracted from it first
+(when there is one). "Record background" takes 10 frames, one every 2 s, then stops and shows summary statistics: the mean
 level and its range, the saturated and dark fractions, the noise per pixel and of the average, and how much the
 brightness changed while it was recorded, with a verdict (stable, changing, saturated, dark; the thresholds are
 starting values in `web/live.py`). Only one connection can run the camera: it holds the camera lock, so captures and
