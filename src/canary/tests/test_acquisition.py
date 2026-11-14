@@ -238,7 +238,7 @@ class SensorMetadataTests(unittest.TestCase):
     def test_frames_carry_the_system_id(self):
         files = self.run_with(FakeSensors(), system_id="canary-22e5")
         text = files[0].read_text()
-        self.assertTrue(text.endswith(";system_id=canary-22e5"), text)
+        self.assertTrue(text.endswith(";system_id=canary-22e5;orientation=rot180"), text)
         self.assertIn("system ID: canary-22e5", (self.tmp / "events.log").read_text())
 
     def test_frames_record_the_sampling_rate(self):
@@ -304,7 +304,7 @@ class SensorMetadataTests(unittest.TestCase):
 
     def test_frames_show_na_without_a_system_id(self):
         files = self.run_with(FakeSensors())
-        self.assertTrue(files[0].read_text().endswith(";system_id=NA"))
+        self.assertTrue(files[0].read_text().endswith(";system_id=NA;orientation=rot180"))
         self.assertIn("system ID unavailable", (self.tmp / "events.log").read_text())
 
 

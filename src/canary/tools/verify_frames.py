@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 Checks CANARY frame files for damage, using only the Python standard library, so it runs
 on any laptop. Each frame carries its own SHA-256 in the TIFF ImageDescription tag:
 
-    seq=..;unix_ts=..;rate_hz=..;pixel_um=..;pressure_dbar=..;temperature_c=..;sensor_age_s=..;system_id=..;sha256=<hex>
+    seq=..;unix_ts=..;rate_hz=..;pixel_um=..;pressure_dbar=..;temperature_c=..;sensor_age_s=..;system_id=..;orientation=rot180;sha256=<hex>
 
 The hash covers the pixel bytes followed by the text before ";sha256=", so damage to the
 image, the time, the pressure, the temperature or the system ID is all detected.

@@ -44,6 +44,13 @@ HEIGHT = 720   # the camera is run in its 1280 x 720 mode (the top 720 of the se
                 # driver silently drops (2026-10-22: stalls and recoveries); the 720-line mode is complete and steady at 100 us
 RAW_FRAME_BYTES = WIDTH * HEIGHT * 2  # YUYV from v4l2-ctl
 
+
+def y_plane(frame):
+    """The 8-bit pixels of a raw YUYV frame, rotated by 180 degrees so that the stored image is as seen from the camera end (looking at
+    the scene): the sensor's own readout is rotated 180 degrees from that (bench-checked 2026-11-14 with shadows on the bare sensor).
+    A 180 degree rotation of row-major pixels is the reversal of the byte order, so one reversed slice does both jobs."""
+    return bytes(frame[-2::-2])
+
 # Selectable sampling rates (issue #31). The PRU trigger period is a compile-time constant, so there is one firmware per
 # trigger rate (src/pru/camera_trigger/Makefile): camera_trigger.out is 5 Hz, the others camera_trigger_<tag>.out. The
 # camera delivers no frames once its trigger period passes about 5 s (bench test 2026-10-16: 5 s works; 6, 7, 7.5 and 10 s

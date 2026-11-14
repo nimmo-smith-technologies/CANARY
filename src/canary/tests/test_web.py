@@ -151,11 +151,12 @@ class GrabberTests(unittest.TestCase):
         cap = self.grabber(hw).grab()
         w, h, pixels, text = decode_png(cap.png)
         self.assertEqual((w, h), (WIDTH, HEIGHT))
-        self.assertEqual(pixels, hw.y)
+        self.assertEqual(pixels, hw.y[::-1])        # rotated by 180 degrees: the stored image is as seen from the camera end
         desc = text[0].decode()
         self.assertIn("system_id=canary-98038e9f22e5", desc)
         self.assertIn("pressure_dbar=10.132", desc)
         self.assertIn("temperature_c=19.700", desc)
+        self.assertIn("orientation=rot180", desc)
         self.assertIn("source=web_capture", desc)
         self.assertIn(";pixel_um=3;", desc)
 

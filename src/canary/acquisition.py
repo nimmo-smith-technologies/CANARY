@@ -77,7 +77,7 @@ import datastore
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
 from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, GAIN_DEFAULT, GAIN_MAX, HEIGHT, LASER_MAX_DUTY_PERCENT, LASER_OFFSET_US,
-                      LASER_PULSE_US, PIXEL_UM, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing)
+                      LASER_PULSE_US, PIXEL_UM, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing, y_plane)
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
 
@@ -355,16 +355,16 @@ class Acquisition:
                 self.consecutive = 0
             elif frame is not None:
                 self.received += 1
-                y_plane = bytes(frame[0::2])
+                pixels = y_plane(frame)
                 ms = int((now % 1) * 1000)
                 fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
                 desc = ("seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};laser_duty_pct={:g};laser_pulse_us={:g};laser_offset_us={:g};"
-                        "exposure_us={:g};gain={:g};{};system_id={}").format(
+                        "exposure_us={:g};gain={:g};{};system_id={};orientation=rot180").format(
                     self.written, now, self.target_hz, PIXEL_UM, self.laser_duty, self.laser_pulse_us, self.laser_offset_us,
                     self.exposure_us, self.gain, format_fields(p, t, age), self.system_id or "NA")
-                self.write_frame(self.output_dir / fname, y_plane, desc)
+                self.write_frame(self.output_dir / fname, pixels, desc)
                 try:
                     self.frame_bytes = os.path.getsize(self.output_dir / fname)
                 except OSError:
