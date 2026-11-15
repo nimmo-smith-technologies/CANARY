@@ -52,6 +52,7 @@ PLANE_CACHE = 6    # planes kept
 PLAN_CACHE = 4     # transformed holograms kept (full size and half size)
 FRAME_CACHE = 3
 NAME_CACHE = 2     # sorted frame lists kept
+SATURATED_LEVEL = 224   # a raw level at or above this is saturated (the camera clips at about 225)
 LUT_BITS = 4095    # levels between the contrast limits before the 8-bit curve (avoids banding in the dim end)
 
 
@@ -396,16 +397,21 @@ class PreviewService:
         w -= w % ds
         h -= h % ds
         crop = plane[y:y + h, x:x + w]
+        top = crop                                                           # the largest value in each output pixel (for the raw view's saturation mark)
         if ds > 1:                                                           # block mean as a sum of strided views
             acc = np.zeros((h // ds, w // ds), np.float32)
+            top = np.zeros((h // ds, w // ds), np.float32) if view == "raw" else None
             for dy in range(ds):
                 for dx in range(ds):
                     acc += crop[dy::ds, dx::ds]
+                    if top is not None:
+                        np.maximum(top, crop[dy::ds, dx::ds], out=top)
             acc *= np.float32(1.0 / (ds * ds))
             crop = acc
         if view == "raw":                                   # the camera's own 8-bit values, no contrast or curve
             lo, hi, gamma, invert = 0.0, 255.0, 1.0, False
             pixels = np.clip(np.rint(crop), 0, 255).astype(np.uint8)
+            pixels[top >= SATURATED_LEVEL] = 255        # a saturated pixel (or a block with one) is marked 255, a value the camera never gives: the page draws it red
         else:
             gamma, invert = p["gamma"], p["invert"]
             if p["static"]:

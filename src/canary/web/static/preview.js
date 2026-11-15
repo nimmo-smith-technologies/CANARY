@@ -189,6 +189,7 @@ function sizeCanvas() {
 }
 function blank() {   // nothing to show: the live camera is not running
   cur = null;
+  showProbe();
   sizeCanvas();
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, cv.width, cv.height);
@@ -224,11 +225,42 @@ function drawGrid(r, dark) {  // fixed to the window: the hologram moves beneath
   return spacing;
 }
 
+// The raw view: the server marks saturated pixels (or blocks with one) 255, a value the camera never gives; they are drawn red here, and the
+// grey levels of the rest are kept for the readout under the pointer. Returns the percentage of saturated pixels shown.
+function markSaturated() {
+  const img = ctx.getImageData(0, 0, cv.width, cv.height), d = img.data;
+  const gray = new Uint8Array(cv.width * cv.height);
+  let sat = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+    const v = d[i];
+    gray[j] = v;
+    if (v >= 250) { d[i + 1] = 0; d[i + 2] = 0; sat++; }
+  }
+  ctx.putImageData(img, 0, 0);
+  cur.gray = gray;
+  return 100 * sat / gray.length;
+}
+
+// the intensity under the pointer in the raw view (x, y in sensor pixels as seen from the camera end, and the camera's level 0 to 225)
+let probePos = null;
+function showProbe() {
+  const el = $("probe");
+  if (!probePos || !cur || cur.view !== "raw" || !cur.gray) { el.textContent = ""; return; }
+  const cx = Math.floor(probePos.x * cv.width / cv.clientWidth), cy = Math.floor(probePos.y * cv.height / cv.clientHeight);
+  if (cx < 0 || cy < 0 || cx >= cv.width || cy >= cv.height) { el.textContent = ""; return; }
+  const v = cur.gray[cy * cv.width + cx], r = cur.r;
+  const px = Math.floor(r.x + (cx + 0.5) * r.w / cv.width), py = Math.floor(r.y + (cy + 0.5) * r.h / cv.height);
+  el.textContent = `x ${px}  y ${py}  level ${v >= 250 ? "saturated" : v}${cur.ds > 1 ? ` (mean of ${cur.ds} x ${cur.ds} pixels)` : ""}`;
+}
+cv.addEventListener("pointermove", (e) => { probePos = { x: e.offsetX, y: e.offsetY }; showProbe(); });
+cv.addEventListener("pointerleave", () => { probePos = null; showProbe(); });
+
 function paint() {
   if (!cur) return;
   const s = dpr(), m = 14 * s, dark = $("inv").checked, r = cur.r;
   ctx.imageSmoothingEnabled = cur.ds > 1;
   ctx.drawImage(cur.bmp, 0, 0, cv.width, cv.height);
+  const satPct = cur.view === "raw" ? markSaturated() : null;
   ctx.save();
   outlined(dark);
   const um = cfg.pixel_um * r.w / cv.width, bar = niceLength(um, cv.width * 0.25), px = bar / um;
@@ -238,10 +270,11 @@ function paint() {
   ctx.textAlign = "right";
   const lines = [cur.name];
   if (cur.view === "preview") lines.push(`z ${cur.z.toFixed(2)} mm`, cur.low ? "low res" : "full res");
-  else lines.push("raw image");
+  else lines.push("raw image", `${satPct.toFixed(1)} % saturated`);
   if (cur.frame) lines.push(`frame ${cur.frame}`);
   lines.forEach((t, i) => text(t, cv.width - m, m + (10 + 18 * i) * s));
   ctx.restore();
+  showProbe();
 }
 
 // ---- save: exactly the view on screen ------------------------------------------------------------------------

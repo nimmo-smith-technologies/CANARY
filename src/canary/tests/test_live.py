@@ -395,12 +395,16 @@ class FakeApp:
         return self.cap
 
 
-@needs_numpy
-class LiveViewTests(unittest.TestCase):
+class LiveViewSetup:
+    """A live session with the fake camera and a preview service on it (shared by the view tests and the saturation tests)."""
+
+    def make_hw(self):
+        return FakeHw()
+
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.lock = str(Path(self._tmp.name) / "camera.lock")
-        self.hw = FakeHw()
+        self.hw = self.make_hw()
         self.cam = live.LiveCamera(lambda: self.hw, self.lock, settle=Settle(), bg_interval_s=0.0)
         self.app = FakeApp(self.cam)
         self.app.lock = self.lock
@@ -423,6 +427,9 @@ class LiveViewTests(unittest.TestCase):
         q.update({k: str(v) for k, v in kw.items()})
         return self.pv.render(q)
 
+
+@needs_numpy
+class LiveViewTests(LiveViewSetup, unittest.TestCase):
     def test_the_raw_view_is_the_cameras_own_pixels(self):
         import numpy as np
         from test_preview import decode_png
@@ -582,6 +589,47 @@ class LiveServerTests(unittest.TestCase):
     def test_the_battery_is_read_through_the_status_collector_and_the_boost_timing_is_shared(self):
         self.assertEqual(self.app._battery_mv(), 4000)
         self.assertIs(self.app.live.settle, self.grabber.settle)
+
+
+@needs_numpy
+class LiveSaturationTests(LiveViewSetup, unittest.TestCase):
+    """Every frame the camera gives has a few saturated pixels (a 6 x 6 square at level 225 and one pixel at 224): the raw view marks
+    them 255, which the page draws red."""
+
+    def make_hw(self):
+        hw = FakeHw()
+        y = hw.y[0].copy()
+        y[100:106, 200:206] = 225
+        y[300, 400] = 224
+        y[301, 401] = 223                       # just under: not saturated
+        hw.y = [y] * 4
+        raw = bytearray(RAW_FRAME_BYTES)
+        raw[0::2] = y.tobytes()
+        raw[1::2] = b"\x80" * (WIDTH * HEIGHT)
+        hw.frames = [bytes(raw)] * 4
+        return hw
+
+    def test_the_raw_view_marks_saturated_pixels_255_at_full_size(self):
+        import numpy as np
+        from test_preview import decode_png
+        data, d = self.ask(view="raw", ds=1, x=0, y=0, w=WIDTH, h=HEIGHT)
+        w, h, pixels, text = decode_png(data)
+        got = np.frombuffer(pixels, np.uint8).reshape(h, w)
+        y = self.hw.y[0][::-1, ::-1]                                   # the live frame is turned by 180 degrees
+        self.assertEqual(int((y >= 224).sum()), 37)                    # 36 + 1: the pixel at 223 is not counted
+        self.assertTrue(((got == 255) == (y >= 224)).all())
+        self.assertTrue((got[y < 224] == y[y < 224]).all())            # everything else is the camera's own level
+
+    def test_in_a_binned_view_a_block_with_a_saturated_pixel_is_marked(self):
+        import numpy as np
+        from test_preview import decode_png
+        data, d = self.ask(view="raw", ds=4, x=0, y=0, w=WIDTH, h=HEIGHT)
+        w, h, pixels, text = decode_png(data)
+        got = np.frombuffer(pixels, np.uint8).reshape(h, w)
+        y = self.hw.y[0][::-1, ::-1].astype(np.float32)
+        blocks = y.reshape(HEIGHT // 4, 4, WIDTH // 4, 4).max(axis=(1, 3))
+        self.assertTrue(((got == 255) == (blocks >= 224)).all())
+        self.assertGreater(int((got == 255).sum()), 0)
 
 
 if __name__ == "__main__":
