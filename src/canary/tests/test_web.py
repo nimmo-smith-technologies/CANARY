@@ -526,6 +526,27 @@ class AppAndServerTests(unittest.TestCase):
             time.sleep(0.01)
         return cond()
 
+    def test_the_laser_and_camera_settings_are_saved_checked_and_kept_with_the_other_settings(self):
+        code, _, out = self.req("/api/optics")
+        body = json.loads(out)
+        self.assertEqual((code, body["optics"]), (200, {"laser_duty": 60.0, "laser_pulse_us": 0.2, "gain": 0}))   # none saved: the defaults
+        self.assertEqual(body["limits"]["laser_duty"], [0.0, 60.0])
+        self.assertEqual(body["limits"]["laser_pulse_us"], [0.04, 1.0])
+        self.assertEqual(self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 0.5, "gain": 2}, headers={})[0], 403)
+        for bad in ({}, {"laser_duty": 61, "laser_pulse_us": 0.2, "gain": 0}, {"laser_duty": 10, "laser_pulse_us": 0.01, "gain": 0}, {"laser_duty": 10, "laser_pulse_us": 1.5, "gain": 0},
+                    {"laser_duty": 10, "laser_pulse_us": 0.2, "gain": 101}, {"laser_duty": "5", "laser_pulse_us": 0.2, "gain": 0},
+                    {"laser_duty": True, "laser_pulse_us": 0.2, "gain": 0}):
+            self.assertEqual(self.post_json("/api/optics", bad)[0], 400, bad)
+        self.assertEqual(self.req("/api/optics", "POST", headers={"X-CANARY": "1"}, data=b"[1]")[0], 400)
+        self.post_json("/api/autostart", {"enabled": True, "rate_hz": 0.5})
+        code, _, out = self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 0.5, "gain": 2})
+        self.assertEqual((code, json.loads(out)["optics"]), (200, {"laser_duty": 30.0, "laser_pulse_us": 0.48, "gain": 2}))   # 40 ns steps
+        self.assertEqual(json.loads(self.req("/api/optics")[2])["optics"]["laser_duty"], 30.0)
+        self.assertEqual(json.loads(self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 1.0, "gain": 2})[2])["optics"]["laser_pulse_us"], 1.0)   # the limit itself is allowed
+        saved = json.loads((self.data / "settings.json").read_text())
+        self.assertEqual(saved["autostart"], {"enabled": True, "rate_hz": 0.5})        # the sampling-at-boot setting is not lost
+        self.assertEqual(saved["optics"]["gain"], 2)
+
     def test_shutdown_needs_the_header_and_the_typed_word(self):
         self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"}, headers={})[0], 403)
         for body in ({}, {"confirm": ""}, {"confirm": "yes"}, {"confirm": "shut down"}):

@@ -38,6 +38,9 @@ Endpoints:
     POST /api/acquisition/start  start sampling at {"rate_hz": 5, 1, 0.5 or 0.1} as the canary-acquisition@ service;
                                  needs X-CANARY: 1; 409 if the camera is in use, 503 if the service is not installed
     POST /api/acquisition/stop   stop it (frames already written are kept); needs X-CANARY: 1
+    GET  /api/optics             JSON: the saved laser current, laser pulse width and gain, their defaults and limits
+    POST /api/optics             save them ({"laser_duty": %, "laser_pulse_us": us, "gain": n}); they apply from the next start of sampling
+                                 or of the live camera; needs X-CANARY: 1
     POST /api/autostart          save sampling at boot ({"enabled": true|false, "rate_hz": 5, 1, 0.5 or 0.1}); needs X-CANARY: 1
     POST /api/wifi               change the WiFi name and/or passphrase ({"ssid", "passphrase", "repeat"}); the access point
                                  restarts and every client is disconnected; needs X-CANARY: 1; 503 if not set up (src/wifi)
@@ -63,6 +66,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import datastore  # noqa: E402
+import optics  # noqa: E402
 from camera_lock import CameraBusy  # noqa: E402
 from clock import ClockError  # noqa: E402
 from web import downloads, live, preview  # noqa: E402
@@ -139,6 +143,9 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._send(200, body, ctype, cache="no-cache")
             if path.startswith("/api/preview/"):
                 return self._preview(path, urlsplit(self.path).query)
+            if path == "/api/optics":
+                return self._json(200, {"ok": True, "optics": app.optics_settings(), "defaults": optics.DEFAULTS,
+                                        "limits": {k: list(v) for k, v in optics.LIMITS.items()}})
             if path == "/api/runs":
                 try:
                     return self._json(200, app.runs())
@@ -226,7 +233,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             body = self.rfile.read(min(length, 4096)) if length else b""
             if length > 4096:
                 self.close_connection = True
-            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
+            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
                             "/api/preview/live/background"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
@@ -240,6 +247,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._wifi(body)
             if path == "/api/autostart":
                 return self._autostart(body)
+            if path == "/api/optics":
+                return self._optics(body)
             if path.startswith("/api/acquisition/"):
                 return self._acquisition(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/preview/live/"):
@@ -253,6 +262,19 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except Exception as exc:
                 return self._json(500, {"ok": False, "error": "capture failed: {}".format(exc)})
             return self._json(200, {"ok": True, "meta": meta})
+
+        def _optics(self, body):
+            """Save the laser current, laser pulse width and gain (they apply from the next start)."""
+            try:
+                req = json.loads(body.decode() or "{}")
+                if not isinstance(req, dict):
+                    raise ValueError("the settings must be an object")
+                saved = app.set_optics(req, self.address_string())
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the settings could not be saved: {}".format(exc)})
+            return self._json(200, {"ok": True, "optics": saved})
 
         def _autostart(self, body):
             """Save whether sampling starts by itself after a boot, and at which rate."""

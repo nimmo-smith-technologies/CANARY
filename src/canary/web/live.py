@@ -13,8 +13,8 @@ on a camera fault, when the battery is low, or when the web service stops (shutd
 are switched off, which a killed process would not do). The camera trigger rate is set by the PRU firmware (5 Hz); the
 page takes the latest frame about twice a second, and a background is recorded from every tenth frame.
 
-The laser is pulsed only when the page asks for it (start with "laser": true, after the user has confirmed): the highest current
-setting with short pulses, in step with the frames; stopping the session, for any reason, sets the current to zero and parks the trigger
+The laser is pulsed only when the page asks for it (start with "laser": true, after the user has confirmed), with the saved current and
+pulse width (optics.py; a current of 0 means no laser), in step with the frames; stopping the session, for any reason, sets the current to zero and parks the trigger
 firmware first. Without it the frames are not laser-illuminated.
 
 Background. A background is recorded on request as a fixed number of frames (BG_FRAMES, one every BG_INTERVAL_S,
@@ -34,8 +34,9 @@ import time
 from pathlib import Path
 
 import camera_lock
+import optics
 from camera_lock import CameraBusy, CameraLock
-from hardware import EXPOSURE_MIN_US, HEIGHT, LASER_MAX_DUTY_PERCENT, LASER_OFFSET_US, WIDTH, Hardware, patch_laser_timing
+from hardware import EXPOSURE_MIN_US, HEIGHT, LASER_OFFSET_US, WIDTH, Hardware, patch_laser_timing
 from web import preview
 from web.capture import CAMERA_WAIT_S, FRAME_TIMEOUT_S, BoostSettle
 
@@ -44,9 +45,7 @@ IDLE_S = 15.0
 MAX_S = 900.0
 LIVE_EXPOSURE_US = EXPOSURE_MIN_US   # the live camera runs with the laser off, so the room light is all it sees: the shortest exposure (the one used with the laser)
                                      # keeps it from saturating; the 10 ms default of the camera clips the whole frame in an open enclosure
-LIVE_LASER_DUTY_PERCENT = LASER_MAX_DUTY_PERCENT   # with the laser on (the page asks the user to confirm): the highest current setting, as in the tests of the optical path,
-LIVE_LASER_PULSE_US = 0.2                        # with 0.2 us pulses (a well-exposed, unsaturated frame in the bench tests; the 5 us default saturates it)
-LIVE_LASER_OFFSET_US = LASER_OFFSET_US           # in the middle of the camera's exposure window
+LIVE_LASER_OFFSET_US = LASER_OFFSET_US           # in the middle of the camera's exposure window; the current, pulse width and gain are the saved settings (optics.py)
 FRAME_POLL_S = 0.5        # how long the loop waits for a frame before looking at the stop request again
 BATTERY_STOP_MV = 3600
 BATTERY_CHECK_S = 30.0
@@ -156,8 +155,9 @@ class Background:
 
 class LiveCamera:
     def __init__(self, hw_factory=Hardware, lock_path=camera_lock.LOCK_FILE, settle=None, battery=None, idle_s=IDLE_S,
-                 max_s=MAX_S, clock=time.monotonic, wall=time.time, bg_frames=BG_FRAMES, bg_interval_s=BG_INTERVAL_S):
+                 max_s=MAX_S, clock=time.monotonic, wall=time.time, bg_frames=BG_FRAMES, bg_interval_s=BG_INTERVAL_S, settings=optics.load):
         self.hw_factory = hw_factory
+        self.settings = settings        # callable: the laser and camera settings (optics.py), read when a session starts
         self.lock_path = lock_path
         self.settle = settle or BoostSettle()
         self.battery = battery          # callable: battery mV or None
@@ -174,6 +174,7 @@ class LiveCamera:
     def _reset_state(self):
         self.state = "stopped"          # stopped, starting, running, stopping
         self.laser = False              # this session pulses the laser
+        self._opt = dict(optics.DEFAULTS)   # the settings it runs with
         self.owner = None
         self.error = None
         self.ended = None               # why the last session ended, for its owner's page
@@ -199,7 +200,8 @@ class LiveCamera:
                 raise LiveBusy("the live camera is in use by another connection")
             lock = CameraLock("live preview", self.lock_path).acquire()
             self._reset_state()
-            self.laser = bool(laser)
+            self._opt = self.settings()
+            self.laser = bool(laser) and self._opt["laser_duty"] > 0       # a laser current of 0 means no laser
             self.background.reset()
             self._stop.clear()
             self.state, self.owner = "starting", cid
@@ -253,7 +255,8 @@ class LiveCamera:
                    "frames": self.frames, "frame_id": self._frame_id, "error": self.error, "ended": self.ended}
         out["fps"] = round((len(times) - 1) / (times[-1] - times[0]), 2) if len(times) > 1 and times[-1] > times[0] else 0.0
         out["laser"] = bool(self.laser and out["active"])
-        out["laser_settings"] = {"duty_percent": LIVE_LASER_DUTY_PERCENT, "pulse_us": LIVE_LASER_PULSE_US}
+        opt = self._opt if out["active"] else self.settings()
+        out["laser_settings"] = {"duty_percent": opt["laser_duty"], "pulse_us": opt["laser_pulse_us"], "gain": opt["gain"]}
         out["background"] = self.background.status()
         if out["owner"]:
             self.touch(cid)
@@ -269,6 +272,8 @@ class LiveCamera:
             cam = getattr(hw, "camera", None)
             if hasattr(cam, "exposure_us"):
                 cam.exposure_us = LIVE_EXPOSURE_US
+            if hasattr(cam, "gain"):
+                cam.gain = self._opt["gain"]
             self.settle.wait()
             hw.boost_on()
             if not hw.wait_camera(CAMERA_WAIT_S):
@@ -276,11 +281,11 @@ class LiveCamera:
             hw.camera_setup()
             if self.laser:      # a copy of the trigger firmware with the laser's timing written in (as the acquisition does)
                 patched = Path(tempfile.gettempdir()) / "canary-fw" / "camera_trigger_laser.out"
-                patch_laser_timing(hw.pru.firmware_for_rate(5), patched, LIVE_LASER_OFFSET_US, LIVE_LASER_PULSE_US)
+                patch_laser_timing(hw.pru.firmware_for_rate(5), patched, LIVE_LASER_OFFSET_US, self._opt["laser_pulse_us"])
                 hw.pru.firmware = str(patched)
             hw.triggers_start()
             if self.laser:
-                hw.laser_set(LIVE_LASER_DUTY_PERCENT)   # after the triggers: starting them zeroes the current setting
+                hw.laser_set(self._opt["laser_duty"])   # after the triggers: starting them zeroes the current setting
             hw.start_stream()
             with self._lock:
                 self.state = "running"

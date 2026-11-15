@@ -203,7 +203,8 @@ class SessionTests(unittest.TestCase):
         self.lock = str(Path(self._tmp.name) / "camera.lock")
         self.hw = FakeHw()
         self.settle = Settle()
-        self.cam = live.LiveCamera(lambda: self.hw, self.lock, settle=self.settle)
+        self.opt = {"laser_duty": 45.0, "laser_pulse_us": 0.4, "gain": 7}      # the saved laser and camera settings
+        self.cam = live.LiveCamera(lambda: self.hw, self.lock, settle=self.settle, settings=lambda: dict(self.opt))
 
     def tearDown(self):
         self.cam._stop.set()
@@ -237,27 +238,38 @@ class SessionTests(unittest.TestCase):
         self.assertFalse([c for c in self.hw.calls if isinstance(c, tuple)])           # no laser_set at all
         self.assertIsNone(self.hw.pru.firmware)
 
-    def test_a_laser_session_patches_the_firmware_sets_the_current_after_the_triggers_and_zeroes_it_on_stopping(self):
+    def test_a_laser_session_uses_the_saved_settings_sets_the_current_after_the_triggers_and_zeroes_it_on_stopping(self):
         patched = []
         original = live.patch_laser_timing
         live.patch_laser_timing = lambda src, dst, off, pulse: patched.append((src, str(dst), off, pulse))
         self.addCleanup(setattr, live, "patch_laser_timing", original)
+        import types
+        self.hw.camera = types.SimpleNamespace(exposure_us=10000, gain=0)
         self.cam.start("aaaa1111", laser=True)
         self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["frames"] >= 3))
         st = self.cam.status("aaaa1111")
         self.assertTrue(st["laser"])
-        self.assertEqual(st["laser_settings"], {"duty_percent": live.LIVE_LASER_DUTY_PERCENT, "pulse_us": live.LIVE_LASER_PULSE_US})
-        self.assertLessEqual(live.LIVE_LASER_DUTY_PERCENT, live.LASER_MAX_DUTY_PERCENT)
+        self.opt["laser_duty"] = 10.0                         # a change while it runs applies from the next start, not now
+        self.assertEqual(self.cam.status("aaaa1111")["laser_settings"], {"duty_percent": 45.0, "pulse_us": 0.4, "gain": 7})
         self.assertEqual(len(patched), 1)
-        self.assertEqual((patched[0][0], patched[0][2], patched[0][3]), ("/fw/camera_trigger.out", live.LIVE_LASER_OFFSET_US, live.LIVE_LASER_PULSE_US))
+        self.assertEqual((patched[0][0], patched[0][2], patched[0][3]), ("/fw/camera_trigger.out", live.LIVE_LASER_OFFSET_US, 0.4))
         self.assertEqual(self.hw.pru.firmware, patched[0][1])                           # the patched copy is what is loaded
+        self.assertEqual(self.hw.camera.gain, 7)
         calls = [c for c in self.hw.calls]
-        self.assertLess(calls.index("triggers_start"), calls.index(("laser_set", live.LIVE_LASER_DUTY_PERCENT)))   # after the triggers
-        self.assertLess(calls.index(("laser_set", live.LIVE_LASER_DUTY_PERCENT)), calls.index("start_stream"))
+        self.assertLess(calls.index("triggers_start"), calls.index(("laser_set", 45.0)))   # after the triggers
+        self.assertLess(calls.index(("laser_set", 45.0)), calls.index("start_stream"))
         self.cam.stop("aaaa1111")
         self.assertTrue(wait_until(lambda: self.cam.state == "stopped"))
         self.assertEqual(self.hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])      # triggers_stop zeroes the current and parks the PRU
         self.assertFalse(self.cam.status("aaaa1111")["laser"])
+        self.assertEqual(self.cam.status("aaaa1111")["laser_settings"]["duty_percent"], 10.0)   # idle: shows what is saved now
+
+    def test_a_laser_current_of_zero_means_no_laser_even_when_asked(self):
+        self.opt["laser_duty"] = 0.0
+        self.cam.start("aaaa1111", laser=True)
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["frames"] >= 3))
+        self.assertFalse(self.cam.status("aaaa1111")["laser"])
+        self.assertFalse([c for c in self.hw.calls if isinstance(c, tuple)])
 
     def test_the_camera_runs_with_the_short_live_exposure(self):
         import types
@@ -495,7 +507,7 @@ class LiveServerTests(unittest.TestCase):
 
         self.app = WebApp(Collector(), self.grabber, Branding(root / "etc", [root / "branding"]), lock_path=str(root / "camera.lock"),
                           data_root=str(root / "data"), state_path=str(root / "state.json"), live_hw_factory=lambda: self.hw,
-                          power_check=lambda: False)
+                          power_check=lambda: False, settings_path=str(root / "settings.json"))
         self.httpd = server.make_server(self.app, "127.0.0.1", 0, quiet=True)
         self.port = self.httpd.server_address[1]
         threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.02), daemon=True).start()

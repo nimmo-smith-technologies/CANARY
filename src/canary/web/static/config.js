@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
-// The configuration page: power, sampling, sampling at boot, the clock and the WiFi settings. common.js (loaded first) has $,
+// The configuration page: power, sampling, sampling at boot, the laser and camera settings, the clock and the WiFi settings. common.js (loaded first) has $,
 // brand(), fmtDuration() and utcText().
 
 const POLL_MS = 3000;
@@ -321,7 +321,63 @@ async function setClock() {
 }
 $("setclock").addEventListener("click", setClock);
 
+// ---- laser and camera settings: saved on the instrument, used by sampling and the live camera from their next start -----------------
+let optSaved = null, optDefaults = null, optBusy = false;
+
+function optValues() { return { laser_duty: parseFloat($("optduty").value), laser_pulse_us: parseFloat($("optpulse").value), gain: parseFloat($("optgain").value) }; }
+function optShow(o) { $("optduty").value = o.laser_duty; $("optpulse").value = o.laser_pulse_us; $("optgain").value = o.gain; }
+function optFormState() {
+  const v = optValues();
+  const dirty = !optSaved || Object.keys(optSaved).some((k) => v[k] !== optSaved[k]);
+  const ok = Object.values(v).every((x) => !isNaN(x));
+  $("optsave").disabled = optBusy || !dirty || !ok;
+}
+async function loadOptics() {
+  try {
+    const r = await fetch("/api/optics", { cache: "no-store" });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    optSaved = body.optics;
+    optDefaults = body.defaults;
+    optShow(optSaved);
+    const lim = body.limits;
+    $("optduty").max = lim.laser_duty[1];
+    $("optpulse").min = lim.laser_pulse_us[0];
+    $("optpulse").max = lim.laser_pulse_us[1];
+    $("optgain").max = lim.gain[1];
+    optFormState();
+  } catch (e) {
+    $("optmsg").className = "bad";
+    $("optmsg").textContent = `The settings could not be read: ${e.message}`;
+  }
+}
+async function saveOptics() {
+  const msg = $("optmsg");
+  optBusy = true;
+  msg.className = "";
+  msg.textContent = "Saving…";
+  $("optsave").disabled = true;
+  try {
+    const r = await fetch("/api/optics", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" }, body: JSON.stringify(optValues()) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    optSaved = body.optics;
+    optShow(optSaved);                                 // the pulse width is shown as the instrument can make it (40 ns steps)
+    msg.textContent = "Saved. It applies from the next start of sampling or of the live camera.";
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not saved: ${e.message}`;
+  } finally {
+    optBusy = false;
+    optFormState();
+  }
+}
+for (const id of ["optduty", "optpulse", "optgain"]) $(id).addEventListener("input", optFormState);
+$("optsave").addEventListener("click", saveOptics);
+$("optdefaults").addEventListener("click", () => { if (optDefaults) { optShow(optDefaults); $("optmsg").textContent = ""; optFormState(); } });
+
 brand("config");
+loadOptics();
 document.addEventListener("visibilitychange", poll);
 poll();
 setInterval(poll, POLL_MS);

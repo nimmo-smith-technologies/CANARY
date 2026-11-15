@@ -49,6 +49,19 @@
     <p id="bootmsg" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="opticscard" aria-labelledby="h-optics">
+    <h2 id="h-optics">Laser and camera</h2>
+    <p id="optnote">Used by sampling and by the live camera, from the next time either is started. The camera exposure is fixed at its shortest. In bright ambient light, a longer laser pulse raises the signal against the room light: increase it while the preview stays unsaturated.</p>
+    <div id="optform">
+      <p><label for="optduty">Laser current (% of the maximum, 0 = laser off)</label><input id="optduty" type="number" inputmode="decimal" min="0" max="60" step="1"></p>
+      <p><label for="optpulse">Laser pulse width (µs)</label><input id="optpulse" type="number" inputmode="decimal" min="0.04" max="1" step="0.04"></p>
+      <p><label for="optgain">Camera gain (0 to 100)</label><input id="optgain" type="number" inputmode="numeric" min="0" max="100" step="1"></p>
+    </div>
+    <button id="optsave" type="button" disabled>Save</button>
+    <button id="optdefaults" type="button" class="secondary">Defaults</button>
+    <p id="optmsg" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="card" id="clockcard" aria-labelledby="h-clock">
     <h2 id="h-clock">Clock</h2>
     <p>Instrument (UTC): <b id="clockinst">…</b><br>This device (UTC): <b id="clockdev">…</b><br>Difference: <span id="clockdiff">…</span></p>

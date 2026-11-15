@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import camera_lock
+import optics
 import clock
 import datastore
 from camera_lock import CameraBusy
@@ -129,7 +130,8 @@ class WebApp:
         self.preview = PreviewService(self, preview_defaults)
         # the live camera shares the camera lock with captures and acquisitions, and the capture's boost settle timing
         self.live = LiveCamera(live_hw_factory or getattr(grabber, "hw_factory", None) or Hardware, lock_path,
-                               settle=getattr(grabber, "settle", None), battery=self._battery_mv, **(live_limits or {}))
+                               settle=getattr(grabber, "settle", None), battery=self._battery_mv,
+                               settings=self.optics_settings, **(live_limits or {}))
 
     def status(self):
         out = dict(self.collector.collect())
@@ -237,6 +239,19 @@ class WebApp:
             json.dump(settings, f)
         os.replace(tmp, self._settings_path)
         self.log("sampling at boot {} ({:g} Hz) set by {}".format("on" if enabled else "off", rate, source))
+
+    # -- laser and camera settings (the Config page) ---------------------------------------------------------------
+    def optics_settings(self):
+        """The saved laser current, laser pulse width and gain (optics.py), or the defaults."""
+        return optics.load(self._settings_path)
+
+    def set_optics(self, values, source="unknown"):
+        """Validate and save the laser and camera settings; they apply from the next start of sampling or of the live camera.
+        ValueError for a value that is missing or out of range."""
+        clean = optics.save(values, self._settings_path)
+        self.log("laser and camera settings set by {}: laser current {:g} %, pulse {:g} us, gain {}".format(
+            source, clean["laser_duty"], clean["laser_pulse_us"], clean["gain"]))
+        return clean
 
     def autostart_status(self):
         out = dict(self.autostart_settings())

@@ -497,5 +497,15 @@ class RateMonitorTests(unittest.TestCase):
         self.assertEqual(m.rate(), 0.0)
 
 
+class SavedSettingsTests(unittest.TestCase):
+    def test_options_not_given_come_from_the_saved_settings_and_the_ones_given_win(self):
+        import argparse
+        saved = {"laser_duty": 60.0, "laser_pulse_us": 0.2, "gain": 3}
+        a = acquisition.apply_saved_settings(argparse.Namespace(laser_duty=None, laser_pulse_us=None, gain=None), saved)
+        self.assertEqual((a.laser_duty, a.laser_pulse_us, a.gain), (60.0, 0.2, 3))
+        b = acquisition.apply_saved_settings(argparse.Namespace(laser_duty=0.0, laser_pulse_us=5.0, gain=0), saved)
+        self.assertEqual((b.laser_duty, b.laser_pulse_us, b.gain), (0.0, 5.0, 0))      # an explicit 0 (laser off, gain 0) is kept
+
+
 if __name__ == "__main__":
     unittest.main()

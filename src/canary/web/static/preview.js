@@ -533,12 +533,21 @@ async function pollLive() {
 // (stopping needs none).
 function laserAsk(show) {
   const d = $("laserdlg");
+  if (show) {
+    const l = live.laser_settings;
+    $("laserdlg-set").textContent = l ? `Current ${l.duty_percent} %, pulse ${l.pulse_us} µs (set on the Config page).` : "";
+  }
   if (show && !d.open) d.showModal();
   else if (!show && d.open) d.close();
 }
 $("livego").onclick = async () => {
   const btn = $("livego");
-  if (!live.owner) { laserAsk(true); return; }
+  if (!live.owner) {
+    const l = live.laser_settings;
+    if (l && l.duty_percent <= 0) { startLive(false); return; }       // the laser current is set to 0 (off): nothing to confirm
+    laserAsk(true);
+    return;
+  }
   btn.disabled = true;
   try {
     await liveCall("stop");
@@ -550,18 +559,18 @@ $("livego").onclick = async () => {
   }
 };
 $("lasercancel").onclick = () => laserAsk(false);
-$("laserok").onclick = async () => {
-  laserAsk(false);
+async function startLive(laser) {
   $("livego").disabled = true;
   try {
     note("Starting the camera… this takes a few seconds.");
-    await liveCall("start", { laser: true });
+    await liveCall("start", { laser });
   } catch (e) {
     if (e.taken) moveAway(); else note(e.message);
   } finally {
     $("livego").disabled = false;
   }
-};
+}
+$("laserok").onclick = () => { laserAsk(false); return startLive(true); };
 $("bgcollect").onclick = () => liveCall("background", { action: "record" }).catch((e) => note(e.message));
 $("bgclear").onclick = () => liveCall("background", { action: "clear" }).catch((e) => note(e.message));
 // about two frames a second while the camera runs and this page is showing it

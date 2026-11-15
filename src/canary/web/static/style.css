@@ -96,3 +96,8 @@ footer p { margin: 0; }
 #bootrates input { width: 20px; height: 20px; }
 #bootmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #bootmsg.bad { color: var(--bad); }
+#optnote { margin: 0 0 10px; color: var(--muted); }
+#optform p { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#optform input { font: inherit; width: 6.5em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
+#optmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
+#optmsg.bad { color: var(--bad); }

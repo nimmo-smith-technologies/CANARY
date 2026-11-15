@@ -135,22 +135,25 @@ parks the PRU, the acquisition and web services run `safe` on every stop (`ExecS
 power/install.sh` (the boot unit), `sudo acquisition/install.sh` and `sudo web/install.sh` (the `ExecStopPost` lines). Bench checks (2026-10-20): `safe` run with nothing active, with the PWM at 50%, and with the camera lock held by another process
 (only the PWM was zeroed); a SIGKILL of a running acquisition with the PWM set by hand during the run (the stop hook zeroed the
 PWM, parked the PRU and switched the boost off); and P2.02 on a scope after `pru park` (0 V; a plain stop left it at 3.3 V). The
-acquisition does not yet drive the laser: the sampling firmware pulses only the camera trigger and nothing in the loop sets the
-PWM or PLUS, so these checks exercise the state handling, not any emission; the PWM and PRU were set by hand and PLUS stayed low.
+acquisition did not yet drive the laser when these checks were made, so they exercise the state handling, not any emission; the PWM and
+PRU were set by hand and PLUS stayed low.
 
 ### Laser and exposure settings
 
 The camera trigger firmware (`pru/camera_trigger`) also pulses the laser driver's PLUS input (P2.02) once per frame, a set time after
-the camera trigger (P2.04). Whether the laser emits is the current-set PWM: it stays at zero unless a run asks for a duty. Options of
-`canary/acquisition.py` (run by hand over ssh for now; the web interface and the sampling service do not pass them yet):
+the camera trigger (P2.04). Whether the laser emits is the current-set PWM: it stays at zero unless a run sets a duty. The laser current, the
+pulse width (at most 1 µs there) and the camera gain are saved by the Config page's "Laser and camera" section (`canary/optics.py`, in the settings file with
+the sampling-at-boot setting; defaults 60 %, 0.2 µs and 0) and are used by sampling (the `canary-acquisition@` service passes no options)
+and by the live camera, from their next start. The exposure is not a setting: it is the shortest (100) whenever the laser is on. A
+longer pulse raises the signal against room light. Options of `canary/acquisition.py`, which override the saved values for a run (run by hand over ssh):
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--laser-duty PERCENT` | 0 | PWM duty, 0 to 60 (`LASER_MAX_DUTY_PERCENT` in `canary/hardware.py`: the laser module is rated 70 mA, and 60 % gave about 56 mA on the driver board with an LED load; see `hardware/electronics/laser-driver/README.md`); 0 keeps the laser off |
+| `--laser-duty PERCENT` | the saved setting (60) | PWM duty, 0 to 60 (`LASER_MAX_DUTY_PERCENT` in `canary/hardware.py`: the laser module is rated 70 mA, and 60 % gave about 56 mA on the driver board with an LED load; see `hardware/electronics/laser-driver/README.md`); 0 keeps the laser off |
 | `--laser-offset-us US` | 1350 | PLUS rising edge after the camera trigger's rising edge (12 µs to 1 s, 40 ns steps); 1350 is the middle of the camera's exposure window at the minimum exposure |
-| `--laser-pulse-us US` | 5 | PLUS width (0.04 to 100 µs, 40 ns steps) |
+| `--laser-pulse-us US` | the saved setting (0.2) | PLUS width (0.04 to 100 µs, 40 ns steps) |
 | `--exposure-us US` | 100 with the laser on, 10000 without | camera exposure setting, rounded to the camera's 100 µs step (100 to 500000); the real exposure is about 1.7 times the setting (200 µs at the minimum) |
-| `--gain N` | 0 | camera gain control (0 to 100); raises the noise as well as the signal |
+| `--gain N` | the saved setting (0) | camera gain control (0 to 100); raises the noise as well as the signal |
 
 The offset and width are not compiled in: they are two values in the firmware image (`laser_params`, between marker words), and
 `hardware.py patch_laser_timing()` writes them into a copy of the image that is loaded for the run; the firmware keeps them inside
@@ -195,8 +198,8 @@ starting values in `web/live.py`). Only one connection can run the camera: it ho
 acquisitions are refused meanwhile, other connections are returned to the Status page, and the session ends when the
 owner stops it, closes the page (15 s), after 15 minutes, on a camera fault, on a low battery, or when the web
 service stops (the camera supply and triggers are switched off first). The camera runs at the shortest exposure (100 µs).
-Starting it asks for a confirmation, because it switches the laser on: the highest current setting (`LASER_MAX_DUTY_PERCENT`) in 0.2 µs
-pulses, 5 a second, in step with the frames (the same firmware patching as the acquisition); stopping the session for any reason sets
+Starting it asks for a confirmation, because it switches the laser on: the saved current and pulse width (the Config page's "Laser and camera"
+section; 60 % and 0.2 µs unless changed; a current of 0 means no laser and no confirmation), 5 pulses a second, in step with the frames (the same firmware patching as the acquisition); stopping the session for any reason sets
 the current to zero and parks the trigger firmware first, as the laser safe state above. The request is `POST /api/preview/live/start` with
 `"laser": true`; without that field the laser stays off.
 

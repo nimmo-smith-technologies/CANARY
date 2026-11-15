@@ -74,6 +74,7 @@ import os
 import shutil
 
 import datastore
+import optics
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
 from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, GAIN_DEFAULT, GAIN_MAX, HEIGHT, LASER_MAX_DUTY_PERCENT, LASER_OFFSET_US,
@@ -418,6 +419,17 @@ def default_exposure_us(laser_duty):
     return EXPOSURE_MIN_US if laser_duty > 0 else EXPOSURE_DEFAULT_US
 
 
+def apply_saved_settings(args, saved):
+    """Fill the laser current, laser pulse width and gain that were not given on the command line from the saved settings (optics.py)."""
+    if args.laser_duty is None:
+        args.laser_duty = saved["laser_duty"]
+    if args.laser_pulse_us is None:
+        args.laser_pulse_us = saved["laser_pulse_us"]
+    if args.gain is None:
+        args.gain = saved["gain"]
+    return args
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", default="/dev/video0")
@@ -431,20 +443,20 @@ def main():
     parser.add_argument("--remoteproc", default="remoteproc1")
     parser.add_argument("--no-load-firmware", action="store_true",
                         help="skip loading PRU firmware (assume it is already running)")
-    parser.add_argument("--laser-duty", type=float, default=0.0,
-                        help="laser peak-current setting as percent PWM duty (0 to %g, default 0 = the laser stays off); "
-                             "the firmware pulses PLUS each frame, the PWM sets the current" % LASER_MAX_DUTY_PERCENT)
+    parser.add_argument("--laser-duty", type=float, default=None,
+                        help="laser peak-current setting as percent PWM duty (0 to %g; 0 = the laser stays off); the firmware pulses PLUS "
+                             "each frame, the PWM sets the current. Default: the Config page's setting (60 when none is saved)" % LASER_MAX_DUTY_PERCENT)
     parser.add_argument("--laser-offset-us", type=float, default=LASER_OFFSET_US,
                         help="microseconds from the camera trigger's rising edge to the laser PLUS rising edge "
                              "(default %(default)g; resolution 0.04 us)")
-    parser.add_argument("--laser-pulse-us", type=float, default=LASER_PULSE_US,
-                        help="laser PLUS width in microseconds (default %(default)g; at most 100; resolution 0.04 us)")
+    parser.add_argument("--laser-pulse-us", type=float, default=None,
+                        help="laser PLUS width in microseconds (at most 100; resolution 0.04 us). Default: the Config page's setting (0.2 when none is saved)")
     parser.add_argument("--exposure-us", type=float, default=None,
                         help="camera exposure time in microseconds (the camera takes it in steps of 100 us, from 100 to "
                              "500000; the real exposure is about 1.7 times the value). Default: %g, the minimum, when the laser is "
                              "on (--laser-duty above 0), so the room light is rejected; %g otherwise" % (EXPOSURE_MIN_US, EXPOSURE_DEFAULT_US))
-    parser.add_argument("--gain", type=int, default=GAIN_DEFAULT,
-                        help="camera gain, 0 to 100 (default %(default)d); it raises the noise as well as the signal")
+    parser.add_argument("--gain", type=int, default=None,
+                        help="camera gain, 0 to 100; it raises the noise as well as the signal. Default: the Config page's setting (0 when none is saved)")
     parser.add_argument("--rate", type=float, default=5.0,
                         help="sampling rate in Hz: 5, 1, 0.5 or 0.1 (default 5); loads the matching PRU firmware")
     parser.add_argument("--keep-every", type=int, default=None,
@@ -471,6 +483,7 @@ def main():
     parser.add_argument("--progress-interval", type=float, default=None,
                         help="seconds between progress lines (default 2 on a terminal, 10 otherwise)")
     args = parser.parse_args()
+    apply_saved_settings(args, optics.load())
     if not 0.0 <= args.laser_duty <= LASER_MAX_DUTY_PERCENT:
         parser.error("--laser-duty must be between 0 and %g" % LASER_MAX_DUTY_PERCENT)
     if args.exposure_us is None:
