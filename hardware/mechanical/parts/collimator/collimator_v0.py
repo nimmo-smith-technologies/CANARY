@@ -115,14 +115,16 @@ TILT_DEG = 3.7                    # the beam leaves 3.7 degrees to the right of 
 
 # ---- tube, collar, adjusters ------------------------------------------------------------------------------------------------
 TUBE_R = 12.0
-TUBE_BORE_D = 18.3
-SPIGOT_D, SPIGOT_BORE_D, SPIGOT_L = 18.0, 14.0, 16.0
+TUBE_BORE_D = 18.3                # the tube's bore (as printed on the first print)
+SLIDE_CLEAR = 0.15                # diametral clearance of the collar's spigot in it (0.3 on the first print was loose enough to wander: a play of
+                                  # 0.15 mm each way over 16 mm moves the fibre tip and tilts the beam); only the collar changes
+SPIGOT_D, SPIGOT_BORE_D, SPIGOT_L = TUBE_BORE_D - SLIDE_CLEAR, 14.0, 20.0     # the 20 mm spigot keeps at least 16.5 mm of it in the tube at the far end of the travel
 FLANGE_L = 9.0
 COLLAR_R = 11.5                   # core of the collar around the connector seat and the spigot; the adjuster screws sit in lugs
 ADJ_R = TUBE_BORE_D / 2.0 + 1.2 + (M3_NUT_AF + NUT_POCKET_CLEAR) / 2.0   # adjuster screws: the nut's inner flat 1.2 mm from the tube bore (13.3)
 ADJ_ANGLES = (90.0, 210.0, 330.0) # three, 120 degrees apart (degrees from +Y towards +Z)
 G_NOM, G_RANGE = 2.0, 1.5         # gap between the collar's front face and the tube's rear face: nominal and travel each way
-ROOF_T, POCKET_H, THROAT_W, POCKET_W = 1.2, 2.0, 3.5, 6.2
+ROOF_T, POCKET_H, THROAT_W, POCKET_W = 1.2, 1.9, 3.5, 6.2     # the head slot is 1.9 mm deep (a 1.7 mm head: 0.2 mm of play along the axis; 2.0 left 0.3)
 
 # ---- helpers ----------------------------------------------------------------------------------------------------------------
 
