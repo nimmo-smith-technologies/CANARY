@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
-// The configuration page: power, sampling, sampling at boot, the laser and camera settings, the clock and the WiFi settings. common.js (loaded first) has $,
+// The configuration page: power, the sampling rate, sampling at boot, the image information, the laser and camera settings, the clock and the WiFi settings. common.js (loaded first) has $,
 // brand(), fmtDuration() and utcText().
 
 const POLL_MS = 3000;
@@ -17,8 +17,9 @@ async function poll() {
     const st = await r.json();
     lastStatus = st;
     showPower(st);
-    showAcquisition(st);
+    showRate(st);
     showBoot(st);
+    showAux(st);
     showClock(st);
     showWifi(st);
   } catch (e) {
@@ -86,12 +87,11 @@ $("shutcancel").addEventListener("click", closeShutdown);
 $("shuttext").addEventListener("input", () => { $("shutgo").disabled = $("shuttext").value.trim().toLowerCase() !== SHUTDOWN_WORD; });
 $("shutgo").addEventListener("click", shutdown);
 
-// ---- sampling: the acquisition service at one of the selectable rates (issue #31) ----------------------------------------
-let acqBusy = false;
-let chosenRate = 5;
+// ---- the sampling rate: one setting, used by Start sampling (Status page) and by sampling at boot ---------------------------------------
+let rateSaved = null, rateChosen = null, rateBusy = false;
 
 function drawRates() {
-  const box = $("acqrates");
+  const box = $("raterates");
   if (box.childElementCount) return;
   for (const hz of RATES_HZ) {
     const label = document.createElement("label");
@@ -99,8 +99,7 @@ function drawRates() {
     input.type = "radio";
     input.name = "rate";
     input.value = String(hz);
-    input.checked = hz === chosenRate;
-    input.addEventListener("change", () => { chosenRate = hz; });
+    input.addEventListener("change", () => { rateChosen = hz; rateFormState(); });
     const text = document.createElement("span");
     text.textContent = `${hz} Hz`;
     const est = document.createElement("span");
@@ -111,86 +110,59 @@ function drawRates() {
   }
 }
 
-function showAcquisition(st) {
+function rateFormState() {
+  $("ratesave").disabled = rateBusy || rateChosen == null || rateChosen === rateSaved;
+  for (const input of $("raterates").querySelectorAll("input")) input.checked = Number(input.value) === rateChosen;
+}
+
+function showRate(st) {
   drawRates();
-  $("acqcard").hidden = false;
-  const svc = st.acquisition_service || {}, a = st.acquisition || {};
-  const byService = svc.rate_hz != null;
-  for (const el of $("acqrates").querySelectorAll(".est")) {
+  $("ratecard").hidden = false;
+  if (st.sampling && rateSaved == null) { rateSaved = rateChosen = st.sampling.rate_hz; }     // first look: show what is saved; later looks leave the form alone
+  for (const el of $("raterates").querySelectorAll(".est")) {
     const r = ((st.capacity || {}).rates || []).find((x) => String(x.hz) === el.dataset.hz);
     el.textContent = r && r.seconds > 0 ? `(about ${fmtDuration(r.seconds)} of space)` : "";
   }
-  for (const input of $("acqrates").querySelectorAll("input")) input.disabled = !!a.running || acqBusy;
-  $("acqstart").hidden = !!a.running;
-  $("acqstop").hidden = !a.running || !byService;
-  $("acqstart").disabled = acqBusy || !svc.installed || !!st.camera_busy;
-  $("acqstop").disabled = acqBusy;
-  $("acqnote").textContent = !svc.installed ? "Sampling cannot be started from this page on this instrument (the acquisition service is not installed: src/acquisition/install.sh)."
-    : a.running ? (byService ? `Sampling at ${svc.rate_hz} Hz: ${a.frames} frames so far. Stopping keeps them.`
-                             : "Sampling was started outside the web interface; stop it where it was started.")
-    : st.camera_busy ? `The camera is in use by ${a.holder || "another process"}, so sampling cannot start.`
-    : "Choose a rate. Frames are written to a new run, listed on the Data page.";
+  rateFormState();
 }
 
-async function acquisitionCall(action, body) {
-  const msg = $("acqmsg");
-  acqBusy = true;
+async function saveRate() {
+  const msg = $("ratemsg");
+  rateBusy = true;
   msg.className = "";
-  msg.textContent = action === "start" ? "Starting… the camera takes a few seconds." : "Stopping…";
-  if (lastStatus) showAcquisition(lastStatus);
+  msg.textContent = "Saving…";
+  $("ratesave").disabled = true;
   try {
-    const r = await fetch("/api/acquisition/" + action, { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
-                                                         body: JSON.stringify(body || {}) });
-    const out = await r.json();
-    if (!r.ok || !out.ok) throw new Error(out.error || `status ${r.status}`);
-    msg.textContent = out.message;
+    const r = await fetch("/api/sampling", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
+                                              body: JSON.stringify({ rate_hz: rateChosen }) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    rateSaved = rateChosen = body.rate_hz;
+    msg.textContent = `Saved: ${rateSaved} Hz.`;
   } catch (e) {
     msg.className = "bad";
-    msg.textContent = `Not done: ${e.message}`;
+    msg.textContent = `Not saved: ${e.message}`;
   } finally {
-    acqBusy = false;
-    poll();
+    rateBusy = false;
+    rateFormState();
   }
 }
-$("acqstart").addEventListener("click", () => acquisitionCall("start", { rate_hz: chosenRate }));
-$("acqstop").addEventListener("click", () => acquisitionCall("stop"));
+$("ratesave").addEventListener("click", saveRate);
 
 // ---- sampling at boot --------------------------------------------------------------------------------------------
-let bootSaved = null, bootBusy = false, bootRate = 1;
-
-function drawBootRates() {
-  const box = $("bootrates");
-  if (box.childElementCount) return;
-  for (const hz of RATES_HZ) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = "bootrate";
-    input.value = String(hz);
-    input.addEventListener("change", () => { bootRate = hz; bootFormState(); });
-    const text = document.createElement("span");
-    text.textContent = `${hz} Hz`;
-    label.append(input, text);
-    box.append(label);
-  }
-}
+let bootSaved = null, bootBusy = false;
 
 function bootFormState() {
-  const dirty = !bootSaved || $("bootenable").checked !== bootSaved.enabled || bootRate !== bootSaved.rate_hz;
+  const dirty = !bootSaved || $("bootenable").checked !== bootSaved.enabled;
   $("bootsave").disabled = bootBusy || !dirty;
-  for (const input of $("bootrates").querySelectorAll("input")) input.checked = Number(input.value) === bootRate;
 }
 
 function showBoot(st) {
-  drawBootRates();
   $("bootcard").hidden = false;
   const a = st.autostart;
   if (!a) return;
-  if (!bootSaved) {                       // first look: show what is saved; later looks leave the form alone
-    $("bootenable").checked = a.enabled;
-    bootRate = a.rate_hz;
-  }
-  bootSaved = { enabled: a.enabled, rate_hz: a.rate_hz };
+  if (!bootSaved) $("bootenable").checked = a.enabled;       // first look: show what is saved; later looks leave the form alone
+  bootSaved = { enabled: a.enabled };
   const msg = $("bootmsg");
   if (!bootBusy && !msg.dataset.keep) {
     msg.className = a.state === "failed" ? "bad" : "";
@@ -211,11 +183,11 @@ async function saveBoot() {
   $("bootsave").disabled = true;
   try {
     const r = await fetch("/api/autostart", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" },
-                                              body: JSON.stringify({ enabled: $("bootenable").checked, rate_hz: bootRate }) });
+                                              body: JSON.stringify({ enabled: $("bootenable").checked }) });
     const body = await r.json();
     if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
-    bootSaved = { enabled: body.autostart.enabled, rate_hz: body.autostart.rate_hz };
-    msg.textContent = bootSaved.enabled ? `Saved. After a boot, sampling starts at ${bootSaved.rate_hz} Hz about ${body.autostart.delay_s} s later.`
+    bootSaved = { enabled: body.autostart.enabled };
+    msg.textContent = bootSaved.enabled ? `Saved. After a boot, sampling starts at ${body.autostart.rate_hz} Hz about ${body.autostart.delay_s} s later.`
                                          : "Saved. After a boot, the instrument waits.";
   } catch (e) {
     msg.className = "bad";
@@ -228,6 +200,50 @@ async function saveBoot() {
 }
 $("bootenable").addEventListener("change", bootFormState);
 $("bootsave").addEventListener("click", saveBoot);
+
+// ---- image information: auxiliary data written into every image's metadata ----------------------------------------------------------
+let auxSaved = null, auxBusy = false;
+
+function auxValues() { return { station_id: $("auxstation").value, note: $("auxnote2").value }; }
+function auxFormState() {
+  const v = auxValues();
+  $("auxsave").disabled = auxBusy || !auxSaved || (v.station_id.trim() === auxSaved.station_id && v.note.trim() === auxSaved.note);
+}
+
+function showAux(st) {
+  $("auxcard").hidden = false;
+  if (st.sampling && !auxSaved) {                       // first look: show what is saved; later looks leave the form alone
+    auxSaved = st.sampling.aux;
+    $("auxstation").value = auxSaved.station_id;
+    $("auxnote2").value = auxSaved.note;
+  }
+  auxFormState();
+}
+
+async function saveAux() {
+  const msg = $("auxmsg");
+  auxBusy = true;
+  msg.className = "";
+  msg.textContent = "Saving…";
+  $("auxsave").disabled = true;
+  try {
+    const r = await fetch("/api/aux", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" }, body: JSON.stringify(auxValues()) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    auxSaved = body.aux;
+    $("auxstation").value = auxSaved.station_id;
+    $("auxnote2").value = auxSaved.note;
+    msg.textContent = "Saved. It applies from the next start of sampling.";
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not saved: ${e.message}`;
+  } finally {
+    auxBusy = false;
+    auxFormState();
+  }
+}
+for (const id of ["auxstation", "auxnote2"]) $(id).addEventListener("input", auxFormState);
+$("auxsave").addEventListener("click", saveAux);
 
 // ---- WiFi settings: the root helper applies the change and restarts the access point (src/wifi) ----------------------------
 let wifiChanging = false;
@@ -345,6 +361,8 @@ async function loadOptics() {
     $("optpulse").min = lim.laser_pulse_us[0];
     $("optpulse").max = lim.laser_pulse_us[1];
     $("optgain").max = lim.gain[1];
+    $("optlimits").textContent = `Limits: the laser current is capped at ${lim.laser_duty[1]} % of the maximum (below the laser module's rating) and the pulse width at ${lim.laser_pulse_us[1]} µs, ` +
+      "which keeps the pulse energy low and the blur of a moving particle small.";
     optFormState();
   } catch (e) {
     $("optmsg").className = "bad";

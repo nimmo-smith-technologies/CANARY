@@ -55,3 +55,11 @@ function fmtDuration(s) {
 }
 
 const utcText = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+
+// the auxiliary data a run's frames carry (station ID and note) as one line, or "" when neither was set
+function auxText(aux) {
+  const parts = [];
+  if (aux && aux.station_id) parts.push(`Station ID: ${aux.station_id}`);
+  if (aux && aux.note) parts.push(`Note: ${aux.note}`);
+  return parts.join(" · ");
+}

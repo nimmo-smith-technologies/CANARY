@@ -538,13 +538,15 @@ class AppAndServerTests(unittest.TestCase):
                     {"laser_duty": True, "laser_pulse_us": 0.2, "gain": 0}):
             self.assertEqual(self.post_json("/api/optics", bad)[0], 400, bad)
         self.assertEqual(self.req("/api/optics", "POST", headers={"X-CANARY": "1"}, data=b"[1]")[0], 400)
-        self.post_json("/api/autostart", {"enabled": True, "rate_hz": 0.5})
+        self.post_json("/api/autostart", {"enabled": True})
+        self.post_json("/api/sampling", {"rate_hz": 0.5})
         code, _, out = self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 0.5, "gain": 2})
         self.assertEqual((code, json.loads(out)["optics"]), (200, {"laser_duty": 30.0, "laser_pulse_us": 0.48, "gain": 2}))   # 40 ns steps
         self.assertEqual(json.loads(self.req("/api/optics")[2])["optics"]["laser_duty"], 30.0)
         self.assertEqual(json.loads(self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 1.0, "gain": 2})[2])["optics"]["laser_pulse_us"], 1.0)   # the limit itself is allowed
         saved = json.loads((self.data / "settings.json").read_text())
-        self.assertEqual(saved["autostart"], {"enabled": True, "rate_hz": 0.5})        # the sampling-at-boot setting is not lost
+        self.assertEqual(saved["autostart"], {"enabled": True})        # the sampling-at-boot and sampling-rate settings are not lost
+        self.assertEqual(saved["sampling"], {"rate_hz": 0.5})
         self.assertEqual(saved["optics"]["gain"], 2)
 
     def test_shutdown_needs_the_header_and_the_typed_word(self):
@@ -637,19 +639,55 @@ class AppAndServerTests(unittest.TestCase):
     def test_sampling_at_boot_is_off_by_default_and_the_setting_is_saved(self):
         st = json.loads(self.req("/api/status")[2])["autostart"]
         self.assertEqual((st["enabled"], st["rate_hz"], st["state"]), (False, 1.0, "off"))
-        self.assertEqual(self.post_json("/api/autostart", {"enabled": True, "rate_hz": 0.5}, headers={})[0], 403)
-        for body in ({}, {"enabled": "yes", "rate_hz": 1}, {"enabled": True, "rate_hz": 3}, {"enabled": True}, {"rate_hz": 1}):
+        self.assertEqual(self.post_json("/api/autostart", {"enabled": True}, headers={})[0], 403)
+        for body in ({}, {"enabled": "yes"}, {"rate_hz": 1}):
             code, _, out = self.post_json("/api/autostart", body)
             self.assertEqual(code, 400, body)
-        code, _, out = self.post_json("/api/autostart", {"enabled": True, "rate_hz": 0.5})
-        self.assertEqual((code, json.loads(out)["autostart"]["rate_hz"]), (200, 0.5))
-        self.assertEqual(json.loads((self.data / "settings.json").read_text())["autostart"], {"enabled": True, "rate_hz": 0.5})
+        code, _, out = self.post_json("/api/autostart", {"enabled": True})
+        self.assertEqual((code, json.loads(out)["autostart"]["enabled"]), (200, True))
+        self.assertEqual(json.loads((self.data / "settings.json").read_text())["autostart"], {"enabled": True})
         st = json.loads(self.req("/api/status")[2])["autostart"]
-        self.assertEqual((st["enabled"], st["rate_hz"]), (True, 0.5))
-        self.assertTrue(any("sampling at boot on (0.5 Hz)" in m for m in self.logs))
+        self.assertEqual((st["enabled"], st["rate_hz"]), (True, 1.0))
+        self.assertTrue(any("sampling at boot on set by" in m for m in self.logs))
+
+    def test_the_sampling_rate_is_one_setting_used_for_boot_start_and_the_space_estimate(self):
+        status = lambda: json.loads(self.req("/api/status")[2])
+        self.assertEqual(status()["sampling"]["rate_hz"], 1.0)
+        self.assertEqual(self.post_json("/api/sampling", {"rate_hz": 0.5}, headers={})[0], 403)
+        for body in ({}, {"rate_hz": 3}, {"rate_hz": "fast"}, {"rate_hz": None}):
+            self.assertEqual(self.post_json("/api/sampling", body)[0], 400, body)
+        code, _, out = self.post_json("/api/sampling", {"rate_hz": 0.5})
+        self.assertEqual((code, json.loads(out)["rate_hz"]), (200, 0.5))
+        st = status()
+        self.assertEqual((st["sampling"]["rate_hz"], st["autostart"]["rate_hz"]), (0.5, 0.5))       # sampling at boot uses it
+        if st.get("capacity"):
+            self.assertEqual(st["capacity"]["rate_hz"], 0.5)                                         # and so does the run time
+            self.assertEqual(st["capacity"]["seconds"], st["capacity"]["frames"] / 0.5)
+        self.assertEqual(self.post_json("/api/acquisition/start", {})[0], 200)                       # no rate: the saved one
+        self.assertEqual(self.systemctl_calls[-1], ("start", "canary-acquisition@0.5.service"))
+        self.assertEqual(self.post_json("/api/acquisition/start", {"rate_hz": 5})[0], 200)           # an explicit one still works
+        self.assertEqual(self.systemctl_calls[-1], ("start", "canary-acquisition@5.service"))
+
+    def test_a_rate_saved_for_sampling_at_boot_before_the_separate_setting_is_kept(self):
+        (self.data / "settings.json").write_text(json.dumps({"autostart": {"enabled": True, "rate_hz": 0.1}}))
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["rate_hz"], 0.1)
+
+    def test_the_auxiliary_data_is_saved_checked_and_shown_in_the_status(self):
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "", "note": ""})
+        self.assertEqual(self.post_json("/api/aux", {"station_id": "A1"}, headers={})[0], 403)
+        for bad in ({"station_id": "x" * 33}, {"note": "y" * 81}, {"station_id": "a;b"}, {"note": "caf\u00e9"}, {"station_id": 5}, {"note": "two\nlines"}):
+            self.assertEqual(self.post_json("/api/aux", bad)[0], 400, bad)
+        self.assertEqual(self.req("/api/aux", "POST", headers={"X-CANARY": "1"}, data=b"[1]")[0], 400)
+        self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 0.5, "gain": 2})
+        code, _, out = self.post_json("/api/aux", {"station_id": "  ST-07 ", "note": "dip 3"})
+        self.assertEqual((code, json.loads(out)["aux"]), (200, {"station_id": "ST-07", "note": "dip 3"}))
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "ST-07", "note": "dip 3"})
+        saved = json.loads((self.data / "settings.json").read_text())
+        self.assertEqual(saved["optics"]["gain"], 2)                                                  # the other settings are not lost
 
     def test_sampling_starts_by_itself_after_the_delay_when_it_is_on_after_a_boot(self):
-        self.app.set_autostart(True, 5)
+        self.app.set_sampling_rate(5)
+        self.app.set_autostart(True)
         t0 = time.time()
         thread = self.app.begin_autostart()
         self.assertEqual(self.app.autostart_status()["state"], "waiting")
@@ -663,7 +701,7 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(json.loads((self.data / "autostart-state.json").read_text()), {"state": "started"})     # for the LEDs
 
     def test_a_restart_of_the_service_does_not_start_sampling_again(self):
-        self.app.set_autostart(True, 1)
+        self.app.set_autostart(True)
         self.app.begin_autostart().join(5)                                                       # the boot
         self.active_rate = None
         self.systemctl_calls.clear()
@@ -675,15 +713,15 @@ class AppAndServerTests(unittest.TestCase):
         self.assertIsNone(self.app.begin_autostart())                                            # off
         self.assertTrue((self.data / "autostart-done").exists())                                 # the boot was handled
         (self.data / "autostart-done").unlink()
-        self.app.set_autostart(True, 1)
+        self.app.set_autostart(True)
         thread = self.app.begin_autostart()
-        self.app.set_autostart(False, 1)                                                         # turned off while waiting
+        self.app.set_autostart(False)                                                         # turned off while waiting
         thread.join(5)
         self.assertEqual(self.app.autostart_status()["state"], "off")
         self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])
 
     def test_sampling_at_boot_reports_why_it_did_not_start(self):
-        self.app.set_autostart(True, 1)
+        self.app.set_autostart(True)
         self.installed = False
         self.app.begin_autostart().join(5)
         st = self.app.autostart_status()
@@ -700,7 +738,7 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_the_config_page_has_the_sampling_at_boot_card(self):
         page = self.req("/config")[2].decode()
-        for ident in ('id="bootcard"', 'id="bootenable"', 'id="bootrates"', 'id="bootsave"'):
+        for ident in ('id="bootcard"', 'id="bootenable"', 'id="bootsave"'):
             self.assertIn(ident, page)
 
     def test_sampling_can_be_started_at_each_rate_and_stopped(self):
@@ -720,7 +758,7 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_only_the_selectable_rates_and_a_deliberate_request_are_accepted(self):
         self.assertEqual(self.post_json("/api/acquisition/start", {"rate_hz": 5}, headers={})[0], 403)
-        for body in ({}, {"rate_hz": 2}, {"rate_hz": 0}, {"rate_hz": "fast"}, {"rate_hz": None}, {"rate_hz": 10}):
+        for body in ({"rate_hz": 2}, {"rate_hz": 0}, {"rate_hz": "fast"}, {"rate_hz": 10}):
             self.assertEqual(self.post_json("/api/acquisition/start", body)[0], 400, body)
         self.assertEqual(self.req("/api/acquisition/start", "POST", data=b"{bad")[0], 400)
         self.assertEqual([c for c in self.systemctl_calls if c[0] == "start"], [])
@@ -749,21 +787,27 @@ class AppAndServerTests(unittest.TestCase):
         self.assertIn("live camera", json.loads(out)["error"])
         self.app.live.state = "stopped"
 
-    def test_the_config_page_has_power_then_sampling_then_sampling_at_boot_then_clock_then_wifi(self):
+    def test_the_config_page_has_power_then_rate_then_boot_then_image_information_then_laser_then_clock_then_wifi(self):
         page = self.req("/config")[2].decode()
-        order = ['id="powercard"', 'id="acqcard"', 'id="bootcard"', 'id="clockcard"', 'id="wificard"']
+        order = ['id="powercard"', 'id="ratecard"', 'id="bootcard"', 'id="auxcard"', 'id="opticscard"', 'id="clockcard"', 'id="wificard"']
         positions = [page.index(x) for x in order]
         self.assertEqual(positions, sorted(positions))
-        for ident in ('id="acqrates"', 'id="acqstart"', 'id="acqstop"', 'id="shutdown"', 'id="shuttext"', 'id="shutgo"', 'id="setclock"'):
+        for ident in ('id="raterates"', 'id="ratesave"', 'id="auxstation"', 'id="auxnote2"', 'id="auxsave"', 'id="optlimits"', 'id="shutdown"', 'id="shuttext"',
+                      'id="shutgo"', 'id="setclock"'):
             self.assertIn(ident, page)
+        for gone in ('id="acqcard"', 'id="acqstart"', 'id="acqrates"', 'id="bootrates"'):
+            self.assertNotIn(gone, page)                                    # starting sampling is on the Status page, the rate is set once
 
-    def test_the_status_page_is_for_reading_only(self):
+    def test_the_status_page_has_the_sampling_panel_and_none_of_the_settings(self):
         page = self.req("/")[2].decode()
-        self.assertNotIn("<button", page)
+        for ident in ('id="acqcard"', 'id="sampling"', 'id="acqstart"', 'id="acqstop"'):
+            self.assertIn(ident, page)
         self.assertNotIn("<input", page)
-        for ident in ('id="acqcard"', 'id="powercard"', 'id="setclock"', 'id="wificard"', 'id="bootcard"'):
+        for ident in ('id="powercard"', 'id="setclock"', 'id="wificard"', 'id="bootcard"', 'id="ratecard"'):
             self.assertNotIn(ident, page)
         self.assertIn('href="/config#clockcard"', page)
+        script = (Path(server.STATIC_DIR) / "app.js").read_text()
+        self.assertNotIn("Other rates", script)
 
     def test_the_wifi_settings_are_on_the_config_page_and_not_the_status_page(self):
         status_page = self.req("/")[2].decode()

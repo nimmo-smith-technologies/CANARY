@@ -16,7 +16,9 @@ from pathlib import Path
 import camera_lock
 import optics
 import clock
+import auxdata
 import datastore
+import storage
 from camera_lock import CameraBusy
 from hardware import RATES_HZ, Hardware, check_rate
 from web.branding import Branding
@@ -31,7 +33,8 @@ AUTOSTART_MARKER = "/dev/shm/canary-autostart-done"  # in RAM, so it is gone aft
 AUTOSTART_DELAY_S = 10.0                             # from the start of this service to the start of sampling
 AUTOSTART_STATE_FILE = "/dev/shm/canary-autostart.json"   # read by the status LED program (canary/leds.py)
 AUTOSTART_MIN_MV = 3600.0                            # no automatic start below the low-battery warning level
-DEFAULT_AUTOSTART = {"enabled": False, "rate_hz": 1.0}
+DEFAULT_AUTOSTART = {"enabled": False}
+DEFAULT_SAMPLING_RATE_HZ = 1.0
 SHUTDOWN_WORD = "shutdown"      # typed on the page to confirm
 POWEROFF_DELAY_S = 1.5          # lets the answer reach the page before the services stop
 CAN_POWEROFF_CACHE_S = 60.0
@@ -138,6 +141,11 @@ class WebApp:
         out["acquisition_service"] = self.acquisition_service()
         out["wifi_change"] = self.wifi_change_available()
         out["autostart"] = self.autostart_status()
+        out["sampling"] = {"rate_hz": self.sampling_rate(), "aux": self.aux_settings()}
+        cap = out.get("capacity")
+        if cap and not cap.get("running"):            # what the free space holds at the saved sampling rate (a run in progress reports its own)
+            cap["rate_hz"] = out["sampling"]["rate_hz"]
+            cap["seconds"] = storage.seconds_at_rate(cap["frames"], cap["rate_hz"])
         out["can_shutdown"] = self.can_shutdown()
         out["shutting_down"] = self._shutting_down
         return out
@@ -208,37 +216,67 @@ class WebApp:
         self.log("WiFi {} change requested by {}".format(" and ".join("name" if k == "ssid" else "passphrase" for k in request), source))
 
     # -- sampling at boot (the Config page) ------------------------------------------------------------------------
-    def autostart_settings(self):
-        """{"enabled": bool, "rate_hz": one of the selectable rates}: what is saved, or the defaults."""
-        out = dict(DEFAULT_AUTOSTART)
-        try:
-            with open(self._settings_path) as f:
-                saved = json.load(f).get("autostart", {})
-            if isinstance(saved.get("enabled"), bool):
-                out["enabled"] = saved["enabled"]
-            out["rate_hz"] = check_rate(float(saved.get("rate_hz", out["rate_hz"])))
-        except (OSError, ValueError, TypeError, AttributeError):
-            pass
-        return out
-
-    def set_autostart(self, enabled, rate_hz, source="unknown"):
-        """Save whether sampling starts by itself after a boot, and at which rate. ValueError for a rate that is not offered."""
-        if not isinstance(enabled, bool):
-            raise ValueError("enabled must be true or false")
-        rate = check_rate(float(rate_hz))
+    def _read_settings(self):
         try:
             with open(self._settings_path) as f:
                 settings = json.load(f)
-            if not isinstance(settings, dict):
-                settings = {}
+            return settings if isinstance(settings, dict) else {}
         except (OSError, ValueError):
-            settings = {}
-        settings["autostart"] = {"enabled": enabled, "rate_hz": rate}
+            return {}
+
+    def _write_settings(self, settings):
         tmp = self._settings_path + ".new"
         with open(tmp, "w") as f:
             json.dump(settings, f)
         os.replace(tmp, self._settings_path)
-        self.log("sampling at boot {} ({:g} Hz) set by {}".format("on" if enabled else "off", rate, source))
+
+    def sampling_rate(self):
+        """The saved sampling rate (Hz), used by Start sampling and by sampling at boot: one of the selectable rates. An instrument that saved
+        a rate for sampling at boot before there was a separate setting keeps that one."""
+        settings = self._read_settings()
+        for section in ("sampling", "autostart"):
+            try:
+                return check_rate(float(settings.get(section, {}).get("rate_hz")))
+            except (ValueError, TypeError, AttributeError):
+                continue
+        return DEFAULT_SAMPLING_RATE_HZ
+
+    def set_sampling_rate(self, rate_hz, source="unknown"):
+        """Save the sampling rate. ValueError for a rate that is not offered."""
+        rate = check_rate(float(rate_hz))
+        settings = self._read_settings()
+        settings["sampling"] = {"rate_hz": rate}
+        self._write_settings(settings)
+        self.log("sampling rate set to {:g} Hz by {}".format(rate, source))
+        return rate
+
+    def aux_settings(self):
+        """The saved auxiliary data written into every image's metadata (auxdata.py)."""
+        return auxdata.load(self._settings_path)
+
+    def set_aux(self, values, source="unknown"):
+        """Validate and save the auxiliary data; it applies from the next start of sampling. ValueError for a value that is not acceptable."""
+        clean = auxdata.save(values, self._settings_path)
+        self.log("auxiliary data set by {}: {}".format(source, auxdata.metadata(clean).rstrip(";") or "none"))
+        return clean
+
+    def autostart_settings(self):
+        """{"enabled": bool, "rate_hz": the saved sampling rate}: what is saved, or the defaults."""
+        out = dict(DEFAULT_AUTOSTART)
+        saved = self._read_settings().get("autostart", {})
+        if isinstance(saved, dict) and isinstance(saved.get("enabled"), bool):
+            out["enabled"] = saved["enabled"]
+        out["rate_hz"] = self.sampling_rate()
+        return out
+
+    def set_autostart(self, enabled, source="unknown"):
+        """Save whether sampling starts by itself after a boot (at the saved sampling rate)."""
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled must be true or false")
+        settings = self._read_settings()
+        settings["autostart"] = {"enabled": enabled}
+        self._write_settings(settings)
+        self.log("sampling at boot {} set by {}".format("on" if enabled else "off", source))
 
     # -- laser and camera settings (the Config page) ---------------------------------------------------------------
     def optics_settings(self):
@@ -316,11 +354,11 @@ class WebApp:
             self._autostart_set(state="failed", error=str(exc), due=None)
             self.log("sampling at boot not started: {}".format(exc))
 
-    def start_acquisition(self, rate_hz, source="unknown"):
+    def start_acquisition(self, rate_hz=None, source="unknown"):
         """Start sampling at one of the selectable rates, as a service that outlives the web interface. ValueError for
         another rate, CameraBusy if anything holds the camera (a capture, the live camera, a run), AcquisitionNotInstalled,
-        AcquisitionError."""
-        rate = check_rate(float(rate_hz))
+        AcquisitionError. No rate means the saved sampling rate."""
+        rate = self.sampling_rate() if rate_hz is None else check_rate(float(rate_hz))
         if self.live.state != "stopped":
             raise CameraBusy("the live camera is running: stop it first")
         busy = self.acquiring()

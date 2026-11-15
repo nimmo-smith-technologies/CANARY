@@ -241,6 +241,17 @@ class SensorMetadataTests(unittest.TestCase):
         self.assertTrue(text.endswith(";system_id=canary-22e5;orientation=rot180"), text)
         self.assertIn("system ID: canary-22e5", (self.tmp / "events.log").read_text())
 
+    def test_frames_carry_the_auxiliary_data_that_is_set_and_nothing_when_none_is(self):
+        files = self.run_with(FakeSensors(), system_id="canary-22e5", aux={"station_id": "ST-07", "note": "dip 3"})
+        text = files[0].read_text()
+        self.assertIn(";station_id=ST-07;note=dip 3;system_id=canary-22e5;orientation=rot180", text)
+        self.assertIn("auxiliary data: station_id=ST-07;note=dip 3", (self.tmp / "events.log").read_text())
+        for f in files:
+            f.unlink()
+        files = self.run_with(FakeSensors(), system_id="canary-22e5", aux={"station_id": "", "note": ""})
+        self.assertNotIn("station_id", files[0].read_text())
+        self.assertNotIn("note=", files[0].read_text())
+
     def test_frames_record_the_sampling_rate(self):
         self.assertIn(";rate_hz=5;", self.run_with(None)[0].read_text())
         (self.tmp / "slow").mkdir()

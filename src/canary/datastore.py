@@ -10,6 +10,7 @@ files and an `events.log`; only those names are ever listed or served.
 """
 import os
 import re
+import struct
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,9 +45,43 @@ def _iso(stamp, ms):
     return t.strftime("%Y-%m-%dT%H:%M:%S") + ".{}Z".format(ms)
 
 
+AUX_KEYS = ("station_id", "note")        # the auxiliary data a run's frames carry (auxdata.py)
+
+
+def frame_description(path):
+    """The metadata text (the TIFF's ImageDescription) of a frame file, or "" if it cannot be read. Standard library only: the
+    frames are the little-endian TIFFs of acquisition.py, whose first IFD gives the description's offset."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(8)
+            if len(head) < 8 or head[:4] != b"II*\x00":
+                return ""
+            f.seek(int.from_bytes(head[4:8], "little"))
+            n = int.from_bytes(f.read(2), "little")
+            for _ in range(min(n, 64)):
+                tag, typ, count, value = struct.unpack("<HHII", f.read(12))
+                if tag == 270 and typ == 2 and 0 < count <= 4096:
+                    f.seek(value)
+                    return f.read(count).rstrip(b"\x00").decode("ascii", "replace")
+    except (OSError, struct.error):
+        pass
+    return ""
+
+
+def frame_aux(path):
+    """{"station_id": text, "note": text} from a frame's metadata (an empty string for one the frame does not carry)."""
+    out = dict.fromkeys(AUX_KEYS, "")
+    for part in frame_description(path).split(";"):
+        key, _, value = part.partition("=")
+        if key in out:
+            out[key] = value
+    return out
+
+
 def scan_run(path):
-    """Frame count, bytes, first and last frame time (UTC) and whether there is an events.log."""
+    """Frame count, bytes, first and last frame time (UTC), whether there is an events.log, and the auxiliary data of the first frame."""
     frames, size, first, last, events = 0, 0, None, None, False
+    first_name = None
     for entry in os.scandir(path):
         if entry.is_symlink():
             continue  # only real files are counted, never anything a link points at
@@ -55,12 +90,14 @@ def scan_run(path):
             frames += 1
             size += entry.stat().st_size
             key = (m.group(1), m.group(2))
-            first = key if first is None or key < first else first
+            if first is None or key < first:
+                first, first_name = key, entry.name
             last = key if last is None or key > last else last
         elif entry.name == EVENTS_NAME:
             events = True
             size += entry.stat().st_size
     return {"frames": frames, "bytes": size, "events": events,
+            "aux": frame_aux(os.path.join(path, first_name)) if first_name else dict.fromkeys(AUX_KEYS, ""),
             "first_utc": _iso(*first) if first else None, "last_utc": _iso(*last) if last else None}
 
 

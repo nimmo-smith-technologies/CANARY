@@ -74,6 +74,7 @@ import os
 import shutil
 
 import datastore
+import auxdata
 import optics
 import storage
 from camera_lock import CameraBusy, CameraLock, describe_holder
@@ -183,7 +184,7 @@ class Acquisition:
     def __init__(self, hw, output_dir, count=None, rate_hz=5.0, max_recoveries=3,
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
-                 system_id=None, status_file=None, status_interval=2.0,
+                 system_id=None, aux=None, status_file=None, status_interval=2.0,
                  min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1, laser_duty=0.0,
                  laser_offset_us=LASER_OFFSET_US, laser_pulse_us=LASER_PULSE_US, exposure_us=EXPOSURE_DEFAULT_US, gain=GAIN_DEFAULT):
         self.hw = hw
@@ -207,6 +208,7 @@ class Acquisition:
         self.should_stop = should_stop or (lambda: _stop_requested)
         self.sensors = sensors
         self.system_id = system_id
+        self.aux = auxdata.metadata(aux or {})            # "station_id=...;note=...;" or empty (auxdata.py)
         self.status_file = status_file
         self.status_interval = status_interval
         self.min_free_bytes = min_free_bytes
@@ -315,6 +317,8 @@ class Acquisition:
             self.event("system ID: {}".format(self.system_id))
         else:
             self.event("system ID unavailable: frames will carry system_id=NA")
+        if self.aux:
+            self.event("auxiliary data: {}".format(self.aux.rstrip(";")))
         self._free_bytes = self.disk_free(self.output_dir)
         cap = storage.capacity(self._free_bytes, self.min_free_bytes, self.frame_bytes, self.target_hz)
         self.event("storage: {:.1f} GB free, {:.1f} GB kept in reserve: room for about {} images, {:.0f} min at {:.2f} Hz".format(
@@ -362,9 +366,9 @@ class Acquisition:
                     time.strftime("%Y%m%dT%H%M%S", time.gmtime(now)), ms, self.written)
                 p, t, age = self.sensors.snapshot(now) if self.sensors is not None else (None, None, None)
                 desc = ("seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};laser_duty_pct={:g};laser_pulse_us={:g};laser_offset_us={:g};"
-                        "exposure_us={:g};gain={:g};{};system_id={};orientation=rot180").format(
+                        "exposure_us={:g};gain={:g};{};{}system_id={};orientation=rot180").format(
                     self.written, now, self.target_hz, PIXEL_UM, self.laser_duty, self.laser_pulse_us, self.laser_offset_us,
-                    self.exposure_us, self.gain, format_fields(p, t, age), self.system_id or "NA")
+                    self.exposure_us, self.gain, format_fields(p, t, age), self.aux, self.system_id or "NA")
                 self.write_frame(self.output_dir / fname, pixels, desc)
                 try:
                     self.frame_bytes = os.path.getsize(self.output_dir / fname)
@@ -542,7 +546,7 @@ def main():
         print(f"system ID unavailable ({why}); metadata will show NA")
     acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
-                      progress_interval=interval, sensors=sampler, system_id=system_id,
+                      progress_interval=interval, sensors=sampler, system_id=system_id, aux=auxdata.load(),
                       status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20), keep_every=keep,
                       laser_duty=args.laser_duty, laser_offset_us=args.laser_offset_us, laser_pulse_us=args.laser_pulse_us,
                       exposure_us=args.exposure_us, gain=args.gain)

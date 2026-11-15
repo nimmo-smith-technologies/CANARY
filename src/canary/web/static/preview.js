@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
+const runAux = {};          // run name -> its station ID and note as text (from the run list)
 
 // The reconstruction preview page (issue #40): one hologram, one plane at a time, on request.
 // One request is in flight at a time; the newest settings are sent when it comes back. While the view is
@@ -319,6 +320,8 @@ function updateControls() {
   $("dr").querySelectorAll("input,button").forEach((e) => { e.disabled = !pre; });
   const frames = src.kind === "run" && src.count > 1;   // the frame slider is for runs with more than one frame
   setOff($("framebox"), !frames);
+  $("auxline").textContent = src.kind === "run" ? runAux[src.run] || "" : "";
+  $("auxline").hidden = !$("auxline").textContent;
   if (src.kind === "run") {
     $("frame").max = Math.max(0, src.count - 1);
     $("frame").value = src.index;
@@ -632,6 +635,7 @@ async function loadRuns() {
     if (r.ok) {
       for (const run of (await r.json()).runs) {
         if (!run.frames) continue;
+        runAux[run.name] = auxText(run.aux);
         const o = document.createElement("option");
         o.value = "run:" + run.name;
         o.textContent = `${run.name} (${run.frames.toLocaleString()} frames)`;

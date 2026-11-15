@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
-// The status page: read-only (the controls are on the Config page). common.js (loaded first) has $, brand() and fmtDuration().
+// The status page: the instrument's state, and the Sampling panel that starts and stops sampling (the settings are on the Config page).
+// common.js (loaded first) has $, brand() and fmtDuration().
 
 const POLL_MS = 3000;
 const CLOCK_WARN_S = 10;
@@ -19,17 +20,6 @@ function rows(st) {
   if (st.battery_mv == null) out.push(["Battery", `not available${st.battery_error ? " (" + st.battery_error + ")" : ""}`, true]);
   else out.push(["Battery", `${(st.battery_mv / 1000).toFixed(2)} V`, st.battery_mv < 3600]);
   if (st.disk) out.push(["Storage free", `${(st.disk.free_bytes / 1e9).toFixed(1)} of ${(st.disk.total_bytes / 1e9).toFixed(1)} GB`]);
-  const c = st.capacity;
-  if (c) {
-    const hz = (v) => `${v} Hz`;
-    out.push(["Images that fit", c.frames > 0
-      ? `about ${c.frames.toLocaleString()} (${(c.frame_bytes / 1e6).toFixed(2)} MB each; ${(c.reserve_bytes / 1e9).toFixed(1)} GB is kept free)`
-      : "none: the free space is at the reserve", c.frames === 0]);
-    out.push([c.running ? `Time left at ${hz(c.rate_hz)}` : `Run time at ${hz(c.rate_hz)}`,
-              c.frames > 0 ? fmtDuration(c.seconds) : "none", c.seconds < 900]);
-    const others = c.rates.filter((r) => r.hz !== c.rate_hz);
-    if (!c.running && others.length) out.push(["Other rates", others.map((r) => `${hz(r.hz)}: ${r.seconds > 0 ? fmtDuration(r.seconds) : "none"}`).join(" · ")]);
-  }
   const s = st.sensors || {};
   const src = s.source === "acquisition" ? " (from the running acquisition)" : "";
   if (st.pmic_irq === "dead") {  // the PMIC interrupt thread crashed at boot (issue #39): the reed switch will not shut it down
@@ -42,16 +32,79 @@ function rows(st) {
     out.push(["Absolute pressure", fmtNum(s.pressure_dbar, 2, "dbar") + src, s.pressure_dbar == null]);
     out.push(["Temperature", fmtNum(s.temperature_c, 1, "°C") + src, s.temperature_c == null]);
   }
-  const a = st.acquisition || {};
-  if (a.running) out.push(["Acquisition", `running: ${a.frames} frames, ${(a.rate_hz || 0).toFixed(2)} Hz` +
-                           (a.recoveries ? `, ${a.recoveries} recoveries` : "") + (a.stale ? " (no update for a while)" : ""), !!a.stale]);
-  else if (st.camera_busy) out.push(["Camera", `in use by ${a.holder || "another process"}`]);
-  else out.push(["Acquisition", "not running"]);
   if (st.wifi) out.push(["WiFi", `${st.wifi.ssid}, ${st.wifi.clients} connected`]);
   return out;
 }
 
+// ---- the Sampling panel: what a run will use, the space it has, and the start and stop buttons ----------------------------------------
+let acqBusy = false;
+let lastStatus = null;
+
+function samplingRows(st) {
+  const out = [];
+  const sp = st.sampling || {}, c = st.capacity, a = st.acquisition || {}, aux = sp.aux || {};
+  if (sp.rate_hz != null) out.push(["Sampling rate", `${sp.rate_hz} Hz (set on the Config page)`]);
+  if (c) {
+    out.push(["Images that fit", c.frames > 0
+      ? `about ${c.frames.toLocaleString()} (${(c.frame_bytes / 1e6).toFixed(2)} MB each; ${(c.reserve_bytes / 1e9).toFixed(1)} GB is kept free)`
+      : "none: the free space is at the reserve", c.frames === 0]);
+    out.push([c.running ? `Time left at ${c.rate_hz} Hz` : `Run time at ${c.rate_hz} Hz`, c.frames > 0 ? fmtDuration(c.seconds) : "none", c.seconds < 900]);
+  }
+  out.push(["Station ID", aux.station_id || "not set"]);
+  if (aux.note) out.push(["Note", aux.note]);
+  if (a.running) out.push(["Running", `${a.frames} frames, ${(a.rate_hz || 0).toFixed(2)} Hz` + (a.recoveries ? `, ${a.recoveries} recoveries` : "") +
+                           (a.stale ? " (no update for a while)" : ""), !!a.stale]);
+  return out;
+}
+
+function showSampling(st) {
+  lastStatus = st;
+  $("acqcard").hidden = false;
+  const dl = $("sampling");
+  dl.replaceChildren();
+  for (const [label, value, bad] of samplingRows(st)) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value;
+    if (bad) dd.className = "bad";
+    dl.append(dt, dd);
+  }
+  const svc = st.acquisition_service || {}, a = st.acquisition || {};
+  const byService = svc.rate_hz != null;
+  $("acqstart").hidden = !!a.running;
+  $("acqstop").hidden = !a.running || !byService;
+  $("acqstart").disabled = acqBusy || !svc.installed || !!st.camera_busy;
+  $("acqstop").disabled = acqBusy;
+  $("acqnote").textContent = !svc.installed ? "Sampling cannot be started from this page on this instrument (the acquisition service is not installed: src/acquisition/install.sh)."
+    : a.running ? (byService ? "Stopping keeps the frames written so far." : "Sampling was started outside the web interface; stop it where it was started.")
+    : st.camera_busy ? `The camera is in use by ${a.holder || "another process"}, so sampling cannot start.`
+    : "Frames are written to a new run, listed on the Data page.";
+}
+
+async function acquisitionCall(action) {
+  const msg = $("acqmsg");
+  acqBusy = true;
+  msg.className = "";
+  msg.textContent = action === "start" ? "Starting… the camera takes a few seconds." : "Stopping…";
+  if (lastStatus) showSampling(lastStatus);
+  try {
+    const r = await fetch("/api/acquisition/" + action, { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" }, body: "{}" });
+    const out = await r.json();
+    if (!r.ok || !out.ok) throw new Error(out.error || `status ${r.status}`);
+    msg.textContent = out.message;
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not done: ${e.message}`;
+  } finally {
+    acqBusy = false;
+    poll();
+  }
+}
+$("acqstart").addEventListener("click", () => acquisitionCall("start"));
+$("acqstop").addEventListener("click", () => acquisitionCall("stop"));
+
 function showStatus(st) {
+  showSampling(st);
   $("loading").hidden = true;
   $("conn").hidden = true;
   const dl = $("status");

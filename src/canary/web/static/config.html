@@ -31,27 +31,35 @@
     <p id="shutmsg" role="status" aria-live="polite"></p>
   </section>
 
-  <section class="card" id="acqcard" aria-labelledby="h-acq" hidden>
-    <h2 id="h-acq">Sampling</h2>
-    <div id="acqrates" role="radiogroup" aria-label="Sampling rate"></div>
-    <p id="acqnote"></p>
-    <button id="acqstart" type="button">Start sampling</button>
-    <button id="acqstop" type="button" class="secondary" hidden>Stop sampling</button>
-    <p id="acqmsg" role="status" aria-live="polite"></p>
+  <section class="card" id="ratecard" aria-labelledby="h-rate" hidden>
+    <h2 id="h-rate">Sampling rate</h2>
+    <p id="ratenote">Used when sampling is started from the Status page and when it starts after a boot. A run in progress keeps the rate it started at.</p>
+    <div id="raterates" role="radiogroup" aria-label="Sampling rate"></div>
+    <button id="ratesave" type="button" disabled>Save</button>
+    <p id="ratemsg" role="status" aria-live="polite"></p>
   </section>
 
   <section class="card" id="bootcard" aria-labelledby="h-boot" hidden>
     <h2 id="h-boot">Sampling at boot</h2>
-    <p id="bootnote">When this is on, the instrument starts sampling by itself about 10 s after it boots, at the rate chosen here, and keeps going until it is shut down (with the magnet or from the Power section above) or stopped. Each boot starts a new run. Wait for the camera LED (usr2) to start flashing or glow steadily before deploying: it blinks slowly while the instrument starts up and the camera is being switched on.</p>
+    <p id="bootnote">Starts sampling by itself about 10 s after the instrument boots, at the sampling rate above, until it is shut down or stopped. Wait for the camera LED (usr2) to flash or glow steadily before deploying.</p>
     <p><label><input id="bootenable" type="checkbox"> Start sampling automatically after a boot</label></p>
-    <div id="bootrates" role="radiogroup" aria-label="Sampling rate at boot"></div>
     <button id="bootsave" type="button" disabled>Save</button>
     <p id="bootmsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="auxcard" aria-labelledby="h-aux" hidden>
+    <h2 id="h-aux">Image information</h2>
+    <p id="auxnote">Written into the metadata of every image from the next start of sampling, and shown in the Sampling panel on the Status page.</p>
+    <p><label for="auxstation">Station ID</label><input id="auxstation" type="text" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></p>
+    <p><label for="auxnote2">Note</label><input id="auxnote2" type="text" maxlength="80" autocomplete="off" spellcheck="false"></p>
+    <button id="auxsave" type="button" disabled>Save</button>
+    <p id="auxmsg" role="status" aria-live="polite"></p>
   </section>
 
   <section class="card" id="opticscard" aria-labelledby="h-optics">
     <h2 id="h-optics">Laser and camera</h2>
     <p id="optnote">Used by sampling and by the live camera, from the next time either is started. The camera exposure is fixed at its shortest. In bright ambient light, a longer laser pulse raises the signal against the room light: increase it while the preview stays unsaturated.</p>
+    <p id="optlimits"></p>
     <div id="optform">
       <p><label for="optduty">Laser current (% of the maximum, 0 = laser off)</label><input id="optduty" type="number" inputmode="decimal" min="0" max="60" step="1"></p>
       <p><label for="optpulse">Laser pulse width (µs)</label><input id="optpulse" type="number" inputmode="decimal" min="0.04" max="1" step="0.04"></p>

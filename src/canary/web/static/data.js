@@ -63,6 +63,13 @@ function showRuns(d) {
     meta.className = "runmeta";
     meta.textContent = `${run.frames.toLocaleString()} frames, ${fmtBytes(run.bytes)}`;
     row.append(head, meta);
+    const aux = auxText(run.aux);
+    if (aux) {
+      const info = document.createElement("div");
+      info.className = "runmeta";
+      info.textContent = aux;
+      row.append(info);
+    }
     if (run.frames > 0 && !d.paused) {
       const links = downloadLinks(run);
       const det = links.querySelector("details");

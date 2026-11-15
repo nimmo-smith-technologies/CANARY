@@ -35,13 +35,17 @@ Endpoints:
                                  needs the header X-CANARY: 1 (keeps other sites from triggering it)
     POST /api/clock              set the system clock and RTC (UTC) from {"unix_time": seconds};
                                  needs X-CANARY: 1; 409 while the camera is in use
-    POST /api/acquisition/start  start sampling at {"rate_hz": 5, 1, 0.5 or 0.1} as the canary-acquisition@ service;
+    POST /api/acquisition/start  start sampling as the canary-acquisition@ service, at {"rate_hz": 5, 1, 0.5 or 0.1} or, with no rate, the
+                                 saved sampling rate;
                                  needs X-CANARY: 1; 409 if the camera is in use, 503 if the service is not installed
     POST /api/acquisition/stop   stop it (frames already written are kept); needs X-CANARY: 1
     GET  /api/optics             JSON: the saved laser current, laser pulse width and gain, their defaults and limits
     POST /api/optics             save them ({"laser_duty": %, "laser_pulse_us": us, "gain": n}); they apply from the next start of sampling
                                  or of the live camera; needs X-CANARY: 1
-    POST /api/autostart          save sampling at boot ({"enabled": true|false, "rate_hz": 5, 1, 0.5 or 0.1}); needs X-CANARY: 1
+    POST /api/sampling           save the sampling rate ({"rate_hz": 5, 1, 0.5 or 0.1}), used by Start sampling and sampling at boot; needs X-CANARY: 1
+    POST /api/aux                save the auxiliary data written into every image's metadata ({"station_id": text, "note": text}); applies from the
+                                 next start of sampling; needs X-CANARY: 1
+    POST /api/autostart          save sampling at boot ({"enabled": true|false}, at the saved sampling rate); needs X-CANARY: 1
     POST /api/wifi               change the WiFi name and/or passphrase ({"ssid", "passphrase", "repeat"}); the access point
                                  restarts and every client is disconnected; needs X-CANARY: 1; 503 if not set up (src/wifi)
     POST /api/shutdown           stop the live camera and power the instrument off a moment later; needs X-CANARY: 1 and
@@ -233,7 +237,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             body = self.rfile.read(min(length, 4096)) if length else b""
             if length > 4096:
                 self.close_connection = True
-            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
+            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
                             "/api/preview/live/background"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
@@ -249,6 +253,10 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._autostart(body)
             if path == "/api/optics":
                 return self._optics(body)
+            if path == "/api/sampling":
+                return self._sampling(body)
+            if path == "/api/aux":
+                return self._aux(body)
             if path.startswith("/api/acquisition/"):
                 return self._acquisition(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/preview/live/"):
@@ -276,11 +284,35 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._json(503, {"ok": False, "error": "the settings could not be saved: {}".format(exc)})
             return self._json(200, {"ok": True, "optics": saved})
 
-        def _autostart(self, body):
-            """Save whether sampling starts by itself after a boot, and at which rate."""
+        def _sampling(self, body):
+            """Save the sampling rate (used by Start sampling and by sampling at boot)."""
             try:
                 req = json.loads(body.decode() or "{}")
-                app.set_autostart(req.get("enabled"), req.get("rate_hz"), self.address_string())
+                rate = app.set_sampling_rate(req.get("rate_hz"), self.address_string())
+            except (ValueError, TypeError, UnicodeDecodeError, AttributeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the setting could not be saved: {}".format(exc)})
+            return self._json(200, {"ok": True, "rate_hz": rate})
+
+        def _aux(self, body):
+            """Save the auxiliary data written into every image's metadata (station ID, note)."""
+            try:
+                req = json.loads(body.decode() or "{}")
+                if not isinstance(req, dict):
+                    raise ValueError("the data must be an object")
+                saved = app.set_aux(req, self.address_string())
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the data could not be saved: {}".format(exc)})
+            return self._json(200, {"ok": True, "aux": saved})
+
+        def _autostart(self, body):
+            """Save whether sampling starts by itself after a boot (at the saved sampling rate)."""
+            try:
+                req = json.loads(body.decode() or "{}")
+                app.set_autostart(req.get("enabled"), self.address_string())
             except (ValueError, TypeError, UnicodeDecodeError, AttributeError) as exc:
                 return self._json(400, {"ok": False, "error": str(exc)})
             except OSError as exc:
