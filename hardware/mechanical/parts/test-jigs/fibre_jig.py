@@ -4,13 +4,19 @@
 Bench jig that holds the laser's FC/APC connector pointing at a detector, with the fibre-to-detector distance adjustable.
 Fits inside the light-shielding box (at most 150 x 75 x 120 mm).
 
-Four printed parts (all dimensions in mm, built by FreeCAD 1.1.4 in headless mode; X is the optical axis, the fibre end is at
+Five printed parts (all dimensions in mm, built by FreeCAD 1.1.4 in headless mode; X is the optical axis, the fibre end is at
 small X, the detector at large X, Z is up):
 
-  base       short plate with a rail along the optical axis, and two M3 holes with nut traps for the head.
+  base       plate with a rail along the optical axis (75 mm longer at the fibre end since 2026-11-15, to 164 mm in all, so that targets and the
+             collimator can be set up to about 100 mm from the sensor), conical lock dimples every 5 mm along both sides, a scale (ticks every 5 mm,
+             long every 10 mm and numbered, of the distance from the sensor surface) on the base plate's edges, and two M3 holes with nut traps for the head.
   carriage   (print with its front face, the one towards the camera, flat on the bed) slides on the rail and locks with M3 screws (their tips seat in conical dimples in the rail sides at the 5 to 30 mm
              distances, centred 0.5 mm below the screw axis so the screws also pull the carriage down onto the base); a front plate holds the FC/APC connector (keyed seat for the metal nose;
              the D2.65 plastic support passes through untouched). The plate tapers narrower above the rail.
+  target     (print with its rear face, the one towards the laser, flat on the bed) slides on the rail between the collimator and the camera and
+             locks in the same dimples; an upright plate holds a thin printed membrane with three slits (0.6 mm wide, 1.5 mm apart) that stand in
+             the beam for collimation checks: the slit spacing seen in the reconstructed hologram is the same at every distance in a collimated beam
+             and grows in proportion to the distance from the fibre in a diverging one. The membrane's mid-plane is exactly on a 5 mm tick of the scale.
   head_camera  thin upright (print with its front face, the one towards the laser, flat on the bed) that replaces the removed M12 lens holder on the Arducam B0332 sensor board: a 13 x 13 mm rim (1 mm
              wall, 2 mm high) around the sensor and two bosses 18.0 mm apart (horizontal) with pilot holes for the 1.8 mm
              self-tapping screws that held the lens holder. The upright ends at the height of the mounting point.
@@ -20,7 +26,7 @@ small X, the detector at large X, Z is up):
 
 Hardware (all from the DFRobot FIT0224 mounting kit):
   2 x M3 x 10 truss screw + M3 nut   head to base (nut trapped under the base; the head's foot is 4 mm, the base 5 mm)
-  2 x M3 x 8 truss screw + M3 nut    carriage lock, one on each side or just one (the nut slides up a slot on the inner face of the
+  2 x M3 x 8 truss screw + M3 nut    carriage lock (and the same again for the target), one on each side or just one (the nut slides up a slot on the inner face of the
                                      wall; the screw from outside threads through it and its tip bears on the rail)
   2 x 1.8 mm self-tapping screws     sensor board to the camera head (the screws that held the lens holder; not in the kit)
 
@@ -59,6 +65,8 @@ FERRULE_PROTRUDE = SUPPORT_LEN - (PLATE_T - SEAT_DEPTH - NOSE_LEN)
 # ---- layout -----------------------------------------------------------------------------------------------------------
 BASE_T = 5.0
 BASE_W = 36.0
+RAIL_EXT = 75.0                   # the base and rail extend this far behind the original rear end (x = 0), to x = -RAIL_EXT
+X_REAR = -RAIL_EXT
 RAIL_W, RAIL_H = 14.0, 7.0
 Z_RAIL_TOP = BASE_T + RAIL_H
 Z_AX = 30.0                       # height of the optical axis above the underside of the base
@@ -73,6 +81,7 @@ M3_CLEAR, M3_NUT_AF, M3_NUT_T = 3.2, 5.8, 2.6
 # ---- rail detents: conical dimples in the rail sides where the carriage lock screws land at the 5 to 30 mm distances ---------
 DIMPLE_D = 3.4                    # diameter at the rail surface
 DIMPLE_DEPTH = DIMPLE_D / 2.0     # 90 degree cone
+D_MAX = 105                       # the carriage's farthest tick and dimple (its rear is then 5 mm from the rail's rear end)
 DIMPLE_DZ = 0.5                   # the dimple centre is this much lower than the screw axis, so the screw tip also pulls the carriage down
 
 # ---- carriage ---------------------------------------------------------------------------------------------------------
@@ -82,6 +91,18 @@ BODY_TOP = Z_RAIL_TOP + 5.0       # top of the channel block
 PLATE_HALF_W = 8.0                # half-width of the plate above the connector's lower edge
 PLATE_TOP = Z_AX + 7.5
 PLATE_CHAMFER = 3.0
+
+# ---- target (slides on the rail, locked in the dimples; a membrane with slits stands in the beam) ----------------------------------------
+TGT_L = 16.0                      # block length (from the rear face of the upright forward, towards the camera)
+TGT_UP_T = 2.0                    # upright thickness; the membrane is its rear 0.8 mm, the front 1.2 mm is a pocket
+TGT_MEM_T = 0.8
+TGT_HALF_W = 10.0
+TGT_TOP = Z_AX + 8.5
+TGT_WIN_W, TGT_WIN_H = 14.0, 10.0     # the pocket (and the field the slits sit in), centred on the optical axis
+SLIT_W, SLIT_PITCH, SLIT_H, SLIT_N = 0.6, 1.5, 8.0, 3
+# lock screw axis from the membrane's mid-plane: puts the mid-plane at a distance from the sensor that is a multiple of 5 mm on the
+# dimple grid (the dimples are at x = XS - 3.47 - 14 - d, so the axis offset must be 2.53 mm plus a multiple of 5 mm)
+TGT_LOCK_FROM_MID = 7.53
 
 # ---- camera head (Arducam B0332 sensor sub-board, from the removed lens holder) -----------------------------------------
 CAM_T = 5.0                       # upright thickness
@@ -157,19 +178,19 @@ CLOSEST = XS - FERRULE_PROTRUDE - X_FOOT    # closest ferrule-tip-to-detector di
 
 
 def make_base():
-    base_l = X_FOOT + FOOT_L + 2.0
-    s = box(0, base_l, -BASE_W / 2, BASE_W / 2, 0, BASE_T)
-    s = s.fuse(box(0, X_FOOT - 0.2, -RAIL_W / 2, RAIL_W / 2, BASE_T, Z_RAIL_TOP))   # the rail ends just short of the heads' foot
+    base_end = X_FOOT + FOOT_L + 2.0
+    s = box(X_REAR, base_end, -BASE_W / 2, BASE_W / 2, 0, BASE_T)
+    s = s.fuse(box(X_REAR, X_FOOT - 0.2, -RAIL_W / 2, RAIL_W / 2, BASE_T, Z_RAIL_TOP))   # the rail ends just short of the heads' foot
     # scale ticks on the rail top: the tick for distance d (ferrule tip to detector) is where the carriage's front edge sits
-    for d in range(5, 35, 5):
+    for d in range(5, D_MAX + 5, 5):
         xt = XS - FERRULE_PROTRUDE - d
-        if 0 < xt < X_FOOT:
+        if X_REAR < xt < X_FOOT:
             half = RAIL_W / 2 if d % 10 == 0 else RAIL_W / 4
             s = s.cut(box(xt - 0.2, xt + 0.2, -half, half, Z_RAIL_TOP - 0.4, Z_RAIL_TOP + 0.1))
     zd = (BASE_T + Z_RAIL_TOP) / 2.0 - DIMPLE_DZ
-    for d in range(5, 35, 5):
+    for d in range(0, D_MAX + 5, 5):     # d = 0 is reached by the target only (the carriage stops against the foot at d = 3)
         xd = XS - FERRULE_PROTRUDE - d - lock_offset_from_front()
-        if 0 < xd < X_FOOT:
+        if X_REAR < xd < X_FOOT:
             for sgn in (1, -1):
                 cone = Part.makeCone(DIMPLE_D / 2.0 + 0.05, 0.0, DIMPLE_DEPTH + 0.05,
                                      V(xd, sgn * (RAIL_W / 2 + 0.05), zd), V(0, -sgn, 0))
@@ -177,6 +198,46 @@ def make_base():
     for bx, by in BOLTS:
         s = s.cut(cyl_z(-0.1, BASE_T + 0.1, bx, by, M3_CLEAR))
         s = s.cut(hex_prism_z(-0.1, M3_NUT_T, bx, by, M3_NUT_AF))
+    return scale_on_base(s)
+
+
+def scale_on_base(s):
+    """Distance-from-the-sensor scale on the base plate's two edge strips (outside the 28 mm wide carriages): a tick every 5 mm on one side (long
+    every 10 mm) and the number of each 10 mm, centred on the tick's position, on the other, engraved 0.4 mm deep. The numbers are skipped if no font is found."""
+    y_in, y_out = CAR_W / 2 + 0.5, BASE_W / 2 - 0.2
+    for z in range(10, 5 * int((XS - X_REAR) / 5), 5):
+        xt = XS - z
+        if not (X_REAR + 2 < xt < X_FOOT - 1):
+            continue
+        y1 = y_out if z % 10 == 0 else y_in + (y_out - y_in) / 2
+        s = s.cut(box(xt - 0.2, xt + 0.2, -y1, -y_in, BASE_T - 0.4, BASE_T + 0.1))
+    font = next((f for f in ("/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf") if os.path.exists(f)), None)
+    if font:
+        for z in range(10, 5 * int((XS - X_REAR) / 5), 10):
+            xt = XS - z
+            if not (X_REAR + 6 < xt < X_FOOT - 1):
+                continue
+            try:
+                wires = Part.makeWireString(str(z), font, y_out - y_in, 0)
+                shapes = []
+                for group in wires:
+                    faces = [Part.Face(w) for w in group]
+                    shapes.append(faces)
+                txt = None
+                for faces in shapes:
+                    # the largest wire of a glyph is its outline, the others are holes (counters): cut them out
+                    faces = sorted(faces, key=lambda f: -f.Area)
+                    glyph = faces[0]
+                    for hole in faces[1:]:
+                        glyph = glyph.cut(hole)
+                    txt = glyph if txt is None else txt.fuse(glyph)
+                bb = txt.BoundBox
+                txt.translate(V(xt - (bb.XMin + bb.XMax) / 2.0, y_in - bb.YMin, 0))    # centred on the tick's x (the tick is on the other edge), reading with x to the right
+                solid = txt.extrude(V(0, 0, 0.5))
+                solid.translate(V(0, 0, BASE_T - 0.4))
+                s = s.cut(solid)
+            except Exception as e:      # numbers are a convenience: report and carry on
+                print("scale number %d skipped: %s" % (z, e))
     return s
 
 # ---- carriage ---------------------------------------------------------------------------------------------------------
@@ -218,6 +279,41 @@ def make_carriage():
     if TILT_DEG:
         bore.rotate(V(xp, 0, Z_AX), V(0, 0, 1), TILT_DEG)
     return s.cut(bore)
+
+
+def target_mid_x(k):
+    """x of the target's membrane mid-plane when its lock screws sit over the dimple pair d = 5 k (k = 0 is the one nearest the sensor)."""
+    return XS - FERRULE_PROTRUDE - 5 * k - lock_offset_from_front() - TGT_LOCK_FROM_MID
+
+
+def make_target(xm=0.0):
+    """Built with the membrane's mid-plane at xm. Block on the rail (as the carriage's), upright at its rear end whose front face has a pocket
+    leaving a 0.8 mm membrane at the rear face (printed on the bed: flat, clean slits), three slits through the membrane."""
+    xr = xm - TGT_MEM_T / 2.0                 # rear face of the upright and of the block
+    xu = xr + TGT_UP_T                        # front face of the upright
+    xf = xr + TGT_L
+    s = box(xr, xf, -CAR_W / 2, CAR_W / 2, BASE_T, BODY_TOP)
+    s = s.fuse(yz_prism(xr, xu, [(-CAR_W / 2, BASE_T), (CAR_W / 2, BASE_T), (CAR_W / 2, BODY_TOP),
+                                 (TGT_HALF_W, Z_AX - 9.0), (TGT_HALF_W, TGT_TOP - PLATE_CHAMFER),
+                                 (TGT_HALF_W - PLATE_CHAMFER, TGT_TOP), (-TGT_HALF_W + PLATE_CHAMFER, TGT_TOP),
+                                 (-TGT_HALF_W, TGT_TOP - PLATE_CHAMFER), (-TGT_HALF_W, Z_AX - 9.0), (-CAR_W / 2, BODY_TOP)]))
+    s = s.cut(box(xr - 0.1, xf + 0.1, -RAIL_W / 2 - CAR_CLEAR, RAIL_W / 2 + CAR_CLEAR, BASE_T - 0.1, Z_RAIL_TOP + CAR_CLEAR))   # channel over the rail
+    zl = (BASE_T + Z_RAIL_TOP) / 2.0
+    xl = xm + TGT_LOCK_FROM_MID
+    y_in = RAIL_W / 2 + CAR_CLEAR
+    slot_w = M3_NUT_AF + 0.2
+    corner = M3_NUT_AF / math.cos(math.radians(30.0))
+    for sgn in (1, -1):                       # lock screws and nut slots, as the carriage's
+        ya, yb = (y_in - 0.1, CAR_W / 2 + 0.1) if sgn > 0 else (-CAR_W / 2 - 0.1, -y_in + 0.1)
+        s = s.cut(cyl_y(ya, yb, xl, zl, M3_CLEAR))
+        na, nb = (y_in - 0.1, y_in + M3_NUT_T) if sgn > 0 else (-y_in - M3_NUT_T, -y_in + 0.1)
+        s = s.cut(box(xl - slot_w / 2, xl + slot_w / 2, na, nb, BASE_T - 0.1, zl + corner / 2 + 0.1))
+    # pocket in the front face of the upright, leaving the membrane at the rear
+    s = s.cut(box(xr + TGT_MEM_T, xu + 0.1, -TGT_WIN_W / 2, TGT_WIN_W / 2, Z_AX - TGT_WIN_H / 2, Z_AX + TGT_WIN_H / 2))
+    for i in range(SLIT_N):
+        y = (i - (SLIT_N - 1) / 2.0) * SLIT_PITCH
+        s = s.cut(box(xr - 0.1, xr + TGT_MEM_T + 0.1, y - SLIT_W / 2, y + SLIT_W / 2, Z_AX - SLIT_H / 2, Z_AX + SLIT_H / 2))
+    return s
 
 # ---- heads ------------------------------------------------------------------------------------------------------------
 
@@ -272,8 +368,8 @@ def make_head_photodiode():
 
 
 def main():
-    parts = {"base": make_base(), "carriage": make_carriage(), "head_camera": make_head_camera(),
-             "head_photodiode": make_head_photodiode()}
+    parts = {"base": make_base(), "carriage": make_carriage(), "target": make_target(),
+             "head_camera": make_head_camera(), "head_photodiode": make_head_photodiode()}
     doc = FreeCAD.newDocument("fibre_jig")
     os.makedirs(OUT_STL, exist_ok=True)
     for name, shape in parts.items():
@@ -286,10 +382,11 @@ def main():
     doc.recompute()
     doc.saveAs(os.path.join(HERE, "fibre_jig.FCStd"))
     # print-oriented copies (flat face on the build plate, lowest point at z = 0, centred on the origin in x and y)
-    #   camera head: front face (towards the laser) down;  carriage: front face (towards the camera) down;  base and diode head: as built
+    #   camera head: front face (towards the laser) down;  carriage: front face (towards the camera) down;  target: rear face (towards the laser) down;
+    #   base and diode head: as built
     print_dir = os.path.join(OUT_STL, "print")
     os.makedirs(print_dir, exist_ok=True)
-    rotations = {"head_camera": -90.0, "carriage": 90.0, "base": 0.0, "head_photodiode": 0.0}
+    rotations = {"head_camera": -90.0, "carriage": 90.0, "target": -90.0, "base": 0.0, "head_photodiode": 0.0}
     for name, angle in rotations.items():
         sh = parts[name].copy()
         if angle:
@@ -314,9 +411,19 @@ def main():
     for head in ("head_camera", "head_photodiode"):
         print("%-16s vs base overlap volume %.2f mm3 (0 = the head sits on the plate, clear of the rail)" % (
             head, parts["base"].common(parts[head]).Volume))
+    # the target (built with its membrane at x = 0) on the nearest and the farthest dimple pair, against the base and the heads
+    k_far = D_MAX // 5
+    for k in (0, k_far):
+        xm = target_mid_x(k)
+        t = parts["target"].copy()
+        t.translate(V(xm, 0, 0))
+        res = ["%s %.2f" % (n, t.common(parts[n]).Volume) for n in ("head_camera", "head_photodiode")]
+        res.append("base (rail and plate only) %.2f" % t.common(parts["base"]).Volume)
+        print("target on dimple pair %d: membrane mid-plane %.2f mm from the sensor surface, rear face x=%.1f, front of the block x=%.1f; overlap mm3: %s" % (
+            k, XS - xm, xm - TGT_MEM_T / 2.0, xm - TGT_MEM_T / 2.0 + TGT_L, "; ".join(res)))
     for head in ("head_camera", "head_photodiode"):
         bb = parts["base"].fuse(parts[head]).fuse(car).BoundBox
-        print("assembled with %-16s %.1f x %.1f x %.1f mm (limit 150 x 75 x 120)" % (head, bb.XLength, bb.YLength, bb.ZLength))
+        print("assembled with %-16s %.1f x %.1f x %.1f mm (the original box limit was 150 x 75 x 120; the rail is now 75 mm longer)" % (head, bb.XLength, bb.YLength, bb.ZLength))
     for head in ("head_camera", "head_photodiode"):
         worst = 0.0
         for bx, by in BOLTS:
@@ -329,10 +436,12 @@ def main():
     tip = 8.0 - (CAR_W / 2 - (RAIL_W / 2 + CAR_CLEAR))     # M3 x 8 screw: length beyond the wall's inner face
     print("lock screw (M3 x 8) protrudes %.2f mm past the wall; rail face is %.2f mm away; dimple depth %.2f mm" % (
         tip, CAR_CLEAR, DIMPLE_DEPTH))
-    print("dimple x positions (both sides): " + ", ".join("d=%d: x=%.1f" % (d, XS - FERRULE_PROTRUDE - d - lock_offset_from_front())
-                                                          for d in range(5, 35, 5)))
-    print("scale ticks: distances 5 to 30 mm in 5 mm steps (carriage front edge on the tick); carriage rear at d=30: x=%.1f" % (
-        XS - FERRULE_PROTRUDE - 30 - CAR_L))
+    print("dimples (both sides) every 5 mm: d=0 to %d, x = %.2f - d (x = %.1f for d = %d)" % (
+        D_MAX, XS - FERRULE_PROTRUDE - lock_offset_from_front(), XS - FERRULE_PROTRUDE - D_MAX - lock_offset_from_front(), D_MAX))
+    print("scale on the rail top: carriage front edge distances 5 to %d mm in 5 mm steps; carriage rear at d=%d: x=%.1f (rail starts at x=%.0f)" % (
+        D_MAX, D_MAX, XS - FERRULE_PROTRUDE - D_MAX - CAR_L, X_REAR))
+    print("target: slit pitch %.1f mm, width %.1f mm, %d slits (outer spacing %.1f mm; the sensor is 3.84 x 2.16 mm)" % (
+        SLIT_PITCH, SLIT_W, SLIT_N, SLIT_PITCH * (SLIT_N - 1)))
 
 
 main()
