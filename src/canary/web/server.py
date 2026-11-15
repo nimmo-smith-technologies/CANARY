@@ -20,7 +20,7 @@ Endpoints:
     GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
     GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use)
     GET  /api/preview/live/status  JSON: the live camera's state, frame rate and background statistics (?cid=)
-    POST /api/preview/live/start|stop|background  the live camera for the connection {"cid": ...} (background takes
+    POST /api/preview/live/start|stop|background  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
                                  "action": record or clear); needs X-CANARY: 1; 409 if another connection has it
     GET  /api/branding           JSON: title, notice, which logo is in use
     GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
@@ -311,7 +311,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 req = json.loads(body.decode() or "{}")
                 cid = str(req.get("cid", ""))
                 if action == "start":
-                    app.live.start(cid)
+                    app.live.start(cid, laser=req.get("laser") is True)
                 elif action == "stop":
                     app.live.stop(cid)
                 elif action == "background":

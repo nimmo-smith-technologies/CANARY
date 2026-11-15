@@ -46,3 +46,7 @@ progress { width: 160px; height: 14px; }
 #bgstat { font-size: 0.9rem; line-height: 1.5; padding-bottom: 6px; }
 #bgdet summary { cursor: pointer; font-weight: 600; color: var(--heading); }
 #bgdet[open] { flex-basis: 100%; }
+dialog { background: var(--card); color: var(--text); border: 2px solid var(--warn-line); border-radius: 10px; padding: 16px 22px; max-width: min(90vw, 24rem); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--heading); }
+dialog p { margin: 0 0 10px; }

@@ -194,8 +194,11 @@ brightness changed while it was recorded, with a verdict (stable, changing, satu
 starting values in `web/live.py`). Only one connection can run the camera: it holds the camera lock, so captures and
 acquisitions are refused meanwhile, other connections are returned to the Status page, and the session ends when the
 owner stops it, closes the page (15 s), after 15 minutes, on a camera fault, on a low battery, or when the web
-service stops (the camera supply and triggers are switched off first). The laser is not enabled by the live camera
-(issue #11), so the frames are not laser-illuminated.
+service stops (the camera supply and triggers are switched off first). The camera runs at the shortest exposure (100 µs).
+Starting it asks for a confirmation, because it switches the laser on: the highest current setting (`LASER_MAX_DUTY_PERCENT`) in 0.2 µs
+pulses, 5 a second, in step with the frames (the same firmware patching as the acquisition); stopping the session for any reason sets
+the current to zero and parks the trigger firmware first, as the laser safe state above. The request is `POST /api/preview/live/start` with
+`"laser": true`; without that field the laser stays off.
 
 It needs numpy and scipy, which are not in the board's image. The web server imports them only when the
 preview is first used, from the system or from `~/canary-pylib`, so the rest of the web interface works

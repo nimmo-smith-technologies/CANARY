@@ -16,6 +16,14 @@
   <h1 id="brand">CANARY</h1>
   <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview" aria-current="page">Preview</a><a href="/data">Data</a><a href="/config">Config</a></nav>
 </header>
+<dialog id="laserdlg" aria-labelledby="laserdlg-h">
+  <h2 id="laserdlg-h">Laser active</h2>
+  <p>The laser is switched on while the live camera runs.</p>
+  <div class="row">
+    <button type="button" id="laserok" title="Start the camera and switch the laser on">Confirm</button>
+    <button type="button" id="lasercancel" title="Do not start">Cancel</button>
+  </div>
+</dialog>
 <main class="wide">
   <p id="pvnote" class="notice" role="status" hidden></p>
 
@@ -38,7 +46,7 @@
 
   <div id="livebox" class="card" hidden>
     <div class="row">
-      <button type="button" id="livego" title="Start the camera (about 5 seconds), or stop it. Only one connection can run the camera; the others are returned to the Status page. The laser is not enabled.">Start live camera</button>
+      <button type="button" id="livego" title="Start the camera and the laser (about 5 seconds; you are asked to confirm the laser first), or stop them. Only one connection can run the camera; the others are returned to the Status page.">Start live camera</button>
       <span id="livestat" class="muted" role="status"></span>
     </div>
     <div class="row">

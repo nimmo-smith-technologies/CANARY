@@ -503,8 +503,8 @@ function setLive(st) {
   $("livego").textContent = st.owner ? "Stop live camera" : "Start live camera";
   $("livestat").textContent = st.owner
     ? (st.state === "starting" ? "Starting the camera…"
-       : st.state === "running" ? `Running: ${st.fps.toFixed(1)} frames/s, frame ${st.frame_id}` : "Stopping…")
-    : (st.ended || (st.error ? "Stopped: " + st.error : "The camera is off. The laser is not enabled."));
+       : st.state === "running" ? `Running: ${st.fps.toFixed(1)} frames/s, frame ${st.frame_id}${st.laser ? ", laser on" : ""}` : "Stopping…")
+    : (st.ended || (st.error ? "Stopped: " + st.error : "The camera and the laser are off."));
   const recording = bg.state === "recording";
   $("bgcollect").disabled = !on || recording;
   $("bgcollect").textContent = recording ? `Recording ${bg.frames}/${bg.target}` : "Record";
@@ -514,6 +514,7 @@ function setLive(st) {
   $("bgstat").style.whiteSpace = "pre-line";
   $("bgstat").textContent = backgroundText(bg);
   if (src.kind === "live" && !on && cur) blank();   // the camera has stopped: the last frame goes
+  if (st.owner || src.kind !== "live") laserAsk(false);
   if (was.owner && !st.owner && st.ended) note(`The live camera ${st.ended}.`);
   updateControls();
 }
@@ -528,16 +529,37 @@ async function pollLive() {
   await refreshLive();
   setTimeout(pollLive, live.state === "starting" ? 1000 : 2500);
 }
+// Starting the live camera switches the laser on, so a dialog asks first: the laser is switched on only by its Confirm button
+// (stopping needs none).
+function laserAsk(show) {
+  const d = $("laserdlg");
+  if (show && !d.open) d.showModal();
+  else if (!show && d.open) d.close();
+}
 $("livego").onclick = async () => {
   const btn = $("livego");
+  if (!live.owner) { laserAsk(true); return; }
   btn.disabled = true;
   try {
-    if (live.owner) { await liveCall("stop"); note(""); }
-    else { note("Starting the camera… this takes a few seconds."); await liveCall("start"); }
+    await liveCall("stop");
+    note("");
   } catch (e) {
     if (e.taken) moveAway(); else note(e.message);
   } finally {
     btn.disabled = false;
+  }
+};
+$("lasercancel").onclick = () => laserAsk(false);
+$("laserok").onclick = async () => {
+  laserAsk(false);
+  $("livego").disabled = true;
+  try {
+    note("Starting the camera… this takes a few seconds.");
+    await liveCall("start", { laser: true });
+  } catch (e) {
+    if (e.taken) moveAway(); else note(e.message);
+  } finally {
+    $("livego").disabled = false;
   }
 };
 $("bgcollect").onclick = () => liveCall("background", { action: "record" }).catch((e) => note(e.message));

@@ -140,6 +140,8 @@ class FakeHw:
         rng = np.random.default_rng(2)
         base = np.clip(rng.normal(120, 5, HEIGHT * WIDTH), 0, 255)
         self.y = [np.clip(base + rng.normal(0, 2, base.shape), 0, 255).astype(np.uint8).reshape(HEIGHT, WIDTH) for _ in range(4)]
+        import types
+        self.pru = types.SimpleNamespace(firmware=None, firmware_for_rate=lambda rate: "/fw/camera_trigger.out")
         self.frames = []
         for y in self.y:
             raw = bytearray(RAW_FRAME_BYTES)
@@ -159,6 +161,7 @@ class FakeHw:
     def stop_stream(self): self._do("stop_stream")
     def triggers_stop(self): self._do("triggers_stop")
     def boost_off(self): self._do("boost_off")
+    def laser_set(self, percent): self.calls.append(("laser_set", percent))
 
     def wait_camera(self, timeout):
         self.calls.append("wait_camera")
@@ -218,7 +221,7 @@ class SessionTests(unittest.TestCase):
         self.assertGreater(st["fps"], 5)
         fid, frame, taken = self.cam.frame()
         self.assertEqual(frame.shape, (HEIGHT, WIDTH))
-        self.assertTrue(any((frame == y).all() for y in self.hw.y))             # the Y of the YUYV frame
+        self.assertTrue(any((frame == y[::-1, ::-1]).all() for y in self.hw.y))  # the Y of the YUYV frame, turned by 180 degrees (as seen from the camera end)
         self.assertTrue(camera_lock.is_held(self.lock))
         self.cam.stop("aaaa1111")
         self.assertTrue(wait_until(lambda: self.cam.state == "stopped"))
@@ -227,6 +230,41 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(self.hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])
         self.assertEqual((self.settle.waited, self.settle.marked), (1, 1))
         self.assertIsNone(self.cam.frame()[1])
+
+    def test_the_laser_is_off_unless_asked_for(self):
+        self.running()
+        self.assertFalse(self.cam.status("aaaa1111")["laser"])
+        self.assertFalse([c for c in self.hw.calls if isinstance(c, tuple)])           # no laser_set at all
+        self.assertIsNone(self.hw.pru.firmware)
+
+    def test_a_laser_session_patches_the_firmware_sets_the_current_after_the_triggers_and_zeroes_it_on_stopping(self):
+        patched = []
+        original = live.patch_laser_timing
+        live.patch_laser_timing = lambda src, dst, off, pulse: patched.append((src, str(dst), off, pulse))
+        self.addCleanup(setattr, live, "patch_laser_timing", original)
+        self.cam.start("aaaa1111", laser=True)
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["frames"] >= 3))
+        st = self.cam.status("aaaa1111")
+        self.assertTrue(st["laser"])
+        self.assertEqual(st["laser_settings"], {"duty_percent": live.LIVE_LASER_DUTY_PERCENT, "pulse_us": live.LIVE_LASER_PULSE_US})
+        self.assertLessEqual(live.LIVE_LASER_DUTY_PERCENT, live.LASER_MAX_DUTY_PERCENT)
+        self.assertEqual(len(patched), 1)
+        self.assertEqual((patched[0][0], patched[0][2], patched[0][3]), ("/fw/camera_trigger.out", live.LIVE_LASER_OFFSET_US, live.LIVE_LASER_PULSE_US))
+        self.assertEqual(self.hw.pru.firmware, patched[0][1])                           # the patched copy is what is loaded
+        calls = [c for c in self.hw.calls]
+        self.assertLess(calls.index("triggers_start"), calls.index(("laser_set", live.LIVE_LASER_DUTY_PERCENT)))   # after the triggers
+        self.assertLess(calls.index(("laser_set", live.LIVE_LASER_DUTY_PERCENT)), calls.index("start_stream"))
+        self.cam.stop("aaaa1111")
+        self.assertTrue(wait_until(lambda: self.cam.state == "stopped"))
+        self.assertEqual(self.hw.calls[-3:], ["stop_stream", "triggers_stop", "boost_off"])      # triggers_stop zeroes the current and parks the PRU
+        self.assertFalse(self.cam.status("aaaa1111")["laser"])
+
+    def test_the_camera_runs_with_the_short_live_exposure(self):
+        import types
+        self.hw.camera = types.SimpleNamespace(exposure_us=10000)      # a camera that was made with the 10 ms default
+        self.running()
+        self.assertEqual(self.hw.camera.exposure_us, live.LIVE_EXPOSURE_US)
+        self.assertLess(live.LIVE_EXPOSURE_US, 1000)
 
     def test_only_one_connection_has_the_camera(self):
         self.running()
@@ -382,7 +420,7 @@ class LiveViewTests(unittest.TestCase):
         self.assertEqual((d["view"], d["lo"], d["hi"]), ("raw", 0.0, 255.0))
         fid, frame, _ = self.cam.frame()
         got = np.frombuffer(pixels, np.uint8).reshape(200, 300)
-        self.assertTrue(any((got == y[50:250, 100:400]).all() for y in self.hw.y))
+        self.assertTrue(any((got == y[::-1, ::-1][50:250, 100:400]).all() for y in self.hw.y))
         self.assertIn("view=raw", text)
         self.assertTrue(d["source"].startswith("live_"))
 
@@ -480,6 +518,18 @@ class LiveServerTests(unittest.TestCase):
                 return r.status, r.headers, r.read()
         except urllib.error.HTTPError as e:
             return e.code, e.headers, e.read()
+
+    def test_only_a_true_laser_flag_switches_the_laser_on(self):
+        original = live.patch_laser_timing
+        live.patch_laser_timing = lambda *a: None
+        self.addCleanup(setattr, live, "patch_laser_timing", original)
+        for flag, expected in (("yes", False), (1, False), (True, True)):
+            code, _, body = self.call("/api/preview/live/start", {"cid": "aaaa1111", "laser": flag})
+            self.assertEqual((code, json.loads(body)["ok"]), (200, True))
+            self.assertTrue(wait_until(lambda: self.app.live.frame()[1] is not None))
+            self.assertEqual(json.loads(self.call("/api/preview/live/status?cid=aaaa1111")[2])["laser"], expected, flag)
+            self.call("/api/preview/live/stop", {"cid": "aaaa1111"})
+            self.assertTrue(wait_until(lambda: self.app.live.state == "stopped"))
 
     def test_start_status_image_stop_and_the_other_connection_is_told(self):
         self.assertEqual(self.call("/api/preview/live/start", {"cid": "aaaa1111"}, headers={})[0], 403)    # needs X-CANARY

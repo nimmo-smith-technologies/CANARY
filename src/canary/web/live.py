@@ -13,8 +13,9 @@ on a camera fault, when the battery is low, or when the web service stops (shutd
 are switched off, which a killed process would not do). The camera trigger rate is set by the PRU firmware (5 Hz); the
 page takes the latest frame about twice a second, and a background is recorded from every tenth frame.
 
-The laser is not enabled here (as for a capture: only the camera supply and the camera trigger are used), so the
-frames are not laser-illuminated until the laser is brought into use (issue #11).
+The laser is pulsed only when the page asks for it (start with "laser": true, after the user has confirmed): the highest current
+setting with short pulses, in step with the frames; stopping the session, for any reason, sets the current to zero and parks the trigger
+firmware first. Without it the frames are not laser-illuminated.
 
 Background. A background is recorded on request as a fixed number of frames (BG_FRAMES, one every BG_INTERVAL_S,
 10 frames at 0.5 Hz by default, so 18 s), then recording stops and the summary statistics are shown: the mean level
@@ -27,18 +28,25 @@ what the "background removed" view and the reconstruction divide by.
 import collections
 import math
 import re
+import tempfile
 import threading
 import time
+from pathlib import Path
 
 import camera_lock
 from camera_lock import CameraBusy, CameraLock
-from hardware import HEIGHT, WIDTH, Hardware
+from hardware import EXPOSURE_MIN_US, HEIGHT, LASER_MAX_DUTY_PERCENT, LASER_OFFSET_US, WIDTH, Hardware, patch_laser_timing
 from web import preview
 from web.capture import CAMERA_WAIT_S, FRAME_TIMEOUT_S, BoostSettle
 
 CID_RE = re.compile(r"^[A-Za-z0-9]{4,32}$")
 IDLE_S = 15.0
 MAX_S = 900.0
+LIVE_EXPOSURE_US = EXPOSURE_MIN_US   # the live camera runs with the laser off, so the room light is all it sees: the shortest exposure (the one used with the laser)
+                                     # keeps it from saturating; the 10 ms default of the camera clips the whole frame in an open enclosure
+LIVE_LASER_DUTY_PERCENT = LASER_MAX_DUTY_PERCENT   # with the laser on (the page asks the user to confirm): the highest current setting, as in the tests of the optical path,
+LIVE_LASER_PULSE_US = 0.2                        # with 0.2 us pulses (a well-exposed, unsaturated frame in the bench tests; the 5 us default saturates it)
+LIVE_LASER_OFFSET_US = LASER_OFFSET_US           # in the middle of the camera's exposure window
 FRAME_POLL_S = 0.5        # how long the loop waits for a frame before looking at the stop request again
 BATTERY_STOP_MV = 3600
 BATTERY_CHECK_S = 30.0
@@ -165,6 +173,7 @@ class LiveCamera:
 
     def _reset_state(self):
         self.state = "stopped"          # stopped, starting, running, stopping
+        self.laser = False              # this session pulses the laser
         self.owner = None
         self.error = None
         self.ended = None               # why the last session ended, for its owner's page
@@ -177,8 +186,8 @@ class LiveCamera:
         self._started = 0.0
 
     # -- the owner's controls -------------------------------------------------------------------------------------
-    def start(self, cid):
-        """Start the camera for connection `cid`. LiveBusy if another connection has it, CameraBusy if an acquisition
+    def start(self, cid, laser=False):
+        """Start the camera for connection `cid`, with the laser pulsing in step with the frames if `laser`. LiveBusy if another connection has it, CameraBusy if an acquisition
         or a capture does, PreviewUnavailable without numpy and scipy."""
         if not CID_RE.match(cid or ""):
             raise ValueError("a connection id is needed")
@@ -190,6 +199,7 @@ class LiveCamera:
                 raise LiveBusy("the live camera is in use by another connection")
             lock = CameraLock("live preview", self.lock_path).acquire()
             self._reset_state()
+            self.laser = bool(laser)
             self.background.reset()
             self._stop.clear()
             self.state, self.owner = "starting", cid
@@ -242,6 +252,8 @@ class LiveCamera:
             out = {"active": self.state != "stopped", "state": self.state, "owner": self.state != "stopped" and cid == self.owner,
                    "frames": self.frames, "frame_id": self._frame_id, "error": self.error, "ended": self.ended}
         out["fps"] = round((len(times) - 1) / (times[-1] - times[0]), 2) if len(times) > 1 and times[-1] > times[0] else 0.0
+        out["laser"] = bool(self.laser and out["active"])
+        out["laser_settings"] = {"duty_percent": LIVE_LASER_DUTY_PERCENT, "pulse_us": LIVE_LASER_PULSE_US}
         out["background"] = self.background.status()
         if out["owner"]:
             self.touch(cid)
@@ -254,12 +266,21 @@ class LiveCamera:
         try:
             np, _ = preview._numpy()
             hw = self.hw_factory()
+            cam = getattr(hw, "camera", None)
+            if hasattr(cam, "exposure_us"):
+                cam.exposure_us = LIVE_EXPOSURE_US
             self.settle.wait()
             hw.boost_on()
             if not hw.wait_camera(CAMERA_WAIT_S):
                 raise RuntimeError("the camera did not appear after its supply was enabled")
             hw.camera_setup()
+            if self.laser:      # a copy of the trigger firmware with the laser's timing written in (as the acquisition does)
+                patched = Path(tempfile.gettempdir()) / "canary-fw" / "camera_trigger_laser.out"
+                patch_laser_timing(hw.pru.firmware_for_rate(5), patched, LIVE_LASER_OFFSET_US, LIVE_LASER_PULSE_US)
+                hw.pru.firmware = str(patched)
             hw.triggers_start()
+            if self.laser:
+                hw.laser_set(LIVE_LASER_DUTY_PERCENT)   # after the triggers: starting them zeroes the current setting
             hw.start_stream()
             with self._lock:
                 self.state = "running"
@@ -273,7 +294,7 @@ class LiveCamera:
                         raise RuntimeError("no frame arrived within {} s".format(FRAME_TIMEOUT_S))
                     continue
                 last_frame = now
-                y = np.frombuffer(raw, np.uint8)[0::2].reshape(HEIGHT, WIDTH).copy()
+                y = np.frombuffer(raw, np.uint8)[0::2].reshape(HEIGHT, WIDTH)[::-1, ::-1].copy()    # as seen from the camera end, as the stored frames are
                 with self._lock:
                     self._frame, self._frame_time = y, self.wall()
                     self._frame_id += 1
