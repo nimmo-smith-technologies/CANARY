@@ -1,0 +1,6 @@
+2026-11-16T01:10:47Z start: target 1.00 Hz, stall timeout 3.0 s
+2026-11-16T01:10:47Z system ID: canary-98038e9f22e5
+2026-11-16T01:10:47Z auxiliary data: refractive_index=1;station_id=Demo;note=cat's whisker
+2026-11-16T01:10:47Z laser: duty 60 %, 0.2 us pulse 1350 us after each trigger; exposure 100 us, gain 0
+2026-11-16T01:10:49Z sensors at start: pressure_dbar=9.902;temperature_c=19.335;sensor_age_s=0.15
+demo: the first frame (seq 0) of a recorded run of 3 frames at 1.00 Hz, kept as an example; the whisker of a cat is in focus at 47.0 mm from the start of the sample volume (refractive index 1.0, in air)

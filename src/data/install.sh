@@ -6,12 +6,13 @@
 #   /srv/canary          owned by root: the SFTP account is confined to it (sshd requires this)
 #   /srv/canary/data     owned by canary: where the acquisition loop writes each run
 #   canary-data          an account with no shell, read-only, that sees only /srv/canary
-# Data already in ~canary/canary-data is moved into the new store. The account's password is
+# Data already in ~canary/canary-data is moved into the new store, and the demo runs in demo/ are copied in once. The account's password is
 # CANARY_DATA_PASSWORD if set, else the default below; it is set only when the account is
 # created, so re-running does not change a password that has been changed. Idempotent. Run on
 # the board itself, as root:
 #     sudo ./install.sh
 #     sudo CANARY_DATA_PASSWORD='something else' ./install.sh    # when first creating the account
+#     sudo CANARY_DEMO_REINSTALL=1 ./install.sh                  # put back any demo run that has been deleted
 
 set -euo pipefail
 
@@ -31,6 +32,29 @@ if [ -d "$old" ] && [ -n "$(ls -A "$old" 2>/dev/null)" ]; then
 	for d in "$old"/*; do
 		mv -n "$d" "$DATA"/
 	done
+fi
+
+# the demo runs (demo/): copied the first time this installer runs, so a fresh board has holograms to look at on the Preview page; a run
+# that is deleted later is not put back (the marker), and a run of the same name that is already there is left alone.
+# CANARY_DEMO_REINSTALL=1 ignores the marker and puts back any demo run that is missing.
+marker=/var/lib/canary/demo-data-installed
+if [ ! -e "$marker" ] || [ -n "${CANARY_DEMO_REINSTALL:-}" ]; then
+	echo "  - copying the demo runs into $DATA"
+	for d in "$DIR"/demo/*/; do
+		[ -d "$d" ] || continue
+		name="$(basename "$d")"
+		if [ -e "$DATA/$name" ]; then
+			continue
+		fi
+		install -d -m 0755 -o canary -g canary "$DATA/$name"
+		for f in "$d"*; do
+			install -m 0644 -o canary -g canary "$f" "$DATA/$name/"
+		done
+	done
+	install -d -m 0755 -o canary -g canary /var/lib/canary
+	touch "$marker"
+else
+	echo "  - the demo runs were installed before: not copied again"
 fi
 
 if id "$USER_NAME" >/dev/null 2>&1; then

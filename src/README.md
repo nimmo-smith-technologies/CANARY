@@ -334,6 +334,9 @@ Data is fetched over WiFi, two ways:
   with a confirmation (`DELETE /api/runs/<run>`): it removes only frames and the events log, refuses
   a folder holding anything else, and is refused while the camera is in use. Each deletion is logged
   with the client's address, passed on by nginx in `X-Forwarded-For` (trusted only from this machine).
+- **Demo data**: `data/demo/` holds two example runs of one frame each (the whisker of a cat in the sample volume, in focus at 7.25 and 47.0 mm
+  into it), recorded with this instrument; `data/install.sh` copies them into the store the first time it runs, so a freshly provisioned board has
+  holograms to open on the Preview page. A demo run that is deleted is not put back, unless the installer is run with `CANARY_DEMO_REINSTALL=1`. Their licence is in `data/demo/README.md`.
 - **SFTP**, for bulk transfers: the account `canary-data`, which has no shell, is read-only
   and sees only `/srv/canary` (the data is in `/data`). `data/install.sh` creates it and sets its
   password to a documented default, the same as the WiFi default, because the data is not
