@@ -5,6 +5,7 @@ main.wide { max-width: 1280px; }
 .wrap, .col { max-width: 1280px; }
 .wrap { position: relative; margin-top: 8px; }
 canvas { display: block; width: 100%; background: #000; border-radius: 6px; touch-action: none; cursor: grab; }
+canvas.measuring { cursor: crosshair; }
 .zb { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0; }
 .grp { display: flex; align-items: center; gap: 6px; }
@@ -23,6 +24,8 @@ details.card .grp { flex-wrap: wrap; }     /* the groups of settings wrap on a n
 .pv button.nb { width: 38px; padding: 0; font-size: 15px; user-select: none; touch-action: manipulation; }
 .pv .zb button { min-width: 42px; height: 38px; font-size: 17px; color: #fff; background: rgba(10, 20, 32, 0.75);
   border-color: #9fb0c0; }
+.pv .zb button svg { display: block; margin: 0 auto; }
+.pv .zb button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .pv .zb button:hover { background: rgba(10, 20, 32, 0.9); }
 .grp.off { opacity: 0.38; }
 label.off { color: var(--muted); }

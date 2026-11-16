@@ -502,7 +502,13 @@ class AppAndServerTests(unittest.TestCase):
         for path in ("/", "/preview", "/data"):
             page = self.req(path)[2].decode()
             self.assertIn('id="brand"', page)
-            self.assertNotIn("<svg", page)
+            if path == "/preview":
+                # the one inline graphic is the measure button's ruler icon, a plain tool icon and not artwork of the instrument or its brand
+                self.assertEqual(page.count("<svg"), 1)
+                button = page[page.index('id="measure"'):]
+                self.assertLess(button.index("<svg"), button.index("</button>"))
+            else:
+                self.assertNotIn("<svg", page)
             self.assertNotIn("trademark", page.lower())
             self.assertNotIn('id="ident"', page)
 
@@ -823,6 +829,14 @@ class AppAndServerTests(unittest.TestCase):
         css = (static / "style.css").read_text()
         self.assertIn("dialog {", css)                                  # shared by all the pages
         self.assertNotIn("dialog {", (static / "preview.css").read_text())
+
+    def test_the_preview_has_a_measure_tool_beside_the_zoom_buttons(self):
+        page = self.req("/preview")[2].decode()
+        self.assertLess(page.index('id="zfit"'), page.index('id="measure"'))              # in the same group as - + fit
+        script = (Path(server.STATIC_DIR) / "preview.js").read_text()
+        for needle in ("function setMeasuring(", "function measureClick(", "function drawMeasure(", "measureUm(", "drawMeasure();"):
+            self.assertIn(needle, script)                                                  # drawn inside paint(), so a saved view carries the line
+        self.assertIn("canvas.measuring", (Path(server.STATIC_DIR) / "preview.css").read_text())
 
     def test_the_wifi_settings_are_on_the_config_page_and_not_the_status_page(self):
         status_page = self.req("/")[2].decode()

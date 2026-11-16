@@ -254,8 +254,79 @@ function showProbe() {
   const px = Math.floor(r.x + (cx + 0.5) * r.w / cv.width), py = Math.floor(r.y + (cy + 0.5) * r.h / cv.height);
   el.textContent = `x ${px}  y ${py}  level ${v >= 250 ? "saturated" : v}${cur.ds > 1 ? ` (mean of ${cur.ds} x ${cur.ds} pixels)` : ""}`;
 }
-cv.addEventListener("pointermove", (e) => { probePos = { x: e.offsetX, y: e.offsetY }; showProbe(); });
+cv.addEventListener("pointermove", (e) => {
+  probePos = { x: e.offsetX, y: e.offsetY };
+  showProbe();
+  if (measuring && cur && meas.a && !meas.b && !pointers.size) { meas.hover = toSensor(e.offsetX, e.offsetY); requestMeasurePaint(); }   // the line follows the pointer until the second click
+});
 cv.addEventListener("pointerleave", () => { probePos = null; showProbe(); });
+
+// ---- measure tool: two clicks give a line and its length. The points are kept in sensor pixels (the image's own pixel grid), so the line stays on the
+// same features when the view is panned or zoomed, and is drawn in paint(), so a saved view carries it.
+let measuring = false;
+let meas = { a: null, b: null, hover: null };
+const MEASURE_COLOUR = "#ff2bd6";        // magenta: distinct from the grey image and its white, black and saturated-red marks
+const toSensor = (ox, oy) => {
+  const r = cur.r;
+  return { x: r.x + (ox * cv.width / cv.clientWidth) * r.w / cv.width, y: r.y + (oy * cv.height / cv.clientHeight) * r.h / cv.height };
+};
+const toCanvas = (p) => ({ x: (p.x - cur.r.x) * cv.width / cur.r.w, y: (p.y - cur.r.y) * cv.height / cur.r.h });
+const measureUm = (a, b) => Math.hypot(b.x - a.x, b.y - a.y) * cfg.pixel_um;
+function measureText(um) { return um >= 1000 ? `${(um / 1000).toFixed(3)} mm` : `${um.toFixed(um < 100 ? 1 : 0)} µm`; }
+function drawMeasure() {
+  const a = meas.a, b = meas.b || meas.hover;
+  if (!measuring || !a) return;
+  const s = dpr(), A = toCanvas(a);
+  ctx.save();
+  ctx.lineCap = "round";
+  const mark = (P) => { ctx.beginPath(); ctx.arc(P.x, P.y, 4 * s, 0, 2 * Math.PI); ctx.stroke(); };
+  const end = b ? toCanvas(b) : null;
+  for (const pass of [0, 1]) {            // a dark outline first, then the colour, so the line shows on light and dark backgrounds alike
+    ctx.strokeStyle = pass ? MEASURE_COLOUR : "#000";
+    ctx.lineWidth = (pass ? 2 : 5) * s;
+    if (end) { ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(end.x, end.y); ctx.stroke(); }
+    mark(A);
+    if (end) mark(end);
+  }
+  if (end) {
+    const um = measureUm(a, b), mx = (A.x + end.x) / 2, my = (A.y + end.y) / 2;
+    let nx = -(end.y - A.y), ny = end.x - A.x;           // beside the line: the side that is higher on the screen
+    const n = Math.hypot(nx, ny) || 1;
+    nx /= n; ny /= n;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    ctx.font = `bold ${15 * s}px system-ui`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 4 * s;
+    ctx.strokeStyle = "#000";
+    ctx.fillStyle = MEASURE_COLOUR;
+    const tx = Math.max(40 * s, Math.min(cv.width - 40 * s, mx + nx * 22 * s)), ty = Math.max(12 * s, Math.min(cv.height - 12 * s, my + ny * 22 * s));
+    ctx.strokeText(measureText(um), tx, ty);
+    ctx.fillText(measureText(um), tx, ty);
+  }
+  ctx.restore();
+}
+let measurePaintQueued = false;
+const requestMeasurePaint = () => {            // a mouse move can arrive faster than the image can be redrawn
+  if (measurePaintQueued) return;
+  measurePaintQueued = true;
+  requestAnimationFrame(() => { measurePaintQueued = false; paint(); });
+};
+function setMeasuring(on) {
+  measuring = on;
+  meas = { a: null, b: null, hover: null };
+  $("measure").classList.toggle("on", on);
+  cv.classList.toggle("measuring", on);
+  paint();
+}
+$("measure").onclick = () => setMeasuring(!measuring);
+function measureClick(ox, oy) {                 // a click (not a drag) on the image while measuring
+  if (!measuring || !cur) return;
+  const p = toSensor(ox, oy);
+  if (!meas.a || meas.b) meas = { a: p, b: null, hover: null };       // the first point, or a new line after a finished one
+  else { meas.b = p; meas.hover = null; }
+  paint();
+}
 
 function paint() {
   if (!cur) return;
@@ -276,6 +347,7 @@ function paint() {
   if (cur.frame) lines.push(`frame ${cur.frame}`);
   lines.forEach((t, i) => text(t, cv.width - m, m + (10 + 18 * i) * s));
   ctx.restore();
+  drawMeasure();
   showProbe();
 }
 
@@ -444,18 +516,21 @@ const two = () => {
   const [a, b] = [...pointers.values()];
   return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
 };
+let downAt = null;             // where a single pointer went down, to tell a click from a drag
 cv.onpointerdown = (e) => {
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not an active pointer */ }
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   pinch = pointers.size === 2 ? two() : null;
+  downAt = pointers.size === 1 ? { x: e.clientX, y: e.clientY, moved: false } : null;
 };
 cv.onpointermove = (e) => {
   const p = pointers.get(e.pointerId);
   if (!p) return;
   const n = { x: e.clientX, y: e.clientY };
   if (pointers.size === 1) {
+    if (downAt && Math.hypot(n.x - downAt.x, n.y - downAt.y) > 6) downAt.moved = true;
     pointers.set(e.pointerId, n);
-    panBy(n.x - p.x, n.y - p.y);
+    if (!measuring || (downAt && downAt.moved)) panBy(n.x - p.x, n.y - p.y);       // while measuring, only a drag pans; a click places a point
   } else if (pointers.size === 2 && pinch) {
     pointers.set(e.pointerId, n);
     const t = two(), rc = cv.getBoundingClientRect();
@@ -465,7 +540,12 @@ cv.onpointermove = (e) => {
   }
 };
 const lift = (e) => { pointers.delete(e.pointerId); pinch = null; };
-cv.onpointerup = lift;
+cv.onpointerup = (e) => {
+  const click = e.type === "pointerup" && downAt && !downAt.moved && pointers.size === 1 && pointers.has(e.pointerId);
+  lift(e);
+  if (click) measureClick(e.offsetX, e.offsetY);
+  downAt = null;
+};
 cv.onpointercancel = lift;
 window.addEventListener("resize", schedule);
 
@@ -514,6 +594,7 @@ async function chooseSource() {
     src = { kind: "run", run, count: (await r.json()).count, index: 0 };
   }
   takeIndex();
+  if (measuring) setMeasuring(true);      // a new source: the line goes, the tool stays on
   updateControls();
   setLive(live);
   schedule();
