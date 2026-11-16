@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
-const runAux = {};          // run name -> its station ID and note as text (from the run list)
+const runAux = {};          // run name -> its refractive index, station ID and note as text (from the run list)
+const runN = {};            // run name -> the refractive index its frames carry (a number), if they carry one
 
 // The reconstruction preview page (issue #40): one hologram, one plane at a time, on request.
 // One request is in flight at a time; the newest settings are sent when it comes back. While the view is
@@ -365,8 +366,21 @@ for (const [key, id] of Object.entries(CFG_FIELDS)) {
   };
 }
 $("cfgreset").onclick = () => { loadCfgDefaults(); };
+// the refractive index recorded with the image source (a run's frames, or the Config page's setting for the live camera) replaces the one in the
+// reconstruction settings whenever the source is chosen, and with the defaults button; typing a value there overrides it until then
+function sourceIndex() {
+  if (src.kind === "run") return runN[src.run];
+  if (src.kind === "live") return info && info.aux ? info.aux.refractive_index : null;
+  return null;
+}
+function takeIndex() {
+  const n = sourceIndex();
+  if (typeof n === "number" && n >= 1 && n <= 2) { cfg.n = n; showCfg(); }
+  else if (src.kind === "run") { cfg.n = info.defaults.n; showCfg(); }       // frames from before the index was recorded: the default, not the last run's
+}
 function loadCfgDefaults() {
   cfg = Object.assign({}, info.defaults);
+  takeIndex();
   saveCfg();
   showCfg();
   zrange();
@@ -499,6 +513,7 @@ async function chooseSource() {
     if (!r.ok) { note(await errorText(r)); return; }
     src = { kind: "run", run, count: (await r.json()).count, index: 0 };
   }
+  takeIndex();
   updateControls();
   setLive(live);
   schedule();
@@ -636,6 +651,7 @@ async function loadRuns() {
       for (const run of (await r.json()).runs) {
         if (!run.frames) continue;
         runAux[run.name] = auxText(run.aux);
+        runN[run.name] = run.aux ? run.aux.refractive_index : null;
         const o = document.createElement("option");
         o.value = "run:" + run.name;
         o.textContent = `${run.name} (${run.frames.toLocaleString()} frames)`;

@@ -45,7 +45,11 @@ def _iso(stamp, ms):
     return t.strftime("%Y-%m-%dT%H:%M:%S") + ".{}Z".format(ms)
 
 
-AUX_KEYS = ("station_id", "note")        # the auxiliary data a run's frames carry (auxdata.py)
+AUX_KEYS = ("station_id", "note")        # the text fields of auxiliary data a run's frames carry (auxdata.py), and refractive_index
+
+
+def empty_aux():
+    return dict(dict.fromkeys(AUX_KEYS, ""), refractive_index=None)
 
 
 def frame_description(path):
@@ -69,12 +73,18 @@ def frame_description(path):
 
 
 def frame_aux(path):
-    """{"station_id": text, "note": text} from a frame's metadata (an empty string for one the frame does not carry)."""
-    out = dict.fromkeys(AUX_KEYS, "")
+    """{"station_id": text, "note": text, "refractive_index": number} from a frame's metadata (an empty string, or None for the index, for one the
+    frame does not carry)."""
+    out = empty_aux()
     for part in frame_description(path).split(";"):
         key, _, value = part.partition("=")
-        if key in out:
+        if key in AUX_KEYS:
             out[key] = value
+        elif key == "refractive_index":
+            try:
+                out[key] = float(value)
+            except ValueError:
+                pass
     return out
 
 
@@ -97,7 +107,7 @@ def scan_run(path):
             events = True
             size += entry.stat().st_size
     return {"frames": frames, "bytes": size, "events": events,
-            "aux": frame_aux(os.path.join(path, first_name)) if first_name else dict.fromkeys(AUX_KEYS, ""),
+            "aux": frame_aux(os.path.join(path, first_name)) if first_name else empty_aux(),
             "first_utc": _iso(*first) if first else None, "last_utc": _iso(*last) if last else None}
 
 

@@ -56,10 +56,52 @@ function fmtDuration(s) {
 
 const utcText = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
 
-// the auxiliary data a run's frames carry (station ID and note) as one line, or "" when neither was set
+// the auxiliary data a run's frames carry (refractive index, station ID and note) as one line, or "" when it has none
 function auxText(aux) {
   const parts = [];
+  if (aux && aux.refractive_index != null) parts.push(`Refractive index: ${aux.refractive_index}`);
   if (aux && aux.station_id) parts.push(`Station ID: ${aux.station_id}`);
   if (aux && aux.note) parts.push(`Note: ${aux.note}`);
   return parts.join(" · ");
+}
+
+// "1 frame", "2 frames"
+function framesText(n) { return `${n.toLocaleString()} ${n === 1 ? "frame" : "frames"}`; }
+
+// A confirmation in the style of the Preview page's Laser active dialog (the styling is in style.css), instead of the browser's own box: a title,
+// one or more paragraphs and an OK and a Cancel button. Resolves to true only on the OK button; Cancel and Esc give false.
+function askConfirm(title, paragraphs, okLabel) {
+  const d = document.createElement("dialog");
+  const h = document.createElement("h2");
+  h.textContent = title;
+  d.append(h);
+  for (const text of [].concat(paragraphs)) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    d.append(p);
+  }
+  const row = document.createElement("div");
+  row.className = "row";
+  const ok = document.createElement("button"), cancel = document.createElement("button");
+  ok.type = cancel.type = "button";
+  ok.textContent = okLabel || "OK";
+  cancel.textContent = "Cancel";
+  row.append(ok, cancel);
+  d.append(row);
+  document.body.append(d);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (answer) => {          // not left to the dialog's close event: the answer and the removal happen here
+      if (done) return;
+      done = true;
+      if (d.open) d.close();
+      d.remove();
+      resolve(answer);
+    };
+    ok.onclick = () => finish(true);
+    cancel.onclick = () => finish(false);
+    d.addEventListener("cancel", (e) => { e.preventDefault(); finish(false); });      // Esc
+    d.showModal();
+    cancel.focus();                       // Enter does not confirm by accident
+  });
 }

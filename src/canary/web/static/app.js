@@ -52,7 +52,7 @@ function samplingRows(st) {
   }
   out.push(["Station ID", aux.station_id || "not set"]);
   if (aux.note) out.push(["Note", aux.note]);
-  if (a.running) out.push(["Running", `${a.frames} frames, ${(a.rate_hz || 0).toFixed(2)} Hz` + (a.recoveries ? `, ${a.recoveries} recoveries` : "") +
+  if (a.running) out.push(["Running", `${framesText(a.frames)}, ${(a.rate_hz || 0).toFixed(2)} Hz` + (a.recoveries ? `, ${a.recoveries} recoveries` : "") +
                            (a.stale ? " (no update for a while)" : ""), !!a.stale]);
   return out;
 }

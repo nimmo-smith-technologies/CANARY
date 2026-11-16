@@ -88,7 +88,7 @@ footer p { margin: 0; }
 #raterates label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 #raterates input { width: 20px; height: 20px; }
 #raterates .est { color: var(--muted); font-size: 0.85rem; }
-#ratenote, #bootnote, #auxnote, #optlimits { margin: 0 0 10px; color: var(--muted); }
+#ratenote, #bootnote, #auxnote, #auxindexnote, #optlimits { margin: 0 0 10px; color: var(--muted); }
 #ratemsg, #auxmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #ratemsg.bad, #auxmsg.bad { color: var(--bad); }
 #acqcard #sampling { margin: 0 0 10px; }
@@ -97,6 +97,8 @@ footer p { margin: 0; }
 #acqmsg.bad { color: var(--bad); }
 #auxcard p:has(input[type=text]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }
 #auxcard label { min-width: 5.5em; }
+#auxcard #auxindex { font: inherit; width: 6.5em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
+#auxcard p:has(#auxindex) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; }
 #auxcard input[type=text] { font: inherit; flex: 1 1 14em; max-width: 28em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #bootmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #bootmsg.bad { color: var(--bad); }
@@ -105,3 +107,10 @@ footer p { margin: 0; }
 #optform input { font: inherit; width: 6.5em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #optmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #optmsg.bad { color: var(--bad); }
+
+/* dialogs (the Laser active one on the Preview page, the Delete one on the Data page) */
+dialog { background: var(--card); color: var(--text); border: 2px solid var(--warn-line); border-radius: 10px; padding: 16px 22px; max-width: min(90vw, 24rem); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--heading); }
+dialog p { margin: 0 0 10px; }
+dialog .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0; }

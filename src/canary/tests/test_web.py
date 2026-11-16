@@ -673,15 +673,18 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["rate_hz"], 0.1)
 
     def test_the_auxiliary_data_is_saved_checked_and_shown_in_the_status(self):
-        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "", "note": ""})
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "", "note": "", "refractive_index": 1.33})
         self.assertEqual(self.post_json("/api/aux", {"station_id": "A1"}, headers={})[0], 403)
-        for bad in ({"station_id": "x" * 33}, {"note": "y" * 81}, {"station_id": "a;b"}, {"note": "caf\u00e9"}, {"station_id": 5}, {"note": "two\nlines"}):
+        for bad in ({"station_id": "x" * 33}, {"note": "y" * 81}, {"station_id": "a;b"}, {"note": "caf\u00e9"}, {"station_id": 5}, {"note": "two\nlines"},
+                    {"refractive_index": 0.9}, {"refractive_index": 2.5}, {"refractive_index": "water"}):
             self.assertEqual(self.post_json("/api/aux", bad)[0], 400, bad)
         self.assertEqual(self.req("/api/aux", "POST", headers={"X-CANARY": "1"}, data=b"[1]")[0], 400)
         self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 0.5, "gain": 2})
-        code, _, out = self.post_json("/api/aux", {"station_id": "  ST-07 ", "note": "dip 3"})
-        self.assertEqual((code, json.loads(out)["aux"]), (200, {"station_id": "ST-07", "note": "dip 3"}))
-        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "ST-07", "note": "dip 3"})
+        code, _, out = self.post_json("/api/aux", {"station_id": "  ST-07 ", "note": "dip 3", "refractive_index": 1.0})
+        expected = {"station_id": "ST-07", "note": "dip 3", "refractive_index": 1.0}
+        self.assertEqual((code, json.loads(out)["aux"]), (200, expected))
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], expected)
+        self.assertEqual(json.loads(self.req("/api/preview/info")[2])["aux"], expected)             # the Preview page's live source uses it
         saved = json.loads((self.data / "settings.json").read_text())
         self.assertEqual(saved["optics"]["gain"], 2)                                                  # the other settings are not lost
 
@@ -808,6 +811,18 @@ class AppAndServerTests(unittest.TestCase):
         self.assertIn('href="/config#clockcard"', page)
         script = (Path(server.STATIC_DIR) / "app.js").read_text()
         self.assertNotIn("Other rates", script)
+
+    def test_confirmations_are_dialogs_in_the_laser_dialogs_style_not_the_browsers_confirm(self):
+        static = Path(server.STATIC_DIR)
+        for name in ("app.js", "config.js", "data.js", "preview.js", "common.js"):
+            text = (static / name).read_text().replace("askConfirm(", "")
+            self.assertNotIn("confirm(", text, name)               # the browser's own box
+        self.assertIn("function askConfirm(", (static / "common.js").read_text())
+        for name, ask in (("data.js", '"Delete run"'), ("config.js", '"Change WiFi settings"'), ("config.js", '"Set the clock"')):
+            self.assertIn("askConfirm(" + ask, (static / name).read_text())
+        css = (static / "style.css").read_text()
+        self.assertIn("dialog {", css)                                  # shared by all the pages
+        self.assertNotIn("dialog {", (static / "preview.css").read_text())
 
     def test_the_wifi_settings_are_on_the_config_page_and_not_the_status_page(self):
         status_page = self.req("/")[2].decode()

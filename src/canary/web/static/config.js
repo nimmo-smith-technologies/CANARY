@@ -204,18 +204,19 @@ $("bootsave").addEventListener("click", saveBoot);
 // ---- image information: auxiliary data written into every image's metadata ----------------------------------------------------------
 let auxSaved = null, auxBusy = false;
 
-function auxValues() { return { station_id: $("auxstation").value, note: $("auxnote2").value }; }
+function auxValues() { return { refractive_index: parseFloat($("auxindex").value), station_id: $("auxstation").value, note: $("auxnote2").value }; }
+function auxShow(a) { $("auxindex").value = a.refractive_index; $("auxstation").value = a.station_id; $("auxnote2").value = a.note; }
 function auxFormState() {
   const v = auxValues();
-  $("auxsave").disabled = auxBusy || !auxSaved || (v.station_id.trim() === auxSaved.station_id && v.note.trim() === auxSaved.note);
+  const ok = v.refractive_index >= 1 && v.refractive_index <= 2;
+  $("auxsave").disabled = auxBusy || !auxSaved || !ok || (v.refractive_index === auxSaved.refractive_index && v.station_id.trim() === auxSaved.station_id && v.note.trim() === auxSaved.note);
 }
 
 function showAux(st) {
   $("auxcard").hidden = false;
   if (st.sampling && !auxSaved) {                       // first look: show what is saved; later looks leave the form alone
     auxSaved = st.sampling.aux;
-    $("auxstation").value = auxSaved.station_id;
-    $("auxnote2").value = auxSaved.note;
+    auxShow(auxSaved);
   }
   auxFormState();
 }
@@ -231,8 +232,7 @@ async function saveAux() {
     const body = await r.json();
     if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
     auxSaved = body.aux;
-    $("auxstation").value = auxSaved.station_id;
-    $("auxnote2").value = auxSaved.note;
+    auxShow(auxSaved);
     msg.textContent = "Saved. It applies from the next start of sampling.";
   } catch (e) {
     msg.className = "bad";
@@ -242,7 +242,7 @@ async function saveAux() {
     auxFormState();
   }
 }
-for (const id of ["auxstation", "auxnote2"]) $(id).addEventListener("input", auxFormState);
+for (const id of ["auxindex", "auxstation", "auxnote2"]) $(id).addEventListener("input", auxFormState);
 $("auxsave").addEventListener("click", saveAux);
 
 // ---- WiFi settings: the root helper applies the change and restarts the access point (src/wifi) ----------------------------
@@ -271,7 +271,7 @@ function wifiFormState() {
 async function changeWifi() {
   const ssid = $("wifissid").value, pass = $("wifipass").value;
   const what = [ssid && `the network name to "${ssid}"`, pass && "the passphrase"].filter(Boolean).join(" and ");
-  if (!confirm(`Change ${what}? The WiFi restarts and every device is disconnected.`)) return;
+  if (!(await askConfirm("Change WiFi settings", `Change ${what}? The WiFi restarts and every device is disconnected.`, "Change"))) return;
   const msg = $("wifimsg");
   wifiChanging = true;
   $("wifigo").disabled = true;
@@ -315,7 +315,7 @@ function showClock(st) {
 async function setClock() {
   const msg = $("clockmsg"), btn = $("setclock");
   const instrument = lastStatus ? utcText(lastStatus.time_unix) : "unknown";
-  if (!confirm(`Set the instrument's clock to this device's time?\n\nThis device: ${utcText(Date.now() / 1000)}\nInstrument: ${instrument}`)) return;
+  if (!(await askConfirm("Set the clock", ["Set the instrument's clock to this device's time?", `This device: ${utcText(Date.now() / 1000)}`, `Instrument: ${instrument}`], "Set the clock"))) return;
   settingClock = true;
   btn.disabled = true;
   msg.textContent = "Setting the clock…";

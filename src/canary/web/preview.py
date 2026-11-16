@@ -244,6 +244,7 @@ class PreviewService:
         return {"available": ok, "reason": reason, "defaults": self.defaults,
                 "frame": {"width": WIDTH, "height": HEIGHT}, "busy": self.app.acquiring(),
                 "capture": (latest.meta if latest is not None and getattr(latest, "pixels", None) else None),
+                "aux": self.app.aux_settings() if hasattr(self.app, "aux_settings") else None,     # saved image information (the refractive index for the live camera)
                 "live": live.status(cid) if live is not None else None}
 
     def frame_info(self, run, index=None):

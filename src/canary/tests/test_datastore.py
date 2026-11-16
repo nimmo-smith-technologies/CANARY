@@ -58,17 +58,18 @@ class DatastoreTests(unittest.TestCase):
         d = self.root / "r_aux"
         d.mkdir()
         for i in range(2):                       # real frames: the description is read from the TIFF's own tag
-            acquisition.write_tiff_gray8(d / frame(i), bytes(WIDTH * HEIGHT), "seq={};station_id=ST-07;note=dip 3;system_id=canary-22e5".format(i))
-        self.assertEqual(datastore.scan_run(d)["aux"], {"station_id": "ST-07", "note": "dip 3"})
+            acquisition.write_tiff_gray8(d / frame(i), bytes(WIDTH * HEIGHT),
+                                         "seq={};refractive_index=1.33;station_id=ST-07;note=dip 3;system_id=canary-22e5".format(i))
+        self.assertEqual(datastore.scan_run(d)["aux"], {"station_id": "ST-07", "note": "dip 3", "refractive_index": 1.33})
         d2 = self.root / "r_plain"
         d2.mkdir()
         acquisition.write_tiff_gray8(d2 / frame(0), bytes(WIDTH * HEIGHT), "seq=0;system_id=canary-22e5")
-        self.assertEqual(datastore.scan_run(d2)["aux"], {"station_id": "", "note": ""})
+        self.assertEqual(datastore.scan_run(d2)["aux"], {"station_id": "", "note": "", "refractive_index": None})     # frames from before the index
         self.make_run("r_fake", n=2)             # files that are not TIFFs, and a run with no frames
-        self.assertEqual(datastore.scan_run(self.root / "r_fake")["aux"], {"station_id": "", "note": ""})
+        self.assertEqual(datastore.scan_run(self.root / "r_fake")["aux"], {"station_id": "", "note": "", "refractive_index": None})
         d3 = self.root / "r_empty"
         d3.mkdir()
-        self.assertEqual(datastore.scan_run(d3)["aux"], {"station_id": "", "note": ""})
+        self.assertEqual(datastore.scan_run(d3)["aux"], {"station_id": "", "note": "", "refractive_index": None})
 
     def test_files_that_are_not_frames_or_events_are_not_counted(self):
         d = self.make_run("r1", n=2, events=False)

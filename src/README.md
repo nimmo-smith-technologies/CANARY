@@ -342,7 +342,7 @@ Data is fetched over WiFi, two ways:
 **Frame integrity.** Each frame carries its own metadata and SHA-256 in the TIFF
 `ImageDescription` tag, so a file stays checkable wherever it is copied:
 `seq=..;unix_ts=..;rate_hz=..;pixel_um=..;pressure_dbar=..;temperature_c=..;sensor_age_s=..;system_id=..;sha256=<hex>`
-(time, rate, the sensor's pixel pitch in micrometres, pressure, temperature and the system ID, `NA` where unavailable). The TIFF
+(time, rate, the sensor's pixel pitch in micrometres, pressure, temperature and the system ID, `NA` where unavailable). From a run started after 2026-11-15 the image information set on the Config page is also in it: `refractive_index=` (of the sample medium: 1.00 for air, 1.33 for water), and `station_id=` and `note=` when set; the Preview page takes the refractive index from the frames of a run. The TIFF
 resolution tags carry the same pixel pitch (pixels per centimetre); a captured PNG has it in a `pHYs` chunk and in its text. Files
 recorded before this was added have no `pixel_um` and their resolution tags say 72 per inch, which is not the sensor's. The hash covers the pixels followed by the text
 before `;sha256=`, so damage to any of them is detected. Baseline TIFF has no checksum of its own and readers ignore the
