@@ -23,3 +23,8 @@ fp-info-cache
 *.kicad_sch-bak
 *.kicad_pcb-bak
 .history/
+
+# KiCad fabrication output as plotted for a board order (a snapshot of whichever revision was ordered).
+# Gerbers meant for end users go in hardware/electronics/exports/gerbers/ at a tested revision.
+hardware/electronics/*/fabrication/
+hardware/electronics/*/*-gerbers.zip
