@@ -440,7 +440,7 @@ class CollimationService:
         if fit["at_limit"]:
             warnings.append("the fitted pitch is at the edge of the range the fit allows: check that this is the two-slit target and that it stands square to the beam")
         elif abs(fit["pitch_mm"] / collimation.SLIT_PITCH_MM - 1.0) * 100.0 > PITCH_WARN_PCT:
-            warnings.append("the pitch is {:.2f} mm, {:.0f} % from the design's {:.1f} mm".format(fit["pitch_mm"], (fit["pitch_mm"] / collimation.SLIT_PITCH_MM - 1.0) * 100.0, collimation.SLIT_PITCH_MM))
+            warnings.append("the pitch is {:.2f} mm, {:.0f} % from the expected {:.3f} mm".format(fit["pitch_mm"], (fit["pitch_mm"] / collimation.SLIT_PITCH_MM - 1.0) * 100.0, collimation.SLIT_PITCH_MM))
         if tilt_deg is not None and abs(tilt_deg) > TILT_WARN_DEG:
             warnings.append("the pattern is rotated {:.1f} degrees about the optical axis: check that the target is seated square in its groove (the rows are sheared to correct it)".format(tilt_deg))
         rejected = bool(fit["at_limit"] or fit["rms"] > RMS_REJECT_FRACTION * contrast)

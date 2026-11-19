@@ -32,7 +32,7 @@ LENS_APEX_FROM_FACE = 1.0                 # the collimator lens's apex is this f
 N_GROOVES = 8
 SPACINGS = tuple(range(SEP_STEPS, N_GROOVES))       # the camera flange's groove: 3 is the instrument's own 50 mm
 DEFAULT_SPACING = 6                       # the windows' outer faces would be 120.6 mm apart: a long baseline for the pitch ratio
-SLIT_PITCH_MM = 2.0                       # the target's slits (printed values are within a few per cent)
+SLIT_PITCH_MM = 1.984                     # the printed target's slit pitch (design 2.0 mm; fitted 1.9835 mm in the report of 2026-11-19)
 
 # ---- the collimator (collimator_v1.py) ---------------------------------------------------------------------------------------------------
 F_EFF_MM = 46.4                           # the lens's effective focal length at the laser's wavelength

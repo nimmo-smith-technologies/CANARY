@@ -293,8 +293,9 @@ class CollimateServiceTest(unittest.TestCase):
         self.assertEqual((info["width"], info["height"]), (640, 360))
         self.assertGreater(info["id"], 1)                               # a new frame each time the status is asked
         self.assertAlmostEqual(info["tilt_deg"], 1.0, delta=0.1)
-        self.assertAlmostEqual(info["lines"][0], 0.5 - 1.0 / (1280 * 0.003), places=6)     # half the slits' 2 mm spacing either side of the middle
-        self.assertAlmostEqual(info["lines"][1], 0.5 + 1.0 / (1280 * 0.003), places=6)
+        half = collimation.SLIT_PITCH_MM / 2.0 / (1280 * 0.003)                           # half the slits' spacing either side of the middle
+        self.assertAlmostEqual(info["lines"][0], 0.5 - half, places=6)
+        self.assertAlmostEqual(info["lines"][1], 0.5 + half, places=6)
         png = self.svc.preview_png
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">II", png[16:24]), (640, 360))
