@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited */
+/* The collimation page. Colours come from style.css's variables, so that the plots follow the light and dark schemes. */
+:root { --ok: #1f7a3d; --ok-bg: #e3f4e8; --close: #8a6100; --close-bg: #fff4d6; --bad-bg: #fde7e5; --plot-fit: #127a8c; --plot-data: #8896a5; }
+@media (prefers-color-scheme: dark) {
+  :root { --ok: #7fd49a; --ok-bg: #123322; --close: #f3c24a; --close-bg: #3a3012; --bad-bg: #3d1a18; --plot-fit: #4fb7c8; --plot-data: #7d8b99; }
+}
+main { max-width: 820px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0; }
+.row label { display: flex; align-items: center; gap: 8px; }
+select, input[type=number], input[type=text] { font: inherit; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; max-width: 100%; }
+input[type=number] { width: 5.5em; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.ok { color: var(--ok); font-weight: 600; }
+progress { width: 14em; max-width: 100%; vertical-align: middle; margin-right: 8px; }
+#jobbox { margin: 8px 0; }
+#msg { min-height: 1.4em; margin: 6px 0; }
+#msg.bad, .bad { color: var(--bad); }
+h3 { margin: 18px 0 6px; font-size: 0.95rem; color: var(--heading); }
+.tbl { width: 100%; border-collapse: collapse; margin: 10px 0 0; font-size: 0.95rem; }
+.tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr.warnrow td { border-bottom: 0; padding-top: 0; }
+.tbl td.collimated { color: var(--ok); font-weight: 600; }
+.tbl td.close { color: var(--close); font-weight: 600; }
+.tbl td.adjust { color: var(--bad); font-weight: 600; }
+.shotbox { margin: 14px 0; }
+.shotwrap { position: relative; width: 100%; margin: 10px 0 4px; line-height: 0; background: #000; border-radius: 6px; overflow: hidden; }
+.shotwrap img { width: 100%; height: auto; display: block; }
+.sline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid; transform: translateX(-1px); pointer-events: none; }
+.sline.s1 { border-color: #ff4d8d; }
+.sline.s2 { border-color: #19d3ff; }
+.verdict { margin: 0 0 10px; padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 1.05rem; border: 1px solid var(--line); }
+.verdict.collimated { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.verdict.close { background: var(--close-bg); color: var(--close); border-color: var(--warn-line); }
+.verdict.adjust { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+.advice { margin: 0 0 12px; font-size: 1.05rem; }
+#nums { margin: 14px 0 0; }
+.plot { margin: 6px 0 10px; }
+.plotsvg, .jigsvg { display: block; width: 100%; height: auto; }
+.cap { margin: 2px 0 12px; font-size: 0.85rem; color: var(--muted); }
+.pf { fill: none; stroke: var(--line); }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.tick, .axl, .gl, .tl, .ft, .note, .ptl { fill: var(--muted); font-size: 12px; font-family: inherit; }
+.axl { font-size: 12.5px; }
+.note { font-size: 12.5px; }
+.data { fill: none; stroke: var(--plot-data); stroke-width: 1.2; }
+.fitc, .fitline { fill: none; stroke: var(--plot-fit); stroke-width: 2; }
+.ideal { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.err { stroke: var(--text); stroke-width: 1.6; }
+.pt { fill: var(--accent); stroke: var(--text); stroke-width: 1.2; }
+.ptl { fill: var(--text); font-weight: 700; }
+.ctick { stroke: var(--accent); stroke-width: 2.2; }
+.band { fill: var(--ok-bg); opacity: 0.8; }
+/* the trough sketch */
+.trough { fill: var(--line); }
+.groove { fill: var(--card); }
+.fl { stroke: var(--text); stroke-width: 1.2; }
+.laserfl { fill: var(--heading); }
+.camfl { fill: var(--navy); }
+@media (prefers-color-scheme: dark) { .camfl { fill: #5d7790; } }
+.tg { fill: var(--muted); }
+.tg.done { fill: var(--ok); }
+.tg.on { fill: var(--accent); stroke: var(--text); stroke-width: 1; }
+.tl.on { fill: var(--text); font-weight: 700; font-size: 14px; }
+.gl, .ft { text-anchor: middle; }
+.tl { font-size: 11px; }
+@media print {
+  nav.tabs, #intro, #measure, #setup, #opencard, #viewbanner .row, #savecard .row, #turned, #turnedmsg, #reports { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { border: 0; padding: 0; }
+}

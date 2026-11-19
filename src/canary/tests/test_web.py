@@ -497,9 +497,9 @@ class AppAndServerTests(unittest.TestCase):
     def test_the_source_tree_holds_no_canary_artwork_or_trademark_wording(self):
         static = Path(server.STATIC_DIR)
         self.assertEqual(sorted(p.name for p in static.iterdir()),
-                         ["app.js", "common.js", "config.html", "config.js", "data.html", "data.js", "index.html", "preview.css", "preview.html",
-                          "preview.js", "style.css"])
-        for path in ("/", "/preview", "/data"):
+                         ["app.js", "collimate.css", "collimate.html", "collimate.js", "common.js", "config.html", "config.js", "data.html", "data.js", "index.html",
+                          "preview.css", "preview.html", "preview.js", "style.css"])
+        for path in ("/", "/preview", "/data", "/collimate"):
             page = self.req(path)[2].decode()
             self.assertIn('id="brand"', page)
             if path == "/preview":
@@ -511,6 +511,32 @@ class AppAndServerTests(unittest.TestCase):
                 self.assertNotIn("<svg", page)
             self.assertNotIn("trademark", page.lower())
             self.assertNotIn('id="ident"', page)
+
+    def test_the_collimation_page_is_served_and_its_api_checks_the_header_and_the_position(self):
+        for path, ctype in (("/collimate", "text/html"), ("/collimate.js", "text/javascript"), ("/collimate.css", "text/css")):
+            code, headers, body = self.req(path)
+            self.assertEqual(code, 200, path)
+            self.assertTrue(headers["Content-Type"].startswith(ctype), path)
+        for page in ("/", "/preview", "/data", "/collimate"):
+            self.assertNotIn('href="/collimate"', self.req(page)[2].decode(), page)           # not one of the tabs
+        config = self.req("/config")[2].decode()
+        self.assertEqual(config.count('href="/collimate"'), 1)                               # its own panel at the foot of the Config page
+        self.assertGreater(config.index('href="/collimate"'), config.index('id="wificard"'))
+        for name in ("openfile", "viewbanner", "viewclose"):
+            self.assertIn('id="%s"' % name, self.req("/collimate")[2].decode())
+        code, _, body = self.req("/api/collimate/info")
+        info = json.loads(body)
+        self.assertEqual(code, 200)
+        self.assertEqual(info["default_spacing"], 6)
+        self.assertEqual([s["spacing"] for s in info["spacings"]], [3, 4, 5, 6, 7])
+        self.assertEqual(json.loads(self.req("/api/collimate/status")[2])["measurements"], [])
+        self.assertEqual(self.req("/api/collimate/measure", "POST", headers={}, data=b"{}")[0], 403)          # no X-CANARY header
+        self.assertEqual(self.post_json("/api/collimate/measure", {"spacing": 6, "label": "9Z"})[0], 400)
+        self.assertEqual(self.post_json("/api/collimate/save", {})[0], 400)                                    # nothing to save
+        self.assertEqual(self.req("/api/collimate/preview.png")[0], 404)                                       # no preview frame yet
+        self.assertEqual(self.post_json("/api/collimate/measure", {"spacing": 6, "label": "0A"})[0], 400)       # no preview running
+        self.assertFalse(json.loads(self.req("/api/collimate/status")[2])["preview"]["active"])
+        self.assertEqual(self.req("/api/collimate/reports/..%2Fsettings.json")[0], 404)
 
     def test_each_page_links_to_the_others_and_the_image_and_data_sections_live_on_their_own_pages(self):
         status, preview_page, data = (self.req(p)[2].decode() for p in ("/", "/preview", "/data"))

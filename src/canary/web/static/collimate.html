@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANARY collimation</title>
+<meta name="theme-color" content="#f1f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1420" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/collimate.css">
+</head>
+<body>
+<header class="brand">
+  <h1 id="brand">CANARY</h1>
+  <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview">Preview</a><a href="/data">Data</a><a href="/config">Config</a></nav>
+</header>
+<main>
+  <p id="note" class="notice" role="status" hidden></p>
+
+  <section class="card" id="viewbanner" hidden>
+    <h2>Saved report</h2>
+    <p id="viewinfo"></p>
+    <div class="row">
+      <button type="button" id="viewprint" class="secondary" title="Print this report, or save it as a PDF">Print</button>
+      <button type="button" id="viewclose" class="secondary" title="Close the saved report and go back to the live page">Close the report</button>
+    </div>
+  </section>
+
+  <section class="card" id="intro">
+    <h2>Collimating the laser</h2>
+    <p>The collimator's focus screws set how far the fibre tip is from the lens, and with it whether the beam spreads, converges or is parallel. The two-slit target
+       is measured in two or more grooves of the flange trough: in a parallel beam the slit pattern has the same pitch everywhere, and the change of pitch with distance
+       gives the fibre's error and the turns of the screws that remove it.</p>
+    <p class="muted small">Needs the flange trough with the laser flange (collimator fitted) in groove 0 and the camera flange in the groove chosen below, both without their windows and
+       tubes, and the two-slit target. The laser is switched on only while the live preview runs; a measurement stops it when its frames are taken.</p>
+  </section>
+
+  <section class="card" id="setup">
+    <h2>1 &middot; Set up the trough</h2>
+    <div class="row">
+      <label>Camera flange in groove
+        <select id="spacing" title="The camera flange's groove. A longer distance between the flanges makes the measurement more sensitive; 3 is the instrument's own 50 mm sample path."></select>
+      </label>
+      <span id="gap" class="muted"></span>
+    </div>
+    <div id="jig" class="jig" role="img" aria-label="The trough's grooves with the flanges and the target position"></div>
+    <p id="jigtext" class="muted small"></p>
+  </section>
+
+  <section class="card" id="measure">
+    <h2>2 &middot; Measure</h2>
+    <p id="instr"></p>
+    <div class="row">
+      <label>Target in groove
+        <select id="pos" title="The target groove to measure. The nearest and the furthest from the sensor give the best sensitivity; a position between them adds a check."></select>
+      </label>
+      <label>Frames
+        <input id="frames" type="number" min="5" max="100" step="1" title="Frames averaged in each measurement (5 frames a second)">
+      </label>
+    </div>
+    <div class="shotbox">
+      <div class="row">
+        <button type="button" id="pvstart" class="secondary" title="Switch on the camera and the laser to see the slit pattern live, for aligning the target and the camera before measuring">Start live preview</button>
+        <button type="button" id="pvstop" class="secondary" hidden title="Stop the preview and switch the laser off">Stop preview</button>
+        <span id="pvmsg" class="muted small"></span>
+      </div>
+      <div id="pvwrap" class="shotwrap" hidden>
+        <img id="pvimg" alt="The camera's live view of the slit pattern with two lines marking where the slits should lie">
+        <div class="sline s1" id="sl1"></div><div class="sline s2" id="sl2"></div>
+      </div>
+      <p id="pvtext" class="muted small"></p>
+    </div>
+    <div class="row">
+      <button type="button" id="go" title="Take the frames from the running preview (the laser and the preview then stop) and fit the slit pattern">Measure</button>
+      <button type="button" id="stop" class="secondary" hidden title="Stop the measurement and switch the laser off">Cancel</button>
+    </div>
+    <div id="jobbox" hidden>
+      <progress id="prog" max="1" value="0"></progress>
+      <span id="jobmsg" class="muted" role="status"></span>
+    </div>
+    <p id="msg" class="muted" role="status"></p>
+  </section>
+
+  <section class="card" id="mcard" hidden>
+    <h2>Measurements</h2>
+    <table id="mtable" class="tbl">
+      <thead><tr><th>Groove</th><th>Distance</th><th>Pitch</th><th>Rotation</th><th>Fit</th><th></th></tr></thead>
+      <tbody id="mlist"></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="resultcard" hidden>
+    <h2>Result</h2>
+    <p id="verdict" class="verdict" role="status"></p>
+    <p id="advice" class="advice"></p>
+    <div class="row">
+      <button type="button" id="turned" title="Keep the nearest position's measurement and drop the others: after the screws are turned, the far position is measured again">Screws turned: measure again</button>
+      <span id="turnedmsg" class="muted"></span>
+    </div>
+    <dl id="nums"></dl>
+    <h3>Pitch against distance</h3>
+    <div id="plotpitch" class="plot"></div>
+    <h3>Slit patterns and fits</h3>
+    <div id="plotprof" class="plot"></div>
+    <div id="histbox" hidden>
+      <h3>Rounds</h3>
+      <div id="plothist" class="plot"></div>
+      <table id="htable" class="tbl"><thead><tr><th>Round</th><th>Pair</th><th>Far / near</th><th>Fibre error</th><th>Result</th></tr></thead><tbody id="hlist"></tbody></table>
+    </div>
+  </section>
+
+  <section class="card" id="savecard" hidden>
+    <h2>Report</h2>
+    <div class="row">
+      <label>Note <input id="savenote" type="text" maxlength="200" placeholder="collimator serial number, comments" size="30"></label>
+      <button type="button" id="save" class="secondary" title="Save the report with its measurements as a file on the instrument">Save report</button>
+      <button type="button" id="print" class="secondary" title="Print the page, or save it as a PDF">Print</button>
+      <button type="button" id="reset" class="secondary" title="Throw the measurements away and start again">Start again</button>
+    </div>
+    <p id="savemsg" class="muted" role="status"></p>
+    <div id="reports"></div>
+  </section>
+
+  <section class="card" id="opencard">
+    <h2>Open a saved report</h2>
+    <p class="muted small">A saved report is shown without the camera or the laser: pick the file downloaded from the instrument, or one still stored on it.</p>
+    <div class="row">
+      <label>File <input id="openfile" type="file" accept=".json,application/json"></label>
+    </div>
+    <div id="openlist"></div>
+    <p id="openmsg" class="muted" role="status"></p>
+  </section>
+</main>
+<footer><p id="notice-text"></p></footer>
+<script src="/common.js"></script>
+<script src="/collimate.js"></script>
+</body>
+</html>

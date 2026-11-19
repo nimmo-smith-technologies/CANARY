@@ -52,6 +52,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 button.secondary { min-height: 40px; padding: 0 16px; background: transparent; color: var(--text);
   border: 1px solid var(--muted); font-weight: 600; }
 button.secondary:hover:not(:disabled) { background: var(--line); }
+a.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; font-weight: 700; color: var(--accent-text); background: var(--accent); border-radius: 8px; text-decoration: none; }
+a.btn:hover { background: var(--accent-hover); }
 button.linkbtn { min-height: 0; padding: 0; margin-left: 6px; background: none; border: 0; color: var(--heading);
   font-weight: 600; text-decoration: underline; cursor: pointer; }
 button.linkbtn:hover:not(:disabled) { background: none; opacity: 0.8; }

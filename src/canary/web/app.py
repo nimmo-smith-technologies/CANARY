@@ -22,6 +22,7 @@ import storage
 from camera_lock import CameraBusy
 from hardware import RATES_HZ, Hardware, check_rate
 from web.branding import Branding
+from web.collimate import CollimationService
 from web.live import LiveCamera
 from web.preview import PreviewService
 
@@ -135,6 +136,7 @@ class WebApp:
         self.live = LiveCamera(live_hw_factory or getattr(grabber, "hw_factory", None) or Hardware, lock_path,
                                settle=getattr(grabber, "settle", None), battery=self._battery_mv,
                                settings=self.optics_settings, **(live_limits or {}))
+        self.collimate = CollimationService(self.live, defaults=lambda: self.preview.defaults)
 
     def status(self):
         out = dict(self.collector.collect())

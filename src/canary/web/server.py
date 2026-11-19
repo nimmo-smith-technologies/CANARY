@@ -2,7 +2,7 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
-The CANARY web interface (issue #27): three pages (status, preview, data). The status page shows the
+The CANARY web interface (issue #27): the status, preview, data, config and collimation pages. The status page shows the
 instrument's state and sets its clock; the preview page takes a triggered image and reconstructs it, or a recorded
 frame, one plane at a time (issue #40); the data page lists, downloads and deletes recorded runs. Python standard
 library only (the board has no internet to install anything from), apart from the preview, which imports numpy and
@@ -22,6 +22,16 @@ Endpoints:
     GET  /api/preview/live/status  JSON: the live camera's state, frame rate and background statistics (?cid=)
     POST /api/preview/live/start|stop|background  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
                                  "action": record or clear); needs X-CANARY: 1; 409 if another connection has it
+    GET  /collimate              the collimation page (and /collimate.js, /collimate.css): measures the slit target's pitch at two or more positions with the laser
+                                 on and reports how well the beam is collimated and how to turn the collimator's screws (issue #5; collimate.py, collimation.py)
+    GET  /api/collimate/preview.png the live preview's latest frame (stretched, at half size; the page polls it while the preview runs)
+    GET  /api/collimate/info|status  JSON: the target positions and constants; the measurement in progress, the measurements, the report and the rounds so far
+    POST /api/collimate/preview-start|preview-stop  start the camera with the laser as a live preview for the alignment check (409 if the camera is in use), or stop it;
+                                 a measurement needs the preview running and stops it when its frames are taken
+    POST /api/collimate/measure  {"spacing": 3 to 7, "label": "0A", "frames": n} start a measurement (laser on for about 15 s; 409 if the camera is in use);
+                                 /cancel, /new-round (the screws were turned: keep the nearest position), /reset, /save ({"note"}: the report as JSON in
+                                 /var/lib/canary/collimation); all need X-CANARY: 1
+    GET  /api/collimate/reports/NAME.json  a saved report
     GET  /api/branding           JSON: title, notice, which logo is in use
     GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
     GET  /download/<run>.zip     a run as a zip, compressed while it is sent; ?from=N&to=M limits the frames
@@ -89,7 +99,10 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/config.js": ("config.js", "text/javascript; charset=utf-8"),
           "/preview": ("preview.html", "text/html; charset=utf-8"),
           "/preview.js": ("preview.js", "text/javascript; charset=utf-8"),
-          "/preview.css": ("preview.css", "text/css; charset=utf-8")}
+          "/preview.css": ("preview.css", "text/css; charset=utf-8"),
+          "/collimate": ("collimate.html", "text/html; charset=utf-8"),
+          "/collimate.js": ("collimate.js", "text/javascript; charset=utf-8"),
+          "/collimate.css": ("collimate.css", "text/css; charset=utf-8")}
 
 
 _IP_RE = re.compile(r"^[0-9a-fA-F:.]{2,45}$")
@@ -147,6 +160,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._send(200, body, ctype, cache="no-cache")
             if path.startswith("/api/preview/"):
                 return self._preview(path, urlsplit(self.path).query)
+            if path.startswith("/api/collimate/"):
+                return self._collimate_get(path)
             if path == "/api/optics":
                 return self._json(200, {"ok": True, "optics": app.optics_settings(), "defaults": optics.DEFAULTS,
                                         "limits": {k: list(v) for k, v in optics.LIMITS.items()}})
@@ -212,6 +227,64 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except Exception as exc:
                 return self._json(500, {"ok": False, "error": "the preview failed: {}".format(exc)})
 
+        def _collimate_get(self, path):
+            cl = app.collimate
+            try:
+                if path == "/api/collimate/info":
+                    return self._json(200, cl.info())
+                if path == "/api/collimate/status":
+                    return self._json(200, cl.status())
+                if path == "/api/collimate/preview.png":
+                    png = cl.preview_png
+                    if png is None:
+                        return self._json(404, {"ok": False, "error": "no preview frame yet"})
+                    return self._send(200, png, "image/png")
+                if path.startswith("/api/collimate/reports/"):
+                    body = Path(cl.report_path(unquote(path[len("/api/collimate/reports/"):]))).read_bytes()
+                    return self._send(200, body, "application/json", headers=[("Content-Disposition", 'attachment; filename="{}"'.format(unquote(path.rsplit("/", 1)[1])))])
+                return self._json(404, {"ok": False, "error": "not found"})
+            except FileNotFoundError:
+                return self._json(404, {"ok": False, "error": "no such report"})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "the collimation service failed: {}".format(exc)})
+
+        def _collimate_post(self, action, body):
+            """Start a measurement, cancel it, start a new round, reset, or save the report."""
+            cl = app.collimate
+            try:
+                req = json.loads(body.decode() or "{}")
+                if not isinstance(req, dict):
+                    raise ValueError("the request must be an object")
+                if action == "measure":
+                    cl.measure(req.get("spacing"), req.get("label"), req.get("frames"))
+                elif action == "preview-start":
+                    cl.preview_start()
+                elif action == "preview-stop":
+                    cl.preview_stop()
+                elif action == "cancel":
+                    cl.cancel()
+                elif action == "new-round":
+                    cl.new_round()
+                elif action == "reset":
+                    cl.reset()
+                elif action == "save":
+                    name = cl.save(req.get("note", ""))
+                    app.log("collimation report {} saved for {}".format(name, self.address_string()))
+                    return self._json(200, {"ok": True, "name": name, "reports": cl.reports()})
+                else:
+                    return self._json(404, {"ok": False, "error": "not found"})
+                return self._json(200, {"ok": True, "status": cl.status()})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except preview.PreviewUnavailable as exc:
+                return self._json(503, {"ok": False, "error": str(exc)})
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the report could not be saved: {}".format(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "the collimation service failed: {}".format(exc)})
+
         def do_DELETE(self):
             path = urlsplit(self.path).path
             if not path.startswith("/api/runs/"):
@@ -238,7 +311,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             if length > 4096:
                 self.close_connection = True
             if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
-                            "/api/preview/live/background"):
+                            "/api/preview/live/background") and not path.startswith("/api/collimate/"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
                 # a page on another site cannot add this header without a CORS preflight, which is refused
@@ -261,6 +334,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._acquisition(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/preview/live/"):
                 return self._live(path.rsplit("/", 1)[1], body)
+            if path.startswith("/api/collimate/"):
+                return self._collimate_post(path.rsplit("/", 1)[1], body)
             try:
                 meta = app.capture()
             except CameraBusy as exc:
@@ -528,6 +603,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        app.collimate.cancel()
         app.live.shutdown()      # the camera and its triggers must not be left on
         server.server_close()
 
