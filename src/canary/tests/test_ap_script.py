@@ -92,8 +92,9 @@ class ApScriptTests(unittest.TestCase):
             self.assertEqual(self.limit_line(r.stdout), "# transmit power limit: 10 dBm", bad)
             self.assertIn("invalid TXPOWER_DBM", r.stderr)
 
-    def start(self, iw_script, phy="phy3"):
-        """Run the script for real with a fake iw and a hostapd that does nothing; returns (result, iw calls)."""
+    def start(self, iw_script, phy="phy3", hostapd="/bin/true"):
+        """Run the script for real with a fake iw and a hostapd that does nothing; returns (result, iw calls, without the
+        'iw phy X info' queries of the access-point check)."""
         calls = self.dir / "iw_calls"
         iw = self.dir / "iw"
         iw.write_text("#!/bin/sh\necho \"$@\" >> %s\n%s\n" % (calls, iw_script))
@@ -101,9 +102,10 @@ class ApScriptTests(unittest.TestCase):
         if phy:
             (self.dir / "net" / "wlan0" / "phy80211").mkdir(exist_ok=True)
             (self.dir / "net" / "wlan0" / "phy80211" / "name").write_text(phy + "\n")
-        env = dict(self.env, CANARY_IW=str(iw), CANARY_HOSTAPD="/bin/true", CANARY_AP_RETRY_DELAY="0")
+        env = dict(self.env, CANARY_IW=str(iw), CANARY_HOSTAPD=str(hostapd), CANARY_AP_RETRY_DELAY="0")
         r = subprocess.run([str(SCRIPT), "wlan0"], env=env, capture_output=True, text=True)
-        return r, (calls.read_text().splitlines() if calls.exists() else [])
+        raw = calls.read_text().splitlines() if calls.exists() else []
+        return r, [x for x in raw if not x.endswith(" info")]
 
     def test_the_sar_limit_is_applied_in_quarter_dbm_before_hostapd_starts(self):
         r, calls = self.start("exit 0")
@@ -137,6 +139,46 @@ class ApScriptTests(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertIn("no wiphy found", r.stderr)
 
+
+    INFO_WITH_AP = r"""case "$*" in *" info") printf 'Wiphy phy3\n\tSupported interface modes:\n\t\t * IBSS\n\t\t * managed\n\t\t * AP\n\t\t * AP/VLAN\n\tBand 1:\n'; exit 0;; esac; exit 0"""
+    INFO_WITHOUT_AP = r"""case "$*" in *" info") printf 'Wiphy phy3\n\tSupported interface modes:\n\t\t * managed\n\t\t * monitor\n\t\t * AP/VLAN\n\tBand 1:\n'; exit 0;; esac; exit 0"""
+
+    def marker_hostapd(self):
+        marker = self.dir / "hostapd_ran"
+        script = self.dir / "hostapd"
+        script.write_text("#!/bin/sh\ntouch %s\n" % marker)
+        script.chmod(0o755)
+        return script, marker
+
+    def test_a_driver_that_lists_ap_mode_starts_normally(self):
+        script, marker = self.marker_hostapd()
+        r, calls = self.start(self.INFO_WITH_AP, hostapd=script)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(marker.exists())
+        self.assertEqual(calls, ["phy phy3 set sar_specs 0 0:40"])
+
+    def test_a_driver_without_ap_mode_stops_with_status_78_and_one_clear_message(self):
+        script, marker = self.marker_hostapd()
+        r, calls = self.start(self.INFO_WITHOUT_AP, hostapd=script)
+        self.assertEqual(r.returncode, 78, r.stderr)
+        self.assertFalse(marker.exists())
+        self.assertEqual(calls, [])                                  # the power limit is not tried either
+        self.assertIn("cannot run an access point", r.stderr)
+        self.assertIn("managed,monitor,AP/VLAN", r.stderr)
+        self.assertEqual(r.stderr.count("cannot run an access point"), 1)
+
+    def test_unreadable_interface_modes_leave_the_decision_to_hostapd(self):
+        script, marker = self.marker_hostapd()
+        r, calls = self.start("exit 1", hostapd=script)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(marker.exists())
+        r2, _ = self.start("exit 0", hostapd=script)                # iw prints no modes at all
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+
+    def test_the_service_does_not_restart_after_status_78(self):
+        unit = (SCRIPT.parent / "canary-ap.service").read_text()
+        self.assertIn("RestartPreventExitStatus=78", unit)
+        self.assertIn("Restart=on-failure", unit)
 
 
 if __name__ == "__main__":

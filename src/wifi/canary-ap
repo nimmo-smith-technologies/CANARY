@@ -27,6 +27,12 @@
 # An invalid value is replaced by its default (logged), so a bad edit
 # cannot leave the instrument without a network.
 #
+# Exit status 78: the interface's driver cannot run an access point (AP is not among
+# the wiphy's supported interface modes, as for the in-kernel rtl8xxxu driver). hostapd
+# would fail at once and be restarted over and over, so the service excludes this
+# status from its restarts (RestartPreventExitStatus=78) and the reason is logged once.
+# If the modes cannot be read the script goes on and hostapd decides.
+#
 # CANARY_WIFI_CONF, CANARY_AP_RUN, CANARY_NET_DIR and CANARY_BRAND_CONF override
 # the config path, the runtime directory, /sys/class/net and the brand file;
 # CANARY_IW, CANARY_HOSTAPD and CANARY_AP_RETRY_DELAY override the iw and hostapd
@@ -153,6 +159,21 @@ apply_txpower() {
 	return 0
 }
 
+# Stop, with status 78 and one clear message, if the wiphy lists its supported interface modes and AP is not one of them.
+# No wiphy, an iw that fails or prints no modes counts as unknown: carry on and let hostapd decide.
+check_ap_mode() {
+	local phy="" info modes
+	[ -r "$NET_DIR/$IFACE/phy80211/name" ] && phy="$(cat "$NET_DIR/$IFACE/phy80211/name")"
+	[ -n "$phy" ] || return 0
+	info="$("$IW" phy "$phy" info 2>/dev/null)" || return 0
+	modes="$(printf '%s\n' "$info" | awk '/Supported interface modes:/ {f=1; next} f && /^[[:space:]]*\*/ {print; next} f {exit}')"
+	[ -n "$modes" ] || return 0
+	if ! printf '%s\n' "$modes" | grep -qE '^[[:space:]]*\*[[:space:]]+AP[[:space:]]*$'; then
+		warn "the driver of $IFACE ($phy) cannot run an access point (supported interface modes: $(printf '%s\n' "$modes" | sed 's/^[[:space:]]*\*[[:space:]]*//' | paste -sd, -)); use a WiFi dongle that supports it, as listed in the build guide"
+		exit 78
+	fi
+}
+
 CONFIG="interface=$IFACE
 driver=nl80211
 ssid=$SSID
@@ -173,6 +194,7 @@ if [ "$DRY" = 1 ]; then
 	exit 0
 fi
 
+check_ap_mode
 mkdir -p "$RUN"
 ( umask 077; echo "$CONFIG" > "$RUN/hostapd.conf" )
 apply_txpower
