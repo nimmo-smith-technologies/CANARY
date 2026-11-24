@@ -4,8 +4,9 @@
 #
 # Trims the stock image of what the instrument does not use (issue #38): services that are not needed or that expose the
 # instrument on its WiFi, and the unlimited journal. Only the safe items from the audit; nothing is uninstalled, so
-# everything is reversible with untrim.sh. The boot entries, packages, ufw, bb-usb-gadgets (the USB tether entry needs it)
-# and the services the instrument runs are left alone. Idempotent. Run on the board, as root (called by install.sh):
+# everything is reversible with untrim.sh. The USB gadget services are switched off only in the boot entry where USB0 is a host (the
+# tether entry keeps them). The boot entries and packages are handled by tidy-boot.py and purge-packages.sh; the
+# services the instrument runs are left alone. Idempotent. Run on the board, as root (called by install.sh):
 #     sudo ./trim.sh
 #     DRY_RUN=1 ./trim.sh        # prints what it would do, and needs no root
 
@@ -38,12 +39,24 @@ run systemctl restart systemd-resolved
 
 echo "  - services off (not used here; nothing is uninstalled)"
 for unit in cockpit.socket gpsd.socket bluetooth.service unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer \
-		dpkg-db-backup.timer man-db.timer e2scrub_all.timer e2scrub_reap.service; do
+		dpkg-db-backup.timer man-db.timer e2scrub_all.timer e2scrub_reap.service ufw.service wtmpdb-update-boot.service \
+		console-setup.service keyboard-setup.service getty@tty1.service; do
 	if have "$unit"; then
 		echo "    $unit: $(systemctl is-enabled "$unit" 2>&1 | head -1) -> disabled"
 		run systemctl disable --now "$unit"
 	fi
 done
+
+echo "  - USB gadget services off where USB0 is a host (kernel command line canary.usb=host, set by tidy-boot.py)"
+for unit in bb-usb-gadgets.service serial-getty@ttyGS0.service; do
+	run mkdir -p "/etc/systemd/system/$unit.d"
+	if [ "$DRY_RUN" = 1 ]; then
+		echo "    would write /etc/systemd/system/$unit.d/canary-host.conf"
+	else
+		printf '# SPDX-License-Identifier: GPL-3.0-or-later\n# Not in the boot entry where USB0 is a host (the WiFi dongle): there the gadget cannot work.\n[Unit]\nConditionKernelCommandLine=!canary.usb=host\n' > "/etc/systemd/system/$unit.d/canary-host.conf"
+	fi
+done
+run systemctl daemon-reload
 
 echo "  - default target multi-user (no display is fitted)"
 run systemctl set-default multi-user.target

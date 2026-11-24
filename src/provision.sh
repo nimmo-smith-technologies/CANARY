@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS=12
+STEPS=14
 n=0
 
 step() {
@@ -65,6 +65,12 @@ step "Status LEDs (src/leds)"
 
 step "Data store and read-only SFTP account (src/data)"
 "$DIR/data/install.sh"
+
+step "Boot menu: only the CANARY entries (src/system/tidy-boot.py)"
+"$DIR/system/tidy-boot.py"
+
+step "Unused stock packages (src/system/purge-packages.sh)"
+"$DIR/system/purge-packages.sh"
 
 echo
 echo "Provisioning complete. Reboot to apply the overlays: sudo reboot"

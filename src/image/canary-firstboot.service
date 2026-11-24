@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+[Unit]
+Description=CANARY first boot: provision this card (issue #38)
+After=bbbio-set-sysconf.service local-fs.target
+Wants=bbbio-set-sysconf.service
+ConditionPathExists=!/var/lib/canary-image/firstboot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/canary-firstboot
+TimeoutStartSec=3600
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

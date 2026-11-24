@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Packages of the stock BeagleBoard.org image that the instrument does not use (issue #38), for system/purge-packages.sh.
+# One package per line; "+" marks a package that is expected to go with the others because it depends on them (the
+# script refuses to run if anything else would be removed). From the dependency data of the pinned image
+# (Debian 13.3, 646 packages): nothing the instrument runs depends on any of these; about 2.1 GB is freed.
+# Kept on purpose: ti-pru-cgt-v2.3 (builds the PRU firmware), firmware-realtek (the WiFi dongle's firmware), gcc, cpp and make
+# (the overlay and PRU builds), git and python3-pip (field debugging), ufw (disabled, not removed).
+
+# stock web IDE and flow editor (services already disabled)
+bb-code-server
+bb-node-red-installer
+
+# compilers and their libraries nothing here uses (a Rust toolchain, clang and LLVM 19)
+cargo
+rustc
+libstd-rust-dev
+libstd-rust-1.85
+rust-llvm
+clang-19
+clang-tools-19
+libclang-rt-19-dev
+libclang-common-19-dev
+libclang-cpp19
+libclang1-19
+llvm-19
+llvm-19-linker-tools
++llvm-19-runtime
++llvm-19-tools
+llvm-19-dev
+lld-19
+libllvm19
+libz3-4
++libz3-dev
+
+# firmware for hardware the instrument does not have (the dongle's is firmware-realtek, which stays)
+firmware-iwlwifi
+firmware-atheros
+firmware-mediatek
+firmware-brcm80211
+ti-sgx-24.2-am62-ddx-um
+ti-zephyr-firmware

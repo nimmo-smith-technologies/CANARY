@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Runs once, at the first boot of a card written by build-card.sh (issue #38): puts the source tree in the canary user's home,
+# mounts the data partition, runs provision.sh, installs the WiFi dongle's driver module and reboots. The result is logged in
+# /var/log/canary-firstboot.log. If a step fails the script stops without rebooting and the service shows as failed
+# (journalctl -u canary-firstboot); it is not repeated until the stamp is removed and the service started again.
+
+set -euo pipefail
+
+PAYLOAD=/var/lib/canary-image
+STAMP=$PAYLOAD/firstboot.done
+LOG=/var/log/canary-firstboot.log
+USER_NAME=canary
+
+exec > >(tee -a "$LOG") 2>&1
+step() { echo; echo "[$(date -u +%H:%M:%S)] $*"; }
+trap 'echo "canary-firstboot: FAILED at line $LINENO (see above); no reboot" >&2' ERR
+
+step "waiting for the $USER_NAME account (created at boot from sysconf.txt)"
+for _ in $(seq 1 60); do
+	id "$USER_NAME" > /dev/null 2>&1 && break
+	sleep 1
+done
+id "$USER_NAME" > /dev/null
+
+step "mounting the data partition (label canary-data) at /srv/canary/data"
+mkdir -p /srv/canary/data
+mountpoint -q /srv/canary/data || mount /srv/canary/data
+mountpoint -q /srv/canary/data
+
+step "installing the source tree in ~$USER_NAME/canary-src"
+HOME_DIR="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+rm -rf "$HOME_DIR/canary-src"
+cp -a "$PAYLOAD/src" "$HOME_DIR/canary-src"
+chown -R "$USER_NAME:$(id -gn "$USER_NAME")" "$HOME_DIR/canary-src"
+
+step "provision.sh (several minutes: it builds the PRU firmware)"
+"$HOME_DIR/canary-src/provision.sh"
+
+if [ -f "$PAYLOAD/8188eu.ko" ]; then
+	step "WiFi dongle driver module"
+	"$HOME_DIR/canary-src/wifi/install-driver.sh" "$PAYLOAD/8188eu.ko"
+else
+	step "no 8188eu.ko in the payload: the dongle's driver is not installed"
+fi
+
+step "storage after the first boot"
+df -h / /srv/canary/data
+
+touch "$STAMP"
+systemctl disable canary-firstboot.service
+step "done; rebooting to apply the overlays"
+sync
+systemctl reboot
