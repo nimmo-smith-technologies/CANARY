@@ -20,7 +20,7 @@ Three printed parts (the collar as version 0):
           X = 20.5, 1.0 mm from the window. Print with the ring's rear face down: the cone is the only overhang and needs no support.
   tube    as version 0 with: the spigot 5.5 mm longer (the ring takes 4.4 mm of the cell's length and the clamp lugs stand 1.5 mm off it); the clamp screws at
           radius 18.75 instead of 17.05, so that the nuts sit outside the core (loaded from the front) rather than in slots; two vent holes of 3.5 mm
-          through the front lugs' plate (top and bottom) so that the air between the fibre and the lens is open to the housing. Print front face down.
+          through the front lugs' plate (top and bottom) so that the air between the fibre and the lens is open to the housing. Print rear face down.
   collar  collimator_v0.py's collar with its three lugs at the new screw angles (collimator_v1_collar.stl; the connector seat and everything else as version 0).
 
 The unit (lens in the cell, tube clamped to the cell with the nuts in the ring, collar and connector on) goes into the flange from behind and is held by 4 x M3 x 8
@@ -349,7 +349,7 @@ def main():
     print_dir = os.path.join(OUT_STL, "print")
     os.makedirs(print_dir, exist_ok=True)
     # print orientations: cell with the ring's rear face down (the optical axis up: -90 about Y puts the rear at the bed... see below), tube front face down
-    rotations = {"cell": -90.0, "tube": 90.0, "collar": -90.0}
+    rotations = {"cell": -90.0, "tube": -90.0, "collar": -90.0}
     for name, angle in rotations.items():
         sh = parts[name].copy()
         sh.rotate(V(0, 0, 0), V(0, 1, 0), angle)

@@ -417,8 +417,8 @@ def main():
     t, b = overhangs(os.path.join(OUT_STL, "laser_cage.stl"), X0, -1)
     print("cage overhang area %.0f mm2; by X (10 mm bins): %s" % (t, bins_text(b)))
     print("largest overhang clusters (X, Y, Z in 6 mm cells: mm2): " + "; ".join("(%d,%d,%d): %.0f" % (k[0], k[1], k[2], v) for k, v in overhang_clusters(os.path.join(OUT_STL, "laser_cage.stl"), X0, -1)))
-    add("laser_clamp", mclamp, "laser_clamp.stl")
-    add("board_clamp", bclamp, "laser_board_clamp.stl")
+    add("laser_clamp", mclamp, "laser_clamp.stl", "laser_module_clamp_print.stl", +1)         # rear face on the bed
+    add("board_clamp", bclamp, "laser_board_clamp.stl", "laser_board_clamp_print.stl", +1)   # rear face on the bed
     for name, s in others.items():
         add(name.replace(" ", "_"), s)
     doc.recompute()

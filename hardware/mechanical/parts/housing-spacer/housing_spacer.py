@@ -352,8 +352,9 @@ def print_spine(shape):
 
 
 def print_ring(shape):
-    """Axis up, one end face on the bed."""
+    """Axis up, the wider front face (the end that goes on first towards the flange) on the bed: the outside tapers in as it grows, so nothing overhangs."""
     s = shape.copy()
+    s.rotate(V(0, 0, 0), V(0, 1, 0), 180.0)
     b = s.optimalBoundingBox(True, False)
     s.translate(V(-(b.XMin + b.XMax) / 2.0, -(b.YMin + b.YMax) / 2.0, -b.ZMin))
     return s

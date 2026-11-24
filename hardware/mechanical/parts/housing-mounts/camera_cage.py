@@ -204,8 +204,7 @@ def main():
     # print copy: ring on the bed
     print_dir = os.path.join(OUT_STL, "print")
     os.makedirs(print_dir, exist_ok=True)
-    sh = parts["cage"].copy()
-    sh.rotate(V(0, 0, 0), V(1, 0, 0), 180.0)
+    sh = parts["cage"].copy()                                           # as drawn: the continuous ring (Z -3 to 0) is the lowest part, so it is on the bed and the posts rise from it
     bb = sh.BoundBox
     sh.translate(V(-(bb.XMin + bb.XMax) / 2.0, -(bb.YMin + bb.YMax) / 2.0, -bb.ZMin))
     obj = doc.addObject("Part::Feature", "cage_print")

@@ -14,10 +14,10 @@ Holes for M3 screws are 3.6 mm in diameter.
 | File | Quantity | Note |
 |------|----------|------|
 | `laser-housing/laser_frame.stl` | 1 | front face on the bed (built towards -X) |
-| `laser-housing/laser_module_clamp.stl` | 1 | lower half of the laser-module clamp |
-| `laser-housing/laser_board_clamp.stl` | 1 | holds the driver board's rear end |
+| `laser-housing/laser_module_clamp.stl` | 1 | rear face down; lower half of the laser-module clamp |
+| `laser-housing/laser_board_clamp.stl` | 1 | rear face down; holds the driver board's rear end |
 | `laser-housing/collimator_cell.stl` | 1 | ring's rear face down |
-| `laser-housing/collimator_tube.stl` | 1 | front face down; screw lugs at 110, 230 and 350 degrees |
+| `laser-housing/collimator_tube.stl` | 1 | rear face down; screw lugs at 110, 230 and 350 degrees |
 | `laser-housing/collimator_collar.stl` | 1 | rear face down |
 
 ## Camera housing
@@ -25,7 +25,7 @@ Holes for M3 screws are 3.6 mm in diameter.
 | File | Quantity | Note |
 |------|----------|------|
 | `camera-housing/camera_mount.stl` | 1 | X = 0 face (the bulkhead end) on the bed |
-| `camera-housing/camera_cage.stl` | 1 | holds the camera board behind the window |
+| `camera-housing/camera_cage.stl` | 1 | continuous ring on the bed, the posts for the camera screws rising from it |
 | `camera-housing/camera_sensor_retainer.stl` | 1 | goes on the camera board's sensor side |
 
 ## Both housings
@@ -40,7 +40,7 @@ Holes for M3 screws are 3.6 mm in diameter.
 | File | Quantity | Note |
 |------|----------|------|
 | `external/spacer_spine_50mm.stl` | 2 | on its side; solid |
-| `external/spacer_lock_ring.stl` | 2 | flat, so the filament runs round the ring |
+| `external/spacer_lock_ring.stl` | 2 | wider front face down, so the filament runs round the ring and nothing overhangs |
 | `external/lifting_clamp.stl` | 2 | one per housing; on its lower face, axis up |
 | `external/spacer_spine_25mm_optional.stl` | 2 (optional) | the short spine, for clear water; used instead of the 50 mm one's pair |
 
