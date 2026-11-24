@@ -1,0 +1,408 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+"""
+Housing spacer (issue #21): the external frame that holds the laser and camera housings rigidly facing each other across the sample volume. Two identical SPINES (one each side of the beam, along
+the flange lugs) and two identical LOCK RINGS. Parametric: GAP is the distance between the windows' outer faces (50 mm for the instrument; a longer spine suits clearer water).
+Replaces the first designs (housing_spacer_simple_50mm and housing_spacer_lock_ring; never printed), which are no longer in the repository. New here: two spines, one each side; the ring
+encloses the spines' threads from behind and does not bear on the flange, so it has to pass only the tube (radius 29.5) and the rear flange (31.75).
+
+Frame: Z is the housings' axis, 0 at the LEFT window's outer face and +Z towards the right window (the other is at Z = GAP). The spine shown is the one at +X; the one at -X is the same part turned
+180 degrees about Z. Y is along the flange lugs' width (the lugs are horizontal, along X; the spines are horizontal and the sample volume is open above and below).
+
+Flange (read from the vendor CAD, as in test-jigs/flange_trough.py): window 6.35 thick on the flange's face; collar radius 29.0, 7.9 long (behind the window); two lugs on the window side of the collar, reach
+31.75, 14.2 wide, 6.0 thick; the acrylic tube (radius 29.5, from the assembly) starts behind the collar.
+
+SPINE  a strap between the windows (X from R_IN to R_OUT, never closer to the axis than X_FLAT at its tips), with at each end a socket that the flange's collar and lug slide into sideways (towards the axis):
+       the socket's front wall (at the lug's front face) sets the spacing, the wall behind the lug (the hook) stops the flange being drawn back, and the slot holds it against rotation and sliding along Y.
+       Behind the socket the wall carries a two-start external thread (lead 10, 45 degree flanks, so that it prints without support), 15 mm long, for the lock ring. The strap has a shallow groove along its
+       outer face for the laser cable, and tie slots (3.0 x 1.6, through the strap) beside the groove for cable ties. The spine is the same at both ends (turned 180 degrees about the X axis).
+       The strap's outer face bows out by CROWN_H at mid-span (a surface of revolution about the axis: thickest where the bending is greatest) and its two long outer corners are filleted (styling options
+       E2 of 2026-11-24, reports/spacer-styling-options_2026-11-24).
+RING   a sleeve with the matching internal thread, put on each housing from behind (it passes the tube and the rear flange), then screwed forward over the two spines' threads: it holds the spines
+       on the lugs. Its front face stops on the spines' plain wall. The outside is a cone, larger at the front like the thread (so the wall stays thick where the thread squeezes the spines and the
+       taper shows which way it goes on), with a rounded back edge and 36 fine grip flutes parallel to the cone. The teeth are flattened (CREST_UP) and the flank clearance is CLR_AX (the first print, with sharp
+       teeth and 0.3, stopped at about half the travel).
+
+Run:  flatpak run --filesystem=<repo> --env=SPACER_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD housing_spacer.py
+Writes housing_spacer.FCStd (spines, rings and the flange/tube envelopes in place) and housing_spine.stl, lock_ring.stl into ../../exports/stl/housing-spacer/ (print copies in print/: the spine on its
+side, the ring flat), and prints the fit checks.
+"""
+import math
+import os
+
+import FreeCAD
+import Mesh
+import MeshPart
+import Part
+
+V = FreeCAD.Vector
+HERE = os.environ.get("SPACER_DIR") or (os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd())
+OUT_STL = os.path.normpath(os.path.join(HERE, "..", "..", "exports", "stl", "housing-spacer"))
+
+# ---- what the spacer holds (vendor CAD) ---------------------------------------------------------------------------------------------
+GAP = float(os.environ.get("SPACER_GAP", "50"))   # between the windows' outer faces (50 for the instrument; SPACER_GAP=25 writes the 25 mm spine's files, with a _25mm suffix, and no ring: the ring is the same)
+SUFFIX = "" if abs(GAP - 50.0) < 1e-6 else "_%dmm" % round(GAP)
+WIN_T, WIN_R = 6.35, 29.0           # window: thickness, radius
+COLLAR_R, COLLAR_L = 29.0, 7.9      # behind the window
+LUG_R, LUG_HALF, LUG_T = 31.75, 7.1, 6.0
+TUBE_R = 29.0                       # the acrylic tube's outer radius: the same as the flange's collar (Alex, 2026-11-23; the assembly's tube model measures 29.5: to be checked on a real tube)
+SCREW_RC, SCREW_N = 25.4, 6        # the window's six screws (pilot holes of 1.8 mm in the flange's face, on this radius, every 60 degrees from the +Y axis: two under each spine)
+HEAD_R, HEAD_H = 2.75, 2.5         # their heads, as an ASSUMED envelope standing on the window's face (diameter 5.5, 2.5 high): to be measured
+LUG_FRONT = -WIN_T                  # Z of the lug's front face (the flange's face)
+LUG_REAR = LUG_FRONT - LUG_T
+COLLAR_REAR = LUG_FRONT - COLLAR_L
+
+# ---- the spine ----------------------------------------------------------------------------------------------------------------------
+R_OUT = 36.0                        # outer radius of the strap's ends and the thread's major radius
+CROWN_H = 2.2 if GAP > 30.0 else 1.2   # the strap's outer face bows out by this much at mid-span (a surface of revolution about the axis: smooth, and thickest where the bending is greatest)
+CROWN_HALF = GAP / 2.0 - 1.0        # half the length over which it rises (it starts 1 mm from each window's plane)
+STRAP_FILLET = 3.5                  # the strap's two long outer corners
+R_IN = 25.0                         # the strap's inner arc (the beam and the sample volume are inside it)
+X_FLAT = 20.0                       # the strap's tips: nothing closer to the axis than this
+Y_HALF = 23.0                       # half-width of the strap
+FIT_R = 0.25                        # radial clearance on the collar and window
+FIT_TUBE = 0.25                     # clearance on the tube (the same bore as the collar's: one diameter all the way back)
+FIT_LUG_W, FIT_LUG_R, FIT_LUG_Z = 0.25, 0.3, 0.3
+LUG_OFFSET = 0.2                    # the lug's pocket is its true outline (below) grown by this
+POCKET_R, POCKET_DEPTH = 3.5, 3.5   # relief pockets in the strap's end face over those heads (diameter 7, to 3.5 mm beyond the strap's end face)
+WIN_GAP = 0.4                       # the strap's inner part stops this far from the window's face
+THREAD_L = 15.0                     # thread length behind the plain wall
+PLAIN_END = COLLAR_REAR - 1.0       # the plain wall (radius R_OUT) ends here: the ring's front stop (the ring starts at -15.25 with the numbers above)
+LEAD, STARTS = 10.0, 2
+THREAD_PHASE = PLAIN_END - 5.0       # Z of a ridge's centre on the +X axis (the ring is modelled screwed on to this phase); two-start so that the ring fits both spines at any angle
+T_MAJOR, T_MINOR = R_OUT, R_OUT - 1.6
+RIDGE_TOP = 0.95                    # flat width of a ridge's crest; the 45 degree flanks give a base of RIDGE_TOP + 2 x depth (kept inside the 5 mm pitch of each start)
+CLR_AX, CLR_RAD = 0.45, 0.35        # ring's thread clearances (axial 0.3 to 0.45 on 2026-11-24: the first print stopped at about half the travel)
+CREST_UP = 0.4                      # the ring's teeth are flattened: its bore is this much larger than the thread's root cone (with 45 degree flanks the tooth's crest is 0.85 - 2 x CLR_AX wide when sharp, which the larger clearance would close; this leaves a 0.75 mm flat and a radial clearance on the spine's root)
+GROOVE_W, GROOVE_D = 5.0, 2.0       # cable groove
+TIE_Y, TIE_Z, TIE_T = 5.5, 3.0, 1.6  # tie slots: centre offset from the groove, length along Z, width along Y
+TIE_RECESS = 1.6                    # the recess's floor is this far outside the inner arc (r 25) at the middle
+TIE_FRACS = (0.2, 0.5, 0.8) if GAP > 30.0 else (0.5,)      # three pairs of tie slots along the 50 mm spine; the 25 mm one has the central pair only
+
+# ---- the ring -----------------------------------------------------------------------------------------------------------------------
+RING_L = THREAD_L
+RING_FRONT, RING_BACK, RING_BACK_ROUND, RING_FRONT_CHAMFER = 41.5, 39.0, 3.0, 0.6   # the ring's outside is a cone, larger at the front like its thread (the wall stays thick where the thread squeezes the spines), with a rounded back edge
+FLUTES, FLUTE_R, FLUTE_DEPTH = 36, 0.9, 0.55         # fine grip flutes parallel to that cone
+TAPER_DEG = 3.0                     # the threads are conical, larger towards the flange: as the ring is screwed on it squeezes the spines in against the collar and the lugs
+SEAT_INT = 0.30                     # the ring's cone is this much tighter than the spine's at the ring's stop (radial interference at the seat: it has to close the spine's 0.25 mm fit on the collar and then preload it; interference only over the last 5.7 mm of the 15 mm travel, so the first 9.3 mm are free; 0.35 (8.3 mm free) stuck at about half the travel on the first print)
+TAPER = math.tan(math.radians(TAPER_DEG))
+
+
+def cyl(r, z0, z1):
+    return Part.makeCylinder(r, z1 - z0, V(0, 0, z0), V(0, 0, 1))
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+def cyl_at(r, x, y, z0, z1):
+    return Part.makeCylinder(r, z1 - z0, V(x, y, z0), V(0, 0, 1))
+
+
+def screw_angles():
+    return [math.radians(90.0 + 60.0 * k) for k in range(SCREW_N)]
+
+
+def sector(z0, z1, r):
+    """The strap's plan (x >= X_FLAT, |y| <= Y_HALF, inside radius r) extruded from z0 to z1."""
+    return cyl(r, z0, z1).common(box(X_FLAT, r + 1.0, -Y_HALF, Y_HALF, z0, z1))
+
+
+def helical(profile_pts, r_ref, z0, z1, phase):
+    """A two-start conical helical solid: the profile (r, z) points (radii as at the front, Z = PLAIN_END) swept round radius r_ref with lead LEAD, the radius falling TAPER per mm towards the rear; ridge centres at Z = phase on
+    the +X axis (and every LEAD/STARTS from there), cut off to z0..z1."""
+    n = int(math.ceil((phase - z0) / LEAD)) + 1
+    zs = phase - n * LEAD
+    dr = -TAPER * (PLAIN_END - zs)
+    h = Part.makeHelix(LEAD, (z1 - zs) + LEAD, r_ref + dr, TAPER_DEG)
+    wire = Part.makePolygon([V(r + dr, 0, z) for r, z in profile_pts] + [V(profile_pts[0][0] + dr, 0, profile_pts[0][1])])
+    one = Part.Wire(h).makePipeShell([wire], True, True)
+    one.translate(V(0, 0, zs))
+    parts = [one]
+    for k in range(1, STARTS):
+        c = one.copy()
+        c.rotate(V(0, 0, 0), V(0, 0, 1), 360.0 * k / STARTS)
+        parts.append(c)
+    s = parts[0]
+    if len(parts) > 1:
+        s = s.fuse(parts[1:])
+    return s.common(cyl(r_ref + 10.0, z0, z1))
+
+
+def cone_z(r_front, z0, z1):
+    """A cone round the axis from z0 to z1 whose radius is r_front at Z = PLAIN_END and falls TAPER per mm towards the rear."""
+    return Part.makeCone(r_front - TAPER * (PLAIN_END - z0), r_front - TAPER * (PLAIN_END - z1), z1 - z0, V(0, 0, z0), V(0, 0, 1))
+
+
+def cone_sector(z0, z1, r_front):
+    return cone_z(r_front, z0, z1).common(box(X_FLAT, r_front + 2.0, -Y_HALF, Y_HALF, z0, z1))
+
+
+def lug_outline():
+    """The lug's plan outline from the vendor CAD (BR-102922-998 Rev 5, sliced at the lug's mid-thickness), the +X lug, as a face: the collar circle (r 29.0) at (27.56, +-9.04), concave R3 fillets
+    (centres (30.41, +-9.97)) into a flank that narrows outwards (from (28.85, +-7.41) to (30.00, +-6.71)), convex R3 corners (centres (28.45, +-4.14)) onto the outer arc R31.75. Closed inside the collar by a chord."""
+    def arc(c, r, a, b):                                  # a short arc through its midpoint
+        a0, a1 = math.atan2(a[1] - c[1], a[0] - c[0]), math.atan2(b[1] - c[1], b[0] - c[0])
+        d = (a1 - a0 + math.pi) % (2.0 * math.pi) - math.pi
+        am = a0 + d / 2.0
+        return Part.Arc(V(a[0], a[1], 0), V(c[0] + r * math.cos(am), c[1] + r * math.sin(am), 0), V(b[0], b[1], 0)).toShape()
+    def line(a, b):
+        return Part.makeLine(V(a[0], a[1], 0), V(b[0], b[1], 0))
+    e = []
+    for sg in (-1.0, 1.0):                                # lower half (sg -1) from the chord up, upper half back
+        pass
+    p = lambda x, y: (x, y)
+    edges = [
+        line((24.0, -9.04), (27.56, -9.04)),
+        arc((30.41, -9.97), 3.0, (27.56, -9.04), (28.85, -7.41)),
+        line((28.85, -7.41), (30.00, -6.71)),
+        arc((28.45, -4.14), 3.0, (30.00, -6.71), (31.42, -4.58)),
+        arc((0.0, 0.0), 31.75, (31.42, -4.58), (31.75, 0.0)),
+        arc((0.0, 0.0), 31.75, (31.75, 0.0), (31.42, 4.58)),
+        arc((28.45, 4.14), 3.0, (31.42, 4.58), (30.00, 6.71)),
+        line((30.00, 6.71), (28.85, 7.41)),
+        arc((30.41, 9.97), 3.0, (28.85, 7.41), (27.56, 9.04)),
+        line((27.56, 9.04), (24.0, 9.04)),
+        line((24.0, 9.04), (24.0, -9.04)),
+    ]
+    return Part.Face(Part.Wire(edges))
+
+
+def lug_pocket():
+    """The pocket for a lug: its outline grown by LUG_OFFSET, from a little behind the lug to its front face. It opens inward (towards the axis, the way the spine goes on)."""
+    f = lug_outline().makeOffset2D(LUG_OFFSET, 0, False, False, True)
+    f.translate(V(0, 0, LUG_REAR - FIT_LUG_Z))
+    return f.extrude(V(0, 0, LUG_FRONT - (LUG_REAR - FIT_LUG_Z)))
+
+
+def strap_body(z0, z1):
+    """The strap's plain prism from z0 to z1 (z1 is the mid-span plane), bowed out by CROWN_H over its last CROWN_HALF as a surface of revolution (a circular arc in section), with the two long outer corners filleted."""
+    zc, h, lh = z1, CROWN_H, CROWN_HALF
+    rc = (lh * lh + h * h) / (2.0 * h)
+    zm = zc - lh / 2.0
+    rm = R_OUT + h - (rc - math.sqrt(rc * rc - (lh / 2.0) ** 2))
+    prof = Part.Wire([
+        Part.makeLine(V(0, 0, z0), V(R_OUT, 0, z0)),
+        Part.makeLine(V(R_OUT, 0, z0), V(R_OUT, 0, zc - lh)),
+        Part.Arc(V(R_OUT, 0, zc - lh), V(rm, 0, zm), V(R_OUT + h, 0, zc)).toShape(),
+        Part.makeLine(V(R_OUT + h, 0, zc), V(0, 0, zc)),
+        Part.makeLine(V(0, 0, zc), V(0, 0, z0)),
+    ])
+    rev = Part.Face(prof).revolve(V(0, 0, 0), V(0, 0, 1), 360.0)
+    body = rev.common(box(X_FLAT, R_OUT + h + 1.0, -Y_HALF, Y_HALF, z0, z1))
+    edges = [e for e in body.Edges if len(e.Vertexes) == 2 and all(abs(abs(v.Point.y) - Y_HALF) < 1e-6 for v in e.Vertexes) and e.BoundBox.ZLength > 10.0]
+    for r in (STRAP_FILLET, STRAP_FILLET * 0.8, STRAP_FILLET * 0.6):
+        try:
+            f = body.makeFillet(r, edges)
+            if f.isValid() and len(f.Solids) == 1:
+                return f
+        except Exception:
+            pass
+    return body
+
+
+def spine_half(pockets=True):
+    z_mid = GAP / 2.0
+    z_th0 = PLAIN_END - THREAD_L
+    body = strap_body(PLAIN_END, z_mid)
+    core = cone_sector(z_th0, PLAIN_END, T_MINOR)
+    depth = T_MAJOR - T_MINOR
+    base = T_MINOR - 0.1
+    hw_base = RIDGE_TOP / 2.0 + (T_MAJOR - base)
+    ridge = helical([(base, -hw_base), (base, hw_base), (T_MAJOR, RIDGE_TOP / 2.0), (T_MAJOR, -RIDGE_TOP / 2.0)], base, z_th0, PLAIN_END, THREAD_PHASE)
+    thr = core.fuse(ridge.common(cone_sector(z_th0, PLAIN_END, T_MAJOR + 0.6)))
+    s = body.fuse(thr)
+    # the socket and the clearances
+    s = s.cut(cyl(TUBE_R + FIT_TUBE, z_th0 - 1.0, COLLAR_REAR))
+    s = s.cut(cyl(COLLAR_R + FIT_R, COLLAR_REAR, WIN_GAP))
+    s = s.cut(cyl(R_IN, WIN_GAP, z_mid + 0.1))
+    s = s.cut(lug_pocket())                                                                                                 # the lug's true outline (vendor CAD) with a small clearance; closed outside
+    if pockets:
+        for a in screw_angles():
+            if math.cos(a) > 0.3:
+                s = s.cut(cyl_at(POCKET_R, SCREW_RC * math.cos(a), SCREW_RC * math.sin(a), -1.0, WIN_GAP + POCKET_DEPTH))
+    # cable: groove along the outer face and tie slots either side
+    za = WIN_GAP + 3.0
+    top = R_OUT + CROWN_H + 1.0                                                                                # reaches through the crown
+    gp = [V(top, -GROOVE_W / 2.0, za), V(R_OUT, -GROOVE_W / 2.0, za), V(R_OUT - GROOVE_D, -GROOVE_W / 2.0, za + GROOVE_D), V(R_OUT - GROOVE_D, -GROOVE_W / 2.0, z_mid + 0.1), V(top, -GROOVE_W / 2.0, z_mid + 0.1), V(top, -GROOVE_W / 2.0, za)]
+    s = s.cut(Part.Face(Part.makePolygon(gp)).extrude(V(0, GROOVE_W, 0)))                                      # the cable groove, its end a 45 degree ramp (smooth entry and exit)
+    for f in TIE_FRACS:
+        zc = GAP * f
+        if zc > z_mid + 0.1:
+            continue
+        s = s.cut(box(X_FLAT, R_IN + TIE_RECESS, -(GROOVE_W / 2.0 + TIE_Y - 2.5), GROOVE_W / 2.0 + TIE_Y - 2.5, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))   # the tie lies in a recess across the inner face between its two slots
+        for sy in (-1, 1):
+            s = s.cut(box(X_FLAT, top, sy * (GROOVE_W / 2.0 + TIE_Y - 2.5) - TIE_T / 2.0, sy * (GROOVE_W / 2.0 + TIE_Y - 2.5) + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))
+    return s
+
+
+def soften_inner_face(s, r=2.0):
+    """Fillet the outer boundary of the inner arc face (radius R_IN): its two long edges (where it meets the flat tips) and its ends at the windows."""
+    faces = [f for f in s.Faces if type(f.Surface).__name__ == "Cylinder" and abs(f.Surface.Radius - R_IN) < 1e-3 and f.Area > 500.0]
+    if not faces:
+        return s
+    edges = [e for e in max(faces, key=lambda f: f.Area).OuterWire.Edges]
+    long_edges = [e for e in edges if e.Length > 15.0 and len(e.Vertexes) == 2 and abs(e.Vertexes[0].Point.x - e.Vertexes[1].Point.x) < 1e-6]
+    for sel, label in ((edges, "all the outer edges"), (long_edges, "the two long edges")):
+        for rr in (r, 1.5, 1.0, 0.6):
+            try:
+                f = s.makeFillet(rr, sel)
+                if f.isValid() and len(f.Solids) == 1:
+                    print("inner face: %s filleted, r %.1f" % (label, rr))
+                    return f
+            except Exception:
+                pass
+    print("inner face fillet failed")
+    return s
+
+
+def soften_tie_recesses(s, r=0.8):
+    """Round the two short edges of each tie recess's floor (the flat at X = R_IN + TIE_RECESS), where it meets the slots. The long edges, where it meets the recess walls, stay sharp: rounded first they block these."""
+    xf = R_IN + TIE_RECESS
+    edges = []
+    for f in s.Faces:
+        if type(f.Surface).__name__ != "Plane" or abs(f.BoundBox.XMin - xf) > 1e-3 or abs(f.BoundBox.XMax - xf) > 1e-3:
+            continue
+        for e in f.Edges:
+            if len(e.Vertexes) == 2 and abs(e.Vertexes[0].Point.y - e.Vertexes[1].Point.y) < 1e-6 and abs(e.Vertexes[0].Point.z - e.Vertexes[1].Point.z) > 1.0 and not any(e.isSame(q) for q in edges):
+                edges.append(e)
+    for rr in (r, 0.6, 0.5, 0.4, 0.3):
+        try:
+            f = s.makeFillet(rr, edges)
+            if f.isValid() and len(f.Solids) == 1:
+                print("tie recesses: %d short edges filleted, r %.1f" % (len(edges), rr))
+                return f
+        except Exception:
+            pass
+    print("tie recesses: the short edges could not be filleted (%d edges)" % len(edges))
+    return s
+
+
+def make_spine(pockets=True):
+    half = spine_half(pockets)
+    other = half.copy()
+    other.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
+    s = half.fuse(other).removeSplitter()
+    return soften_tie_recesses(soften_inner_face(s))
+
+
+def ring_outside(z0, z1):
+    """The ring's outside as a solid of revolution: a cone, larger at the front (z1) like the thread, with a rounded back edge and a small chamfer at the front."""
+    f = RING_BACK_ROUND
+    c45 = math.sin(math.radians(45.0))
+    prof = Part.Wire([
+        Part.makeLine(V(30.0, 0, z0), V(RING_BACK - f, 0, z0)),
+        Part.Arc(V(RING_BACK - f, 0, z0), V(RING_BACK - f + f * c45, 0, z0 + f - f * c45), V(RING_BACK, 0, z0 + f)).toShape(),
+        Part.makeLine(V(RING_BACK, 0, z0 + f), V(RING_FRONT, 0, z1 - RING_FRONT_CHAMFER)),
+        Part.makeLine(V(RING_FRONT, 0, z1 - RING_FRONT_CHAMFER), V(RING_FRONT - RING_FRONT_CHAMFER, 0, z1)),
+        Part.makeLine(V(RING_FRONT - RING_FRONT_CHAMFER, 0, z1), V(30.0, 0, z1)),
+        Part.makeLine(V(30.0, 0, z1), V(30.0, 0, z0)),
+    ])
+    return Part.Face(prof).revolve(V(0, 0, 0), V(0, 0, 1), 360.0)
+
+
+def make_ring():
+    z1 = PLAIN_END
+    z0 = z1 - RING_L
+    rr = -SEAT_INT
+    r_crest = T_MINOR + rr
+    r_root = T_MAJOR + rr
+    ring = ring_outside(z0, z1).cut(cone_z(r_crest + CREST_UP, z0 - 1.0, z1 + 1.0))
+    base = r_crest - 0.1
+    hw = lambda r: RIDGE_TOP / 2.0 + (T_MAJOR - (r - rr)) + CLR_AX                       # the spine's ridge shape shifted radially by rr: the flanks keep their spacing
+    groove = helical([(base, -hw(base)), (base, hw(base)), (r_root, hw(r_root)), (r_root, -hw(r_root))], base, z0 - 1.0, z1 + 1.0, THREAD_PHASE)
+    ring = ring.cut(groove)
+    # fine grip flutes parallel to the outer cone (the taper itself shows the way the ring goes on: larger end first, towards the flange)
+    slope = (RING_FRONT - RING_BACK) / (RING_L - RING_BACK_ROUND - RING_FRONT_CHAMFER)
+    r_start = RING_BACK + slope * (-1.0 - RING_BACK_ROUND)                                  # the cone's radius at z0 - 1
+    for i in range(FLUTES):
+        a = 2.0 * math.pi * (i + 0.5) / FLUTES
+        rc = r_start + FLUTE_R - FLUTE_DEPTH
+        d = V(slope * math.cos(a), slope * math.sin(a), 1.0)
+        d.normalize()
+        ring = ring.cut(Part.makeCylinder(FLUTE_R, RING_L + 4.0, V(rc * math.cos(a), rc * math.sin(a), z0 - 1.0), d))
+    return ring
+
+
+def housing_envelope(z_gap_side):
+    """The flange, window and tube as solids (no clearance), the left housing; the right one is its mirror."""
+    s = cyl(WIN_R, LUG_FRONT, 0.0)
+    s = s.fuse(cyl(COLLAR_R, COLLAR_REAR, LUG_FRONT))
+    lug = lug_outline().extrude(V(0, 0, LUG_FRONT - LUG_REAR))
+    lug.translate(V(0, 0, LUG_REAR))
+    for k in (0, 1):                                                       # the vendor CAD's lug outline, both lugs
+        piece = lug.copy()
+        if k:
+            piece.rotate(V(0, 0, 0), V(0, 0, 1), 180.0)
+        s = s.fuse(piece)
+    s = s.fuse(cyl(TUBE_R, COLLAR_REAR - 60.0, COLLAR_REAR))
+    for a in screw_angles():
+        s = s.fuse(cyl_at(HEAD_R, SCREW_RC * math.cos(a), SCREW_RC * math.sin(a), 0.0, HEAD_H))
+    return s
+
+
+def print_spine(shape):
+    """On its side (the strap's flat Y edge on the bed, +Y up): the least overhang of the six orientations (420 mm2; standing on an end, 743; flat on the outer face, 4300)."""
+    s = shape.copy()
+    s.rotate(V(0, 0, 0), V(1, 0, 0), 90.0)
+    b = s.optimalBoundingBox(True, False)
+    s.translate(V(-(b.XMin + b.XMax) / 2.0, -(b.YMin + b.YMax) / 2.0, -b.ZMin))
+    return s
+
+
+def print_ring(shape):
+    """Axis up, one end face on the bed."""
+    s = shape.copy()
+    b = s.optimalBoundingBox(True, False)
+    s.translate(V(-(b.XMin + b.XMax) / 2.0, -(b.YMin + b.YMax) / 2.0, -b.ZMin))
+    return s
+
+
+def vol(a, b):
+    return a.common(b).Volume
+
+
+def main():
+    spine = make_spine()
+    ring = make_ring()
+    left = housing_envelope(0)
+    right = left.copy()
+    right.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
+    spine2 = spine.copy()
+    spine2.rotate(V(0, 0, 0), V(0, 0, 1), 180.0)
+    ring_l = ring.copy()
+    ring_r = ring.copy()
+    ring_r.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
+    bb = spine.BoundBox
+    print("spine: valid %s, solids %d, volume %.0f mm3 (%.1f g at 1.3 g/cm3), Z %.1f to %.1f, X %.1f to %.1f, Y %.1f to %.1f" % (spine.isValid(), len(spine.Solids), spine.Volume, spine.Volume * 1.3e-3, bb.ZMin, bb.ZMax, bb.XMin, bb.XMax, bb.YMin, bb.YMax))
+    bb = ring.BoundBox
+    print("ring: valid %s, solids %d, volume %.0f mm3 (%.1f g), Z %.1f to %.1f, radius %.1f" % (ring.isValid(), len(ring.Solids), ring.Volume, ring.Volume * 1.3e-3, bb.ZMin, bb.ZMax, bb.XMax))
+    print("spine vs housings (flange, window, tube; must be 0): %.3f / %.3f mm3; spine vs spine: %.3f; ring vs ring: %.3f" % (
+        vol(spine, left) + vol(spine, right), vol(spine2, left) + vol(spine2, right), vol(spine, spine2), vol(ring_l, ring_r)))
+    bare = make_spine(False)
+    print("window screw heads (assumed %.1f dia x %.1f high): the spine without the relief pockets overlaps them by %.1f mm3, with the pockets by %.3f mm3 (closest %.2f mm)" % (
+        2 * HEAD_R, HEAD_H, vol(bare, left) + vol(bare, right), vol(spine, left) + vol(spine, right), min(spine.distToShape(left)[0], spine.distToShape(right)[0])))
+    print("ring on the spines: by design the ring's cone is %.2f mm tighter than the spines' at its stop (radial interference at the seat; the cones have %.1f degrees of half angle, so the ring is free for the first %.1f mm of its %.0f mm of travel and interferes over the last %.1f mm); ring vs the left housing %.3f mm3. "
+          "(Not measured as a volume: a boolean between the two nearly parallel cones is unreliable.)" % (SEAT_INT, TAPER_DEG, RING_L - SEAT_INT / TAPER, RING_L, SEAT_INT / TAPER, vol(ring_l, left)))
+    bear = lug_outline().cut(Part.Face(Part.Wire(Part.makeCircle(COLLAR_R + FIT_R)))).Area
+    print("lug's rear face bearing on the wall behind it: %.0f mm2 per spine (the lug's outline outside the collar); clear width between the spines %.0f mm (strap's inner arc) to %.0f mm (its tips); "
+          "wall round the lug slot %.2f mm; tie slots %d per spine; cable groove %.0f x %.0f mm" % (bear, 2 * R_IN, 2 * X_FLAT, R_OUT - (LUG_R + FIT_LUG_R), len(TIE_FRACS), GROOVE_W, GROOVE_D))
+
+    os.makedirs(OUT_STL, exist_ok=True)
+    doc = FreeCAD.newDocument("housing_spacer")
+    for name, sh in (("spine", spine), ("spine_2", spine2), ("ring_left", ring_l), ("ring_right", ring_r), ("housing_left", left), ("housing_right", right)):
+        o = doc.addObject("Part::Feature", name)
+        o.Shape = sh
+    doc.recompute()
+    doc.saveAs(os.path.join(HERE, "housing_spacer%s.FCStd" % SUFFIX))
+    os.makedirs(os.path.join(OUT_STL, "print"), exist_ok=True)
+    for name, sh, pr in (("housing_spine" + SUFFIX, spine, print_spine(spine)), ("lock_ring", ring, print_ring(ring))):
+        if SUFFIX and name == "lock_ring":
+            continue                                                                       # the ring is the same for every length
+        for fn, shape in ((os.path.join(OUT_STL, name + ".stl"), sh), (os.path.join(OUT_STL, "print", name + "_print.stl"), pr)):
+            m = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.02, AngularDeflection=0.3, Relative=False)       # fine: the conical threads leave gaps at the default tolerance
+            m.write(fn)
+
+
+main()

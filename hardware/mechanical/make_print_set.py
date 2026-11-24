@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+"""
+Collects the files to print into exports/print/ (one folder per assembly, one file per part, each already in its print orientation) and writes exports/print/README.md with the quantities.
+Run after regenerating the parts (plain Python, no FreeCAD):
+
+    python3 make_print_set.py
+
+Everything in exports/print/ is a copy: the sources are the scripts in parts/ and the STL files they write under exports/stl/. The list below is the one place that says which part is
+printed, how many and from which file; a part that is not in it is not printed.
+"""
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STL = os.path.join(HERE, "exports", "stl")
+OUT = os.path.join(HERE, "exports", "print")
+
+# (folder, file name in the print set, source under exports/stl, quantity, note)
+PARTS = [
+    ("laser-housing", "laser_frame.stl", "housing-mounts/print/laser_cage_print.stl", "1", "front face on the bed (built towards -X)"),
+    ("laser-housing", "laser_module_clamp.stl", "housing-mounts/laser_clamp.stl", "1", "lower half of the laser-module clamp"),
+    ("laser-housing", "laser_board_clamp.stl", "housing-mounts/laser_board_clamp.stl", "1", "holds the driver board's rear end"),
+    ("laser-housing", "collimator_cell.stl", "collimator/print/collimator_v1_cell_print.stl", "1", "ring's rear face down"),
+    ("laser-housing", "collimator_tube.stl", "collimator/print/collimator_v1_tube_print.stl", "1", "front face down; screw lugs at 110, 230 and 350 degrees"),
+    ("laser-housing", "collimator_collar.stl", "collimator/print/collimator_v1_collar_print.stl", "1", "rear face down"),
+    ("camera-housing", "camera_mount.stl", "housing-mounts/print/camera_housing_mount_print.stl", "1", "X = 0 face (the bulkhead end) on the bed"),
+    ("camera-housing", "camera_cage.stl", "housing-mounts/print/camera_cage_print.stl", "1", "holds the camera board behind the window"),
+    ("camera-housing", "camera_sensor_retainer.stl", "housing-mounts/print/camera_retainer_print.stl", "1", "goes on the camera board's sensor side"),
+    ("both-housings", "desiccant_cage_base.stl", "housing-mounts/print/desiccant_cage_base_print.stl", "2", "one per housing; standing on end A"),
+    ("both-housings", "desiccant_cage_lid.stl", "housing-mounts/print/desiccant_cage_lid_print.stl", "2", "one per housing; flat"),
+    ("external", "spacer_spine_50mm.stl", "housing-spacer/print/housing_spine_print.stl", "2", "on its side; solid"),
+    ("external", "spacer_lock_ring.stl", "housing-spacer/print/lock_ring_print.stl", "2", "flat, so the filament runs round the ring"),
+    ("external", "lifting_clamp.stl", "housing-spacer/lifting_clamp.stl", "2", "one per housing; on its lower face, axis up"),
+    ("external", "spacer_spine_25mm_optional.stl", "housing-spacer/print/housing_spine_25mm_print.stl", "2 (optional)", "the short spine, for clear water; used instead of the 50 mm one's pair"),
+    ("dock", "dock_tx_coil_holder.stl", "dock/print/tx_coil_holder_print.stl", "1", "the dock's cradle for the transmitter coil"),
+    ("bench-tools", "flange_trough.stl", "test-jigs/print/flange_trough_trough_print.stl", "1", "collimation trough (the end user's procedure)"),
+    ("bench-tools", "flange_trough_slit_target.stl", "test-jigs/print/flange_trough_target_print.stl", "1", "slit target for the trough"),
+    ("bench-tools", "flange_wedge.stl", "test-jigs/print/flange_wedge_print.stl", "1 per flange in the trough", "takes up the play behind the lugs"),
+    ("bench-tools", "beam_target.stl", "test-jigs/print/beam_target_print.stl", "1", "bench check of the beam diameter; not part of the instrument"),
+    ("bench-tools", "camera_cage_dummy_board.stl", "housing-mounts/print/camera_cage_board_dummy_print.stl", "1", "dummy camera board for fit checks"),
+]
+TITLES = {
+    "laser-housing": "Laser housing",
+    "camera-housing": "Camera housing",
+    "both-housings": "Both housings",
+    "external": "External: spacer and lifting clamps",
+    "dock": "Dock",
+    "bench-tools": "Bench tools (not part of the instrument)",
+}
+
+
+def main():
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    missing = []
+    for folder, name, src, qty, note in PARTS:
+        s = os.path.join(STL, src)
+        if not os.path.exists(s):
+            missing.append(src)
+            continue
+        os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+        shutil.copy2(s, os.path.join(OUT, folder, name))
+    lines = [
+        "<!--",
+        "SPDX-License-Identifier: CERN-OHL-S-2.0",
+        "SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited",
+        "-->",
+        "",
+        "# Print set",
+        "",
+        "Every file here is a copy, already in its print orientation, made by `make_print_set.py` from the STL files that the scripts in `parts/` write under `exports/stl/`. This list is the",
+        "only statement of what is printed and how many: a part that is not here is not printed. Regenerate the parts first, then run `python3 make_print_set.py`.",
+        "Holes for M3 screws are 3.6 mm in diameter.",
+        "",
+    ]
+    for folder in TITLES:
+        rows = [p for p in PARTS if p[0] == folder and p[2] not in missing]
+        if not rows:
+            continue
+        lines += ["## " + TITLES[folder], "", "| File | Quantity | Note |", "|------|----------|------|"]
+        lines += ["| `%s/%s` | %s | %s |" % (f, n, q, t) for f, n, s, q, t in rows]
+        lines.append("")
+    with open(os.path.join(OUT, "README.md"), "w") as fh:
+        fh.write("\n".join(lines))
+    print("print set: %d files in %s" % (len(PARTS) - len(missing), OUT))
+    if missing:
+        print("missing sources: " + ", ".join(missing), file=sys.stderr)
+        sys.exit(1)
+
+
+main()

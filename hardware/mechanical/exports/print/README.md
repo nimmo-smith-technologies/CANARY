@@ -1,0 +1,61 @@
+<!--
+SPDX-License-Identifier: CERN-OHL-S-2.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
+# Print set
+
+Every file here is a copy, already in its print orientation, made by `make_print_set.py` from the STL files that the scripts in `parts/` write under `exports/stl/`. This list is the
+only statement of what is printed and how many: a part that is not here is not printed. Regenerate the parts first, then run `python3 make_print_set.py`.
+Holes for M3 screws are 3.6 mm in diameter.
+
+## Laser housing
+
+| File | Quantity | Note |
+|------|----------|------|
+| `laser-housing/laser_frame.stl` | 1 | front face on the bed (built towards -X) |
+| `laser-housing/laser_module_clamp.stl` | 1 | lower half of the laser-module clamp |
+| `laser-housing/laser_board_clamp.stl` | 1 | holds the driver board's rear end |
+| `laser-housing/collimator_cell.stl` | 1 | ring's rear face down |
+| `laser-housing/collimator_tube.stl` | 1 | front face down; screw lugs at 110, 230 and 350 degrees |
+| `laser-housing/collimator_collar.stl` | 1 | rear face down |
+
+## Camera housing
+
+| File | Quantity | Note |
+|------|----------|------|
+| `camera-housing/camera_mount.stl` | 1 | X = 0 face (the bulkhead end) on the bed |
+| `camera-housing/camera_cage.stl` | 1 | holds the camera board behind the window |
+| `camera-housing/camera_sensor_retainer.stl` | 1 | goes on the camera board's sensor side |
+
+## Both housings
+
+| File | Quantity | Note |
+|------|----------|------|
+| `both-housings/desiccant_cage_base.stl` | 2 | one per housing; standing on end A |
+| `both-housings/desiccant_cage_lid.stl` | 2 | one per housing; flat |
+
+## External: spacer and lifting clamps
+
+| File | Quantity | Note |
+|------|----------|------|
+| `external/spacer_spine_50mm.stl` | 2 | on its side; solid |
+| `external/spacer_lock_ring.stl` | 2 | flat, so the filament runs round the ring |
+| `external/lifting_clamp.stl` | 2 | one per housing; on its lower face, axis up |
+| `external/spacer_spine_25mm_optional.stl` | 2 (optional) | the short spine, for clear water; used instead of the 50 mm one's pair |
+
+## Dock
+
+| File | Quantity | Note |
+|------|----------|------|
+| `dock/dock_tx_coil_holder.stl` | 1 | the dock's cradle for the transmitter coil |
+
+## Bench tools (not part of the instrument)
+
+| File | Quantity | Note |
+|------|----------|------|
+| `bench-tools/flange_trough.stl` | 1 | collimation trough (the end user's procedure) |
+| `bench-tools/flange_trough_slit_target.stl` | 1 | slit target for the trough |
+| `bench-tools/flange_wedge.stl` | 1 per flange in the trough | takes up the play behind the lugs |
+| `bench-tools/beam_target.stl` | 1 | bench check of the beam diameter; not part of the instrument |
+| `bench-tools/camera_cage_dummy_board.stl` | 1 | dummy camera board for fit checks |

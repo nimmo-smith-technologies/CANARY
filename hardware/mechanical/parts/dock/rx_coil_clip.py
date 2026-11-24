@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 """
+Not printed on its own any more: camera_housing_mount.py builds this clip into the camera mount (it reads this file for the geometry), so there is no separate STL.
+
 Receiver coil clip for the camera housing: a curved shell that screws to the two lower M3 holes on the inner face of the camera
 bulkhead flange (Blue Robotics BR-102922-004) and holds the wireless-charging receiver coil against the bottom of the tube bore.
 
@@ -8,14 +10,14 @@ Dimensions are in mm, built by FreeCAD 1.1.4 in headless mode. Clip frame: X is 
 inner face (X = 0) towards the window flange; Y is horizontal (along the flange lugs); Z is up. The coil sits at the bottom (-Z).
 
   shell      annular sector of the 50.0 mm bore (CAD value; outer radius 24.8 mm, 0.2 mm radial space), +-51.5 degrees about the bottom,
-             from X = 0 to 50 mm (48.4 mm of pocket and a 1.6 mm end wall with a 4 mm notch for the coil's leads).
-  feet       two 8 mm pads at the lower flange holes (Y = +-15.2, Z = -15.2) with an M3 clearance hole (3.4 mm); the head seat is
+             from X = 0 to 50 mm (48.4 mm of pocket and a 1.6 mm end wall; the coil's leads leave up the side of the housing).
+  feet       two 8 mm pads at the lower flange holes (Y = +-15.2, Z = -15.2) with an M3 clearance hole (3.6 mm); the head seat is
              2.8 mm from the flange face and the remaining 2.8 mm is the clip's plate. An M3 x 10 truss screw threads about 7 mm into
              the flange's 10.7 mm deep holes.
   head slots from each head seat to the far end of the clip, 5.8 mm wide (the head is 5.3 mm) and open towards the bore wall, so the
              screws drop in from the far end of the clip and a driver reaches them. The slots cut away the shell beside the pocket
              (the shell is about +-37 degrees wide beyond the seats); the coil's edges overhang them and the boss holds the coil.
-  pocket     38.4 mm (coil OD 38.0 + 0.4) x 2.3 mm deep, open to the bore wall so there is no plastic between the coil and the tube,
+  pocket     38.4 mm (coil OD 38.0 + 0.4) x 2.5 mm deep, open to the bore wall so there is no plastic between the coil and the tube,
              from X = 10 mm (the coil's distance from the aluminium flange) to 48.4 mm, with a boss in the coil's 20.4 mm centre hole.
 
 The upper two flange holes are left free for the camera-housing PCB holder. The coil is held in its pocket by the boss and a strip
@@ -46,7 +48,7 @@ HOLE_Y = 15.2                 # flange M3 holes at (+-15.2, +-15.2); the lower t
 HOLE_Z = -15.2
 
 # ---- receiver coil (measured by Alex, 2026-10-28) ------------------------------------------------------------------------
-COIL_OD, COIL_ID, COIL_T = 38.0, 20.4, 2.3
+COIL_OD, COIL_ID, COIL_T = 38.0, 20.4, 2.5      # thickness 2.3 measured; 2.5 allowed (Alex, 2026-11-20)
 COIL_FIT = 0.40               # diametral allowance of the pocket over the coil OD
 COIL_X0 = 10.0                # start of the pocket, from the flange's inner face (distance from the aluminium)
 
@@ -66,7 +68,7 @@ BOSS_D = COIL_ID - 0.40       # 0.2 mm radial clearance in the coil's centre hol
 BOSS_TOP_R = POCKET_R_IN + 1.8              # stays inside the coil thickness
 PAD_D = 8.0
 PAD_T = 5.0
-SCREW_CLEAR_D = 3.4           # M3 clearance
+SCREW_CLEAR_D = 3.6           # M3 clearance
 SCREW_HEAD_D = 5.3            # M3 truss head (measured by Alex)
 HEAD_SLOT_W = SCREW_HEAD_D + 0.5      # width of the head slots: 0.25 mm each side of the head
 HEAD_SEAT_X = 2.8             # distance of the head seat from the flange face
@@ -119,15 +121,16 @@ def make_clip():
         pad = cyl_x(PAD_D / 2.0, 0.0, PAD_T, sy * HOLE_Y, HOLE_Z).common(cyl_x(SHELL_R_OUT, -1, PAD_T + 1))
         body = body.fuse(pad)
     # coil pocket (open to the wall) and the boss in the coil's centre hole
-    pocket = annulus_sector(POCKET_R_IN, SHELL_R_OUT + 2.0, COIL_X0, POCKET_X1, POCKET_HALF_DEG)
+    # the pocket's far end slopes 1.1 : 1 (from the floor, X = POCKET_X1, to the bore wall, further on) so that the end wall prints without support: it is a wedge, 1.6 mm thick at the floor
+    r_top = SHELL_R_OUT + 2.0
+    pw = Part.makePolygon([V(x, r, 0) for x, r in ((COIL_X0, POCKET_R_IN), (POCKET_X1, POCKET_R_IN), (POCKET_X1 + (r_top - POCKET_R_IN) * 1.1, r_top), (COIL_X0, r_top), (COIL_X0, POCKET_R_IN))])
+    pocket = Part.Face(pw).revolve(V(0, 0, 0), V(1, 0, 0), 360).common(sector_x(COIL_X0 - 0.5, POCKET_X1 + 4.0, POCKET_HALF_DEG))
     body = body.cut(pocket)
     cx = COIL_X0 + POCKET_LEN / 2.0
     ring = cyl_x(BOSS_TOP_R, COIL_X0, POCKET_X1).cut(cyl_x(POCKET_R_IN - 0.3, COIL_X0 - 1.0, POCKET_X1 + 1.0))
     boss = ring.common(cyl_z(BOSS_D, -BOSS_TOP_R - 1.0, -10.0, cx, 0.0))   # the bottom of the ring only: from the pocket floor out to the boss top
     body = body.fuse(boss)
-    # notch in the end wall for the coil's leads (open to the bore wall)
-    body = body.cut(Part.makeBox(END_WALL + 0.6, LEAD_NOTCH_W, SHELL_R_OUT + 1.0 - POCKET_R_IN,
-                                 V(POCKET_X1 - 0.3, -LEAD_NOTCH_W / 2.0, -SHELL_R_OUT - 1.0)))
+    # (no notch in the end wall: the leads leave up the side of the housing, 2026-11-20)
     # screw holes through the plate, and the head slots to the far end
     for sy in (-1, 1):
         body = body.cut(cyl_x(SCREW_CLEAR_D / 2.0, -1.0, HEAD_SEAT_X + 0.1, sy * HOLE_Y, HOLE_Z))

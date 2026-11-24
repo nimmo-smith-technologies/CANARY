@@ -3,12 +3,13 @@
 """
 Collimator version 1 (issues #5 and #21): the laser side's mount for the window flange (BR-102922-998). The lens cell of version 0 without its rail block and
 clamp lugs, with a ring behind it that bolts to the flange's four M3 holes; the cell stands in the flange's bore with the lens apex 1 mm behind the window.
-The connector's collar is the version 0 part, unchanged (collimator_v0.py: collar). The tube is the version 0 tube regenerated (see below).
+The connector's collar is the version 0 part (collimator_v0.py, no longer in the repository) with its lugs turned to the new screw angles. The tube is the version 0 tube regenerated (see below).
 
 The frame is the flange's, turned so that the optical axis is X: the flange's (x, y, z) are here (Y, Z, X). X = 0 is the flange's inner (tube side) face, the window's
 rear face is at X = 21.5, and the flange's M3 holes are at (Y, Z) = (+-15.2, +-15.2). The axis is at Y = Z = 0. Angles are from +Y towards +Z, so the tube's
 two clamp lugs (0 and 180 degrees) lie along the flange's horizontal axis (the flange's own lugs are on the diagonals, the key is up) and the focus screws
-(90, 210, 330 degrees) have one at the top, as in version 0.
+(110, 230, 350 degrees: version 0's pattern turned 20 degrees clockwise seen from behind) lift the +Y side's lower screw away from the laser driver board's capacitor (5.25 mm tall); the -Y side's gets nearer
+the board, which has no components there. The collar's lugs follow (its connector seat does not turn).
 
 Three printed parts (the collar as version 0):
 
@@ -20,7 +21,7 @@ Three printed parts (the collar as version 0):
   tube    as version 0 with: the spigot 5.5 mm longer (the ring takes 4.4 mm of the cell's length and the clamp lugs stand 1.5 mm off it); the clamp screws at
           radius 18.75 instead of 17.05, so that the nuts sit outside the core (loaded from the front) rather than in slots; two vent holes of 3.5 mm
           through the front lugs' plate (top and bottom) so that the air between the fibre and the lens is open to the housing. Print front face down.
-  collar  collimator_v0.py: collar (not changed).
+  collar  collimator_v0.py's collar with its three lugs at the new screw angles (collimator_v1_collar.stl; the connector seat and everything else as version 0).
 
 The unit (lens in the cell, tube clamped to the cell with the nuts in the ring, collar and connector on) goes into the flange from behind and is held by 4 x M3 x 8
 screws from the rear of the ring. No turning is needed: nothing in front of the ring reaches beyond radius 15.5.
@@ -47,7 +48,7 @@ LUG_HOLE = 15.2                     # the flange's M3 holes are at (+-LUG_HOLE, 
 TUBE_ID = 50.8                      # the acrylic tube (2 inch series)
 
 # ---- M3 hardware and the version 0 numbers (copied from collimator_v0.py) ----------------------------------------------------
-M3_CLEAR, M3_NUT_AF, M3_NUT_T = 3.2, 5.8, 2.6
+M3_CLEAR, M3_NUT_AF, M3_NUT_T = 3.6, 5.8, 2.6
 NUT_POCKET_CLEAR = 0.10
 NUT_RC = (M3_NUT_AF + NUT_POCKET_CLEAR) / math.sqrt(3.0)
 LUG_W = 2.0 * NUT_RC + 4.2
@@ -85,7 +86,7 @@ SPIGOT_D, SPIGOT_BORE_D, SPIGOT_L = TUBE_BORE_D - SLIDE_CLEAR, 14.0, 20.0
 FLANGE_L = 9.0
 COLLAR_R = 11.5
 ADJ_R = TUBE_BORE_D / 2.0 + 1.2 + (M3_NUT_AF + NUT_POCKET_CLEAR) / 2.0
-ADJ_ANGLES = (90.0, 210.0, 330.0)
+ADJ_ANGLES = (110.0, 230.0, 350.0)   # the focus screws: version 0's (90, 210, 330) turned 20 degrees clockwise seen from behind (increasing angle), so that the lower screw on the +Y side lifts away from the laser driver board's components (its 5.25 mm capacitor)
 G_NOM, G_RANGE = 2.0, 1.5
 ROOF_T, POCKET_H, THROAT_W, POCKET_W = 1.2, 1.9, 3.5, 6.2
 
@@ -343,13 +344,12 @@ def main():
         print("%-7s volume %7.0f mm3  size %5.1f x %5.1f x %5.1f" % (name, shape.Volume, bb.XLength, bb.YLength, bb.ZLength))
         obj = doc.addObject("Part::Feature", name)
         obj.Shape = shape
-        if name != "collar":                                                  # the collar is version 0's, unchanged
-            Mesh.export([obj], os.path.join(OUT_STL, "collimator_v1_%s.stl" % name))
+        Mesh.export([obj], os.path.join(OUT_STL, "collimator_v1_%s.stl" % name))
     doc.recompute()
     print_dir = os.path.join(OUT_STL, "print")
     os.makedirs(print_dir, exist_ok=True)
     # print orientations: cell with the ring's rear face down (the optical axis up: -90 about Y puts the rear at the bed... see below), tube front face down
-    rotations = {"cell": -90.0, "tube": 90.0}
+    rotations = {"cell": -90.0, "tube": 90.0, "collar": -90.0}
     for name, angle in rotations.items():
         sh = parts[name].copy()
         sh.rotate(V(0, 0, 0), V(0, 1, 0), angle)
