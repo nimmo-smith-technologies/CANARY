@@ -28,7 +28,7 @@ PARTS = [
     ("camera-housing", "camera_mount.stl", "housing-mounts/print/camera_housing_mount_print.stl", "1", "X = 0 face (the bulkhead end) on the bed"),
     ("camera-housing", "camera_cage.stl", "housing-mounts/print/camera_cage_print.stl", "1", "continuous ring on the bed, the posts for the camera screws rising from it"),
     ("camera-housing", "camera_sensor_retainer.stl", "housing-mounts/print/camera_retainer_print.stl", "1", "goes on the camera board's sensor side"),
-    ("both-housings", "desiccant_cage_base.stl", "housing-mounts/print/desiccant_cage_base_print.stl", "2", "one per housing; standing on end A"),
+    ("both-housings", "desiccant_cage_base.stl", "housing-mounts/print/desiccant_cage_base_print.stl", "2", "one per housing; standing on end A; the eye on end B is for drawing the cage out (it goes in end B towards the open end: turned round in the laser frame)"),
     ("both-housings", "desiccant_cage_lid.stl", "housing-mounts/print/desiccant_cage_lid_print.stl", "2", "one per housing; flat"),
     ("external", "spacer_spine_50mm.stl", "housing-spacer/print/housing_spine_print.stl", "2", "on its side; solid"),
     ("external", "spacer_lock_ring.stl", "housing-spacer/print/lock_ring_print.stl", "2", "wider front face down, so the filament runs round the ring and nothing overhangs"),

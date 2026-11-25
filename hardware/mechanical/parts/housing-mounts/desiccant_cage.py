@@ -6,7 +6,7 @@ sachets that split open. One shape, so one print serves both. It slides in and o
 
 Shape (cross-section, the same all along X): a segment of the tube: the outer face an arc of radius 24.4 (against the wall), the inner face FLAT (at 15.0 from the axis), the sides along two rays 32.5 degrees from the centre line.
   base  a CUP: the outer plate (0.8) with its two side walls (1.4), a low end wall at end A (X = 0, 3 mm: its top face is the lid's outer face level) and a full end wall at end B. The side walls carry a groove each (0.1 clear) for the lid; above it a lip (0.5)
-        holds the lid in. A fin (1.2 thick, 1.8 proud) runs along each side wall's outer face. End B is open: the lid's cap closes it. No roof anywhere, so the base prints standing on end A (X up) without support.
+        holds the lid in. A fin (1.2 thick, about 2.2 proud) runs along each side wall's outer face. End B is open: the lid's cap closes it. No roof anywhere, so the base prints standing on end A (X up) without support.
   lid   a flat plate (0.8) that slides into the grooves from end B, flat face (the cage's inner face) down on the bed when printed, with an end cap (2.5 thick, the shape of the cavity) at its trailing end that closes end B.
         A cantilever tongue cut in the lid's leading end carries a bump that drops into a notch in end A's wall and clicks (ramps both ways: pulled out against it, or lifted with a fingernail).
 Fill: lay the base outer face down, pour the beads (the cavity is level with the lid's outer face), slide the lid in from end B.
@@ -32,7 +32,7 @@ OUT_STL = os.path.normpath(os.path.join(HERE, "..", "..", "exports", "stl", "hou
 L = 54.0                                   # length (X)
 R_O = 24.4                                 # outer radius (the frames are made to 24.5)
 HF = 15.0                                  # the flat face's distance from the axis (laser: the cradle's top is at 14.5; camera: the battery's bottom is at 12.3)
-A = 32.5                                   # half angle (degrees) of the sides; the frames' rails and ledges end at 34
+A = 33.6                                   # half angle (degrees) of the sides; the frames' rails and ledges end at 34 (0.4 degrees, 0.17 mm at the wall, of side play each side; was 32.5, about 1 mm in all)
 PLATE = 0.8
 WALL = 1.4
 LIP = 0.5
@@ -41,12 +41,16 @@ GR_DEPTH = 0.7
 END_A = 3.0
 END_B = 2.5                                # end B's wall (the cap, now part of the base: the base is a cup)
 FIN_T_CAP = 1.0                            # the chamfered fins that carry end B's wall when it prints (X up)
-LID_END_CLEAR = 0.2
+LID_END_CLEAR = 0.1
 R_CAV = R_O - PLATE                        # the cavity's outer face
-FIN_R0, FIN_R1, FIN_P = 21.4, 22.6, 1.8    # the fins: radial band and how far they stand out from the side faces
+FIN_R0, FIN_R1 = 21.4, 22.6                # the fins: radial band
+FIN_TIP = 39.4                             # the fins' tips, degrees from the centre line (the frames' grooves end at 34 + 6.25 = 40.25: 0.3 mm of end play at the fin radius)
+FIN_P = math.radians(FIN_TIP - A) * 22.0   # how far the fins stand out from the side faces (mm at radius 22)
+EYE_L, EYE_T, EYE_Z0, EYE_Z1, EYE_D, EYE_FILLET = 6.6, 3.0, -23.0, -16.0, 3.2, 3.0   # the extraction eye on end B's outer face (end B is the end nearest the open end of the housing: in the laser frame the cage goes in turned round): a plate standing out along X (length, thickness across Y, Z range, hole diameter; the hole runs across Y, its top a teardrop for printing)
 SLOT_W, SLOT_L, SLOT_PITCH_X = 0.6, 9.0, 12.0     # slot width: 0.6 mm for the finer desiccant (was 1.4 for beads of 2 mm or more)
-LID_SIDE_TRIM = 0.2                         # the lid is this much narrower on each long edge: it did not go into the base's grooves at 0.1 clearance
-BUMP_H, BUMP_L = 0.45, 1.6
+LID_SIDE_TRIM = 0.05                        # the lid is this much narrower on each long edge (0.15 mm of play each side with GR_CLEAR; 0.3 was loose, and it did not go into the grooves at 0.1)
+GR_V_CLEAR = 0.05                           # the grooves are this much taller than the lid's thickness on each side (0.1 mm of vertical play in all; the grooves' height was PLATE + 0.2)
+BUMP_H, BUMP_L, BUMP_RAMP = 0.7, 2.7, 0.9   # the snap bump: how far it stands above the lid's outer face, its base length and its ramps' length; the notch is 0.6 deep and 2.0 long, so the bump rests on the notch's edges and the tongue stays bent
 NOTCH_D = 0.6
 TONGUE_L, TONGUE_W, SLIT = 11.0, 8.0, 0.6
 
@@ -118,12 +122,12 @@ def sector(x0, x1, a0, a1, rin, rout):
     return wedge(x0, x1, a0, a1).common(cyl_x(x0 - 1, x1 + 1, rout)).cut(cyl_x(x0 - 1, x1 + 1, rin))
 
 
-def make_base():
+def make_base(eye=True):
     base = envelope(0.0, L)
     base = base.cut(prism(region(WALL, HF - 1.0, None, R_CAV), END_A, L - END_B))           # the cavity, open to the flat side: a cup, closed at both ends (end A low, end B full height)
     base = base.cut(prism(region(WALL, HF - 1.0, H_L1), -1.0, END_A))                       # end A is low: only the lid's zone is open there
     gw = WALL - GR_DEPTH
-    base = base.cut(prism(region(gw, H_L0 - GR_CLEAR, H_L1 + GR_CLEAR), -1.0, L - END_B))   # the lid's grooves (from end A to end B's wall, which stops the lid)
+    base = base.cut(prism(region(gw, H_L0 - GR_V_CLEAR, H_L1 + GR_V_CLEAR), -1.0, L - END_B))   # the lid's grooves (from end A to end B's wall, which stops the lid)
     base = base.cut(radial_box(0.8, 2.8, 0.0, TONGUE_W - 1.4, H_L1 - 0.5, H_L1 + NOTCH_D))   # the snap notch in end A's top face
     lim = L - END_B - (R_CAV + 0.3 - H_L1) * 1.1 - 1.0                                       # the slots stop before the chamfered fins under end B's wall begin
     for k, phi in enumerate([-24.0 + 8.0 * i for i in range(7)]):                             # vents through the outer plate
@@ -145,11 +149,23 @@ def make_base():
         sl = (hb - H_L1) * 1.1
         tri = Part.makePolygon([V(xb - sl, y - FIN_T_CAP / 2.0, -hb), V(xb + 0.1, y - FIN_T_CAP / 2.0, -hb), V(xb + 0.1, y - FIN_T_CAP / 2.0, -H_L1), V(xb - sl, y - FIN_T_CAP / 2.0, -hb)])
         base = base.fuse(Part.Face(tri).extrude(V(0, FIN_T_CAP, 0)).common(envelope(0.0, L)))
-    dth = math.degrees(FIN_P / 22.0)                                                          # the fins
     for s in (1, -1):
-        a0, a1 = (CENTRE + A - 0.4, CENTRE + A + dth) if s > 0 else (CENTRE - A - dth, CENTRE - A + 0.4)
+        a0, a1 = (CENTRE + A - 0.4, CENTRE + FIN_TIP) if s > 0 else (CENTRE - FIN_TIP, CENTRE - A + 0.4)
         base = base.fuse(sector(0.0, L, a0, a1, FIN_R0, FIN_R1))
-    return base.removeSplitter()
+    return (base.fuse(make_eye()) if eye else base).removeSplitter()
+
+
+def make_eye():
+    """The extraction eye: a plate on end B's outer face (X = L), standing out EYE_L, with a hole across Y whose outer side comes to a point (45 degrees, so that it prints standing on end A)."""
+    plate = Part.makeBox(EYE_L + 0.5, EYE_T, EYE_Z1 - EYE_Z0, V(L - 0.5, -EYE_T / 2.0, EYE_Z0))
+    top = [e for e in plate.Edges if abs(e.BoundBox.XMin - (L + EYE_L)) < 1e-6 and abs(e.BoundBox.XMax - (L + EYE_L)) < 1e-6 and e.BoundBox.YLength > 1.0]
+    plate = plate.makeFillet(EYE_FILLET, top)                                                    # the outer corners rounded (the edges across Y at the tip)
+    xc, zc, r = L + EYE_L / 2.0, (EYE_Z0 + EYE_Z1) / 2.0, EYE_D / 2.0
+    hole = Part.makeCylinder(r, EYE_T + 2.0, V(xc, -EYE_T / 2.0 - 1.0, zc), V(0, 1, 0))
+    k = r / math.sqrt(2.0)
+    pts = [V(xc + k, -EYE_T / 2.0 - 1.0, zc + k), V(xc + r * math.sqrt(2.0), -EYE_T / 2.0 - 1.0, zc), V(xc + k, -EYE_T / 2.0 - 1.0, zc - k), V(xc, -EYE_T / 2.0 - 1.0, zc), V(xc + k, -EYE_T / 2.0 - 1.0, zc + k)]
+    tip = Part.Face(Part.makePolygon(pts)).extrude(V(0, EYE_T + 2.0, 0))
+    return plate.cut(hole).cut(tip)
 
 
 def make_lid():
@@ -158,10 +174,10 @@ def make_lid():
     lid = prism(region(wl, H_L0, H_L1), 0.4, xe)
     for s in (1, -1):                                                                                  # the snap tongue: two slits from the trailing end (end A), hinged at X = TONGUE_L
         lid = lid.cut(radial_box(0.3, TONGUE_L, s * (TONGUE_W / 2.0 + SLIT / 2.0), SLIT, H_L0 - 0.1, H_L1 + 0.1))
-    x0 = 1.0
+    x0 = 1.8 - BUMP_L / 2.0                                                                           # centred on the notch (X 0.8 to 2.8)
     top = BUMP_H + 0.2
     bw = TONGUE_W - 2.0
-    pl = [V(x, -bw / 2.0, -(H_L1 - 0.2 + h)) for x, h in ((x0, 0.0), (x0 + 0.7, top), (x0 + BUMP_L - 0.7, top), (x0 + BUMP_L, 0.0))]
+    pl = [V(x, -bw / 2.0, -(H_L1 - 0.2 + h)) for x, h in ((x0, 0.0), (x0 + BUMP_RAMP, top), (x0 + BUMP_L - BUMP_RAMP, top), (x0 + BUMP_L, 0.0))]
     lid = lid.fuse(Part.Face(Part.makePolygon(pl + [pl[0]])).extrude(V(0, bw, 0)))
     for k, y in enumerate([-6.0, -3.0, 0.0, 3.0, 6.0]):                                                # vents
         for j in range(4):

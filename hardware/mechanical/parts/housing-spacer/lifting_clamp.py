@@ -7,6 +7,7 @@ instrument (the further apart, the steadier it hangs), and the lines (or a bridl
   ring    bore 58.4 (the tube's 58 and 0.4 clear), wall 4, 14 wide. It is split at the bottom (2 mm) and the split is drawn shut by one M3 screw and nut across two ears: closing the 2 mm shrinks the bore by about 0.6, so
           it grips the tube (about 0.2 mm of squeeze). Being one piece, a screw that comes loose leaves the ring on the tube, it does not fall apart.
   line    a hole of 6 mm (for a line up to 5 mm) runs along the tube's axis through a boss at the top, close to the tube (1 mm of wall between the hole and the bore): the line lies along the housing's side.
+  cables  the same boss and hole on each side (90 degrees either way from the line boss), to hold the laser and camera cables along the housing.
   screw   M3, along X through the ears, the head in a counterbore in one ear and the nut in a hex pocket in the other (the pocket is open outwards: the nut is pushed in from the side).
 
 Frame: Z is the tube's axis (0 at the ring's lower face; the ring is printed on that face, axis up, so the filament runs round the ring and the line hole and the screw's axis are all in the layers' plane or along the build
@@ -38,9 +39,7 @@ EAR_DOWN = 5.5                      # how far below the ring's outer radius they
 SCREW_Y = TUBE_R + 0.2 + 4.5        # the screw's axis, below the tube's axis (close to the tube's circumference)
 FILLET = 2.0
 CHAMFER = 1.0                        # 45 degrees, on the outside edges and at both ends of the line hole
-TEXT = "CANARY"
-FONT = "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"     # inside the FreeCAD flatpak
-CAP_H, EMBOSS, LETTER_GAP = 8.0, 0.6, 1.6                # capital height, how far the letters stand proud, gap between letters (mm)
+BOSS_ANGLES = (90.0, 0.0, 180.0)                         # the line boss at the top (+Y) and a cable boss on each side (+X, -X), all the same: a 6 mm hole along the tube close to it
 M3_CLEAR, HEAD_R, HEAD_DEPTH = 3.6, 3.2, 3.2
 NUT_AF, NUT_T = 5.9, 2.8
 LINE_D = 6.0
@@ -66,43 +65,12 @@ def fillet_corners(c):
         if abs(a.x - b.x) > 1e-6 or abs(a.y - b.y) > 1e-6 or abs(a.z - b.z) < W - 0.1:
             continue
         r = math.hypot(a.x, a.y)
-        inside = abs(r - OUT_R) < 0.05 and (a.y > 25.0 or (a.y < -25.0 and abs(a.x) > 5.0))
+        inside = abs(r - OUT_R) < 0.05 and (a.y > 25.0 or (a.y < -25.0 and abs(a.x) > 5.0) or (abs(a.y) < 10.0 and abs(a.x) > 30.0))
         outside = abs(abs(a.x) - EAR_X1) < 1e-6 and abs(a.y + OUT_R + EAR_DOWN) < 1e-6
         if inside or outside:
             sel.append(e)
     print("fillets on %d edges" % len(sel))
     return c.makeFillet(FILLET, sel)
-
-
-def letter_face(ch, size):
-    """A glyph as a face in the XY plane (baseline y = 0), holes cut out."""
-    wires = [Part.Face(w) for w in Part.makeWireString(ch, FONT, size, 0)[0]]
-    wires.sort(key=lambda f: -f.Area)
-    face = wires[0]
-    for hole in wires[1:]:
-        face = face.cut(hole)
-    return face
-
-
-def emboss_text(phi_centre):
-    """TEXT around the ring's outside, centred at the angle phi_centre (from +X towards +Y), reading in the direction of increasing angle, letters upright along Z."""
-    size = 10.0 * CAP_H / letter_face("A", 10.0).BoundBox.YLength
-    faces = [letter_face(ch, size) for ch in TEXT]
-    widths = [f.BoundBox.XLength for f in faces]
-    total = sum(widths) + LETTER_GAP * (len(TEXT) - 1)
-    out, s0 = [], -total / 2.0
-    z0 = (W - CAP_H) / 2.0
-    for f, w in zip(faces, widths):
-        bb = f.BoundBox
-        phi = phi_centre + (s0 + w / 2.0) / OUT_R
-        t, n = V(-math.sin(phi), math.cos(phi), 0), V(math.cos(phi), math.sin(phi), 0)
-        f = f.translated(V(-(bb.XMin + w / 2.0), 0, 0))             # the letter's centre on x = 0
-        prism = f.extrude(V(0, 0, 1.0 + EMBOSS))                    # local z is the radial direction
-        m = FreeCAD.Matrix(t.x, 0, n.x, 0, t.y, 0, n.y, 0, 0, 1, 0, 0, 0, 0, 0, 1)
-        m.A14, m.A24, m.A34 = (OUT_R - 1.0) * n.x, (OUT_R - 1.0) * n.y, z0
-        out.append(prism.transformGeometry(m))
-        s0 += w + LETTER_GAP
-    return out, total
 
 
 def chamfer_ends(c):
@@ -115,16 +83,18 @@ def chamfer_ends(c):
 def make_clamp():
     # the outside first: the ring, the boss at the top for the line and the ears at the bottom, then the fillets and the chamfers
     ring = cyl_z(OUT_R, 0, 0, 0.0, W)
-    boss = cyl_z(BOSS_R, 0, LINE_R_CENTRE, 0.0, W)
+    bosses = [cyl_z(BOSS_R, LINE_R_CENTRE * math.cos(math.radians(a)), LINE_R_CENTRE * math.sin(math.radians(a)), 0.0, W) for a in BOSS_ANGLES]
     ears = [box(x0, x1, -(OUT_R + EAR_DOWN), -(BORE_R + 1.0), 0.0, W) for x0, x1 in ((EAR_X0, EAR_X1), (-EAR_X1, -EAR_X0))]
-    c = ring.fuse([boss] + ears).removeSplitter()
+    c = ring.fuse(bosses + ears).removeSplitter()
     c = fillet_corners(c)
     c = chamfer_ends(c)
     # then the cuts (the screw's counterbore and nut pocket also cut the ring's side and the fillets)
     c = c.cut(cyl_z(BORE_R, 0, 0))
-    c = c.cut(cyl_z(LINE_D / 2.0, 0, LINE_R_CENTRE))                                      # the line hole
-    for z0, dz in ((-0.1, 1.0), (W + 0.1, -1.0)):                                         # 45 degree chamfers at both ends of the line hole
-        c = c.cut(Part.makeCone(LINE_D / 2.0 + CHAMFER + 0.1, LINE_D / 2.0, CHAMFER + 0.1, V(0, LINE_R_CENTRE, z0), V(0, 0, dz)))
+    for a in BOSS_ANGLES:                                                                 # the line hole and the two cable holes
+        hx, hy = LINE_R_CENTRE * math.cos(math.radians(a)), LINE_R_CENTRE * math.sin(math.radians(a))
+        c = c.cut(cyl_z(LINE_D / 2.0, hx, hy))
+        for z0, dz in ((-0.1, 1.0), (W + 0.1, -1.0)):                                     # 45 degree chamfers at both ends of each hole
+            c = c.cut(Part.makeCone(LINE_D / 2.0 + CHAMFER + 0.1, LINE_D / 2.0, CHAMFER + 0.1, V(hx, hy, z0), V(0, 0, dz)))
     c = c.cut(box(-SPLIT / 2.0, SPLIT / 2.0, -(OUT_R + EAR_DOWN + 1.0), -BORE_R + 0.5, -1.0, W + 1.0))   # the split
     ys, zs = -SCREW_Y, W / 2.0
     out = 6.0                                                                             # the cuts start beyond the ring's side too (it reaches X 13.1 at the head's level), so the head and the nut clear it and the fillets
@@ -136,10 +106,6 @@ def make_clamp():
     pts = [V(EAR_X1 - NUT_T, ys + rr * math.cos(a), zs + rr * math.sin(a)) for a in ang]
     hexf = Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(NUT_T + out, 0, 0))
     c = c.cut(hexf)
-    for phi in (0.0, math.pi):                                       # CANARY on each side
-        letters, total = emboss_text(phi)
-        c = c.fuse(letters)
-    print("text %s: %.1f mm long on each side (%.0f degrees), capitals %.1f high, standing %.1f proud" % (TEXT, total, math.degrees(total / OUT_R), CAP_H, EMBOSS))
     return c.removeSplitter()
 
 

@@ -261,7 +261,7 @@ def make_board_clamp():
     inside = cyl_x(CLAMP_X1 - 1, REAR + 1, 0, 0, 24.4)
     c = box(CLAMP_X1, REAR, -25.0, 25.0, -30.0, BOARD_BOTTOM + 3.5).common(inside)   # the plate runs out to the ring on both sides
     c = c.fuse(cyl_x(CLAMP_X1, REAR, 0, 0, 24.4).cut(cyl_x(CLAMP_X1 - 1, REAR + 1, 0, 0, 21.6)))      # a full ring: the link cable's connector is unplugged to pass through it
-    c = c.cut(sector(CLAMP_X1 - 1.0, REAR + 1.0, 52.0, 128.0, 21.0, 25.0))                                   # the opening for the desiccant cage (65 degrees of cage, fins to 38 from the centre line)
+    c = c.cut(sector(CLAMP_X1 - 1.0, REAR + 1.0, 48.8, 131.2, 21.0, 25.0))                                   # the opening for the desiccant cage (65 degrees of cage, the fin tips at 39.4 from the centre line)
     for a_lo, a_hi in ((ARM_A0, 46.0), (134.0, 180.0 - ARM_A0)):
         c = c.fuse(sector(CLAMP_X1, REAR, a_lo, a_hi, BOSS_R, 24.4).cut(box(CLAMP_X1 - 1.0, REAR + 1.0, -30.0, 30.0, -30.0, MOD_Z)))      # tabs: the lower edge is the same plane as the arms' (Z 8), the inner radius the bosses'                                          # a tab each side (no slots), with the screw hole low on it
     c = c.fuse(box(REAR, REAR + 1.5, -6.0, 6.0, BOARD_BOTTOM + BOARD_T + 0.2, BOARD_BOTTOM + 3.5))
@@ -293,7 +293,7 @@ def make_connector():
 
 
 def make_pack():
-    """The desiccant cage (desiccant_cage.py: base and lid, fused), its band centred on the top (90 degrees), end A at PACK_X0."""
+    """The desiccant cage (desiccant_cage.py: base and lid, fused), its band centred on the top (90 degrees), turned end for end: end B (with the extraction eye) at the rear, end A at the front, spanning PACK_X0 to PACK_X0 + 54."""
     base, lid = make_desiccant_cage()
     return base.fuse(lid)
 
@@ -303,7 +303,11 @@ def make_desiccant_cage():
     g = {"__name__": "cage"}
     os.environ["MNT_DIR"] = os.path.dirname(CAGE_FILE)
     exec(compile(src, "desiccant_cage.py", "exec"), g)
-    return g["place"](g["make_base"](), 90.0, PACK_X0), g["place"](g["make_lid"](), 90.0, PACK_X0)
+    def turned(sh):                                                                  # turned end for end about the vertical, so that end B (the extraction eye) is at the rear
+        t = g["place"](sh, 90.0, PACK_X0)
+        t.rotate(V(PACK_X0 + g["L"] / 2.0, 0, 0), V(0, 0, 1), 180.0)
+        return t
+    return turned(g["make_base"]()), turned(g["make_lid"]())
 
 
 def make_coil():

@@ -57,7 +57,7 @@ LUG_R_OUT, LUG_R_IN = 2.0, 2.5
 HEAD_D, HEAD_H = 5.7, 1.7
 CB_D, CB_DEPTH = 6.4, 2.2
 NUT_WALL = 1.6
-NUT_SLOT_T = M3_NUT_T + 0.2
+NUT_SLOT_T = M3_NUT_T + 0.1          # the nut's slot in the tube's lug: 0.1 mm of end play (was 0.2)
 
 LENS = dict(od=25.38, tc=11.4, te=7.65)
 FIBRE_TO_FLAT = 38.9
@@ -88,7 +88,10 @@ COLLAR_R = 11.5
 ADJ_R = TUBE_BORE_D / 2.0 + 1.2 + (M3_NUT_AF + NUT_POCKET_CLEAR) / 2.0
 ADJ_ANGLES = (110.0, 230.0, 350.0)   # the focus screws: version 0's (90, 210, 330) turned 20 degrees clockwise seen from behind (increasing angle), so that the lower screw on the +Y side lifts away from the laser driver board's components (its 5.25 mm capacitor)
 G_NOM, G_RANGE = 2.0, 1.5
-ROOF_T, POCKET_H, THROAT_W, POCKET_W = 1.2, 1.9, 3.5, 6.2
+COLKEY_ANGLE, COLKEY_W, COLKEY_H = 50.0, 2.0, 0.8     # the collar's key: a rib along the spigot (between the screws at 350 and 110 degrees) that slides in a groove in the tube's bore, so that the collar cannot turn
+COLKEY_GROOVE_W, COLKEY_GROOVE_D = 2.2, 1.0           # the groove: 0.1 mm of play each side across, 0.2 mm radially
+ROOF_T, POCKET_H, THROAT_W, POCKET_W = 1.2, 2.0, 3.5, 5.7   # the focus screws' head pockets (side-loading): the head (cushion, 5.3 across, 2.0 at its edge, 2.3 at the crown) is 2.0 mm thick at its edge; the pocket is 2.0 deep (no clearance), 0.4 wider than the head
+CRUSH_H, CRUSH_W = 0.15, 0.5            # two crush ribs on each pocket's front shoulder (beside the throat) that the head's flat underside squeezes flat, so that the head is gripped whatever the printing's tolerance
 
 # ---- version 1 ----------------------------------------------------------------------------------------------------------------
 RING_T = 4.4                        # ring thickness: the nut recess (2.8) and 1.6 mm of floor
@@ -198,9 +201,14 @@ def hexagon(x0, x1, r_c):
 
 
 def nut_pocket(x0, x1, angle, r_c, r_out):
-    """Slot for an M3 nut (version 0's: hexagon at r_c and a slot from there outwards, open to the outside), for the tube's focus-screw nuts."""
-    slot = box(x0, x1, -NUT_RC, NUT_RC, Z_AX + r_c, Z_AX + r_out)
-    return about_axis(hexagon(x0, x1, r_c).fuse(slot), angle)
+    """Slot for an M3 nut, open to the outside, for the tube's focus-screw nuts. The slot is one nut across flats wide (plus NUT_POCKET_CLEAR) and the nut sits in it with two flats against the sides, so that the sides stop it turning;
+    the slot's inner end is the hexagon's corner (the nut's corner points at the bore)."""
+    pts = [V(x0, NUT_RC * math.cos(math.radians(30 + 60 * i)), Z_AX + r_c + NUT_RC * math.sin(math.radians(30 + 60 * i))) for i in range(6)]
+    pts.append(pts[0])
+    hexa = Part.Face(Part.makePolygon(pts)).extrude(V(x1 - x0, 0, 0))
+    w = (M3_NUT_AF + NUT_POCKET_CLEAR) / 2.0
+    slot = box(x0, x1, -w, w, Z_AX + r_c, Z_AX + r_out)
+    return about_axis(hexa.fuse(slot), angle)
 
 
 def annular_sector(x0, x1, r0, r1, a0, a1):
@@ -258,6 +266,8 @@ def make_tube():
     s = s.fuse(plate(xf, X_TF, SPIG_R, CLAMP_ANGLES, CLAMP_R + LUG_OUT))
     s = s.fuse(cyl_x(X_TF - 0.1, X_SEAT, 0, Z_AX, SPIG_R))
     s = s.cut(cyl_x(xr - 0.1, X_SEAT + 0.1, 0, Z_AX, TUBE_BORE_D / 2.0))
+    groove = box(xr - 0.1, xr + SPIGOT_L - (G_NOM - G_RANGE) + 1.0, -COLKEY_GROOVE_W / 2.0, COLKEY_GROOVE_W / 2.0, Z_AX + TUBE_BORE_D / 2.0 - 0.2, Z_AX + TUBE_BORE_D / 2.0 + COLKEY_GROOVE_D)
+    s = s.cut(about_axis(groove, COLKEY_ANGLE))                                                    # the collar's key slides in this groove (the full travel of the spigot)
     s = s.cut(cyl_z(-SPIG_R - 1.0, SPIG_R + 1.0, xf + T_FL / 2.0, 0.0, VENT_D))                    # vent holes top and bottom, between the fibre and the lens
     for a in ADJ_ANGLES:
         y, z = at_angle(ADJ_R, a)
@@ -274,6 +284,8 @@ def make_collar():
     x0, x1 = X_COL_REAR, X_PLATE_FRONT
     s = plate(x0, x1, COLLAR_R, ADJ_ANGLES, ADJ_R + LUG_OUT)
     s = s.fuse(cyl_x(x1 - 0.1, x1 + SPIGOT_L, 0, Z_AX, SPIGOT_D / 2.0))
+    rib = box(x1 - 0.1, x1 + SPIGOT_L, -COLKEY_W / 2.0, COLKEY_W / 2.0, Z_AX + SPIGOT_D / 2.0 - 0.3, Z_AX + SPIGOT_D / 2.0 + COLKEY_H)
+    s = s.fuse(about_axis(rib, COLKEY_ANGLE))                                                      # the key
     s = s.cut(cyl_x(x1, x1 + SPIGOT_L + 0.1, 0, Z_AX, SPIGOT_BORE_D / 2.0))
     bore = cyl_x(x0 - 2.0, x0 + SEAT_DEPTH, 0, Z_AX, (BODY_D + FIT) / 2.0)
     bore = bore.fuse(cyl_x(x0 + SEAT_DEPTH - 0.1, x1 + 2.0, 0, Z_AX, (NOSE_D + FIT) / 2.0))
@@ -286,6 +298,10 @@ def make_collar():
             cut = cut.fuse(box(xa, xb, -w / 2.0, w / 2.0, Z_AX + ADJ_R, Z_AX + ADJ_R + LUG_OUT + 1.0))
             cut = cut.fuse(cyl_x(xa, xb, 0, Z_AX + ADJ_R, w / 2.0))
         s = s.cut(about_axis(cut, a))
+        xb = x0 + ROOF_T + POCKET_H
+        for sy in (1, -1):
+            yc = sy * (THROAT_W / 2.0 + 0.1 + CRUSH_W / 2.0)
+            s = s.fuse(about_axis(box(xb - CRUSH_H, xb + 0.05, yc - CRUSH_W / 2.0, yc + CRUSH_W / 2.0, Z_AX + ADJ_R - 2.2, Z_AX + ADJ_R + 2.2), a))
     return s
 
 

@@ -32,7 +32,7 @@ Holes for M3 screws are 3.6 mm in diameter.
 
 | File | Quantity | Note |
 |------|----------|------|
-| `both-housings/desiccant_cage_base.stl` | 2 | one per housing; standing on end A |
+| `both-housings/desiccant_cage_base.stl` | 2 | one per housing; standing on end A; the eye on end B is for drawing the cage out (it goes in end B towards the open end: turned round in the laser frame) |
 | `both-housings/desiccant_cage_lid.stl` | 2 | one per housing; flat |
 
 ## External: spacer and lifting clamps

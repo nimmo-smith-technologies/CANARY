@@ -354,7 +354,7 @@ def load_cage():
     g = {"__name__": "cage"}
     os.environ["MNT_DIR"] = os.path.dirname(CAGE_FILE)
     exec(compile(src, "desiccant_cage.py", "exec"), g)
-    return g["place"](g["make_base"](), -90.0, CAGE_X0), g["place"](g["make_lid"](), -90.0, CAGE_X0), g["L"]
+    return g["place"](g["make_base"](eye=True), -90.0, CAGE_X0), g["place"](g["make_lid"](), -90.0, CAGE_X0), g["L"]
 
 
 def make_reed():

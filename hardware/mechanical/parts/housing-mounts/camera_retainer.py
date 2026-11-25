@@ -10,10 +10,10 @@ z 18.5 (3 mm behind the window at 21.5), so the sensor surface (0.5 mm proud of 
 
   rim    z 14.5 to 16.5: a 13 mm square ring, 1 mm wall (an 11 mm square opening), around the sensor, which stands in the opening; the board's face rests on its top.
   plate  z 16.5 to 18.5: the 13 mm square with a bar 24 mm long and 8 mm wide through it; a 9 mm round window over the sensor.
-  bosses z 14.5 to 16.5: 5.5 mm diameter at +-9 mm (18 mm apart, along the board's x), on the bar, with ø1.5 pilot holes for the 1.8 mm screws, 3.5 mm deep (they stop 0.5 mm
-         short of the front face, so no screw tip shows and the face stays clean; check against the screws' length: the board is 2 mm thick, so a screw longer than 5.5 mm bottoms out).
+  bosses z 14.5 to 16.5: 5.5 mm diameter at +-9 mm (18 mm apart, along the board's x), on the bar, with ø1.5 holes for the 1.8 mm self-tapping screws, through the whole retainer (to the front face), so a longer
+         screw does not bottom out and the hole prints open at both ends.
 
-Print with the front face (the window side) on the bed: the rim and bosses stand up, the pilot holes open upward.
+Print with the front face (the window side) on the bed: the rim and bosses stand up, the screw holes open upward.
 
 Run:  flatpak run --filesystem=<repo> --env=MNT_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD camera_retainer.py
 Writes camera_retainer.FCStd and STLs into ../../exports/stl/housing-mounts/ (print copy in print/). Dimensions in mm.
@@ -34,7 +34,7 @@ BOARD_FRONT = 14.5                  # the board's front face (back 12.5, 2 mm th
 RET_T, RIM_H = 4.0, 2.0
 RIM_OUT, RIM_WALL = 13.0, 1.0       # as the jig's head
 WINDOW_D = 9.0
-EAR_PITCH, EAR_D, PILOT_D, PILOT_DEPTH = 18.0, 5.5, 1.5, 3.5
+EAR_PITCH, EAR_D, PILOT_D = 18.0, 5.5, 1.5
 BAR_L, BAR_W = 24.0, 8.0
 WINDOW_Z = 21.5                     # the window's rear face
 SCREW_HEAD_POSITIONS = [(sx * 14.0, sy * 14.0) for sx in (1, -1) for sy in (1, -1)]
@@ -66,7 +66,7 @@ def make_retainer():
         s = s.fuse(cyl_z(z0, zr + 0.01, sx * EAR_PITCH / 2.0, 0, EAR_D))
     s = s.cut(cyl_z(z0 - 0.1, z1 + 0.1, 0, 0, WINDOW_D))
     for sx in (1, -1):
-        s = s.cut(cyl_z(z0 - 0.1, z0 + PILOT_DEPTH, sx * EAR_PITCH / 2.0, 0, PILOT_D))
+        s = s.cut(cyl_z(z0 - 0.1, z1 + 0.1, sx * EAR_PITCH / 2.0, 0, PILOT_D))     # through the boss and the bar
     merged = s.copy().removeSplitter()
     return merged if merged.isValid() else s
 
@@ -119,8 +119,8 @@ def main():
     print("front face at z %.1f: %.1f mm from the window's rear face (z %.1f); the sensor surface at z %.1f, %.1f mm behind it" % (
         bb.ZMax if False else BOARD_FRONT + RET_T, WINDOW_Z - (BOARD_FRONT + RET_T), WINDOW_Z, BOARD_FRONT + 0.5, WINDOW_Z - (BOARD_FRONT + 0.5)))
     # the sensor must stand clear in the rim's opening (11 mm square, 2 mm deep, the sensor 0.5 mm proud) and show through the 9 mm window
-    print("rim opening %.0f mm square and %.0f mm deep; window %.0f mm; bosses %.0f mm apart, pilot %.1f mm deep from the board's face" % (
-        RIM_OUT - 2 * RIM_WALL, RIM_H, WINDOW_D, EAR_PITCH, PILOT_DEPTH))
+    print("rim opening %.0f mm square and %.0f mm deep; window %.0f mm; bosses %.0f mm apart, %.1f mm holes through the whole retainer" % (
+        RIM_OUT - 2 * RIM_WALL, RIM_H, WINDOW_D, EAR_PITCH, PILOT_D))
 
 
 main()
