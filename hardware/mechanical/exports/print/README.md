@@ -8,6 +8,7 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 Every file here is a copy, already in its print orientation, made by `make_print_set.py` from the STL files that the scripts in `parts/` write under `exports/stl/`. This list is the
 only statement of what is printed and how many: a part that is not here is not printed. Regenerate the parts first, then run `python3 make_print_set.py`.
 Holes for M3 screws are 3.6 mm in diameter.
+Parts that go inside a housing for a vacuum or leak test must be printed solid: with sparse infill (as used for fit checks) the cavities hold air that bleeds out under vacuum and looks like a leak.
 
 ## Laser housing
 
