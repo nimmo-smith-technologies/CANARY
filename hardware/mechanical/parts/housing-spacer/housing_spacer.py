@@ -14,13 +14,15 @@ Flange (read from the vendor CAD, as in test-jigs/flange_trough.py): window 6.35
 
 SPINE  a strap between the windows (X from R_IN to R_OUT, never closer to the axis than X_FLAT at its tips), with at each end a socket that the flange's collar and lug slide into sideways (towards the axis):
        the socket's front wall (at the lug's front face) sets the spacing, the wall behind the lug (the hook) stops the flange being drawn back, and the slot holds it against rotation and sliding along Y.
-       Behind the socket the wall carries a two-start external thread (lead 10, 45 degree flanks, so that it prints without support), 15 mm long, for the lock ring. The strap has a shallow groove along its
-       outer face for the laser cable, and tie slots (3.0 x 1.6, through the strap) beside the groove for cable ties. The spine is the same at both ends (turned 180 degrees about the X axis).
-       The strap's outer face bows out by CROWN_H at mid-span (a surface of revolution about the axis: thickest where the bending is greatest) and its two long outer corners are filleted (styling options
-       E2 of 2026-11-24, reports/spacer-styling-options_2026-11-24).
+       Behind the socket the wall carries a two-start external thread (lead 10, 45 degree flanks, so that it prints without support), 15 mm long, for the lock ring. The external cable between the housings runs
+       inside the lock rings (between the tube and the ring's bore, where the spine does not reach) and along the strap's top edge (its +Y face); two tie slots (3.0 x 1.6, through the strap, near that edge, one each side of the mark)
+       hold it. The strap is plain otherwise (no groove). Because the slots are on the +Y edge only, the spine that carries the cable goes on with its slots up; the other spine is the same part.
+       The strap's outer face is a plain cylinder about the axis (it bowed out by CROWN_H at mid-span until 2026-11-26, set to 0 on request) with the CANARY mark embossed on it, and its two long outer corners are
+       filleted (styling options E2 of 2026-11-24, reports/spacer-styling-options_2026-11-24). A smooth round recess along the middle of the top face, the whole length of the spine (through the threads, open at both ends), cradles the
+       cable (it lies at the tube's radius, 45 degrees from the vertical, the direction of the face's middle) and lets the ties hold it. The spine at the other side is the same part turned 180 degrees about the vertical (Y) axis: the tie slots, recess and mark stay on top and upright.
 RING   a sleeve with the matching internal thread, put on each housing from behind (it passes the tube and the rear flange), then screwed forward over the two spines' threads: it holds the spines
        on the lugs. Its front face stops on the spines' plain wall. The outside is a cone, larger at the front like the thread (so the wall stays thick where the thread squeezes the spines and the
-       taper shows which way it goes on), with a rounded back edge and 36 fine grip flutes parallel to the cone. The teeth are flattened (CREST_UP) and the flank clearance is CLR_AX (the first print, with sharp
+       taper shows which way it goes on), but plain (a cylinder) over the first FLAT_L mm from the front, with a rounded back edge and 36 fine grip flutes parallel to the cone (and to the axis over the plain part). The teeth are flattened (CREST_UP) and the flank clearance is CLR_AX (the first print, with sharp
        teeth and 0.3, stopped at about half the travel).
 
 Run:  flatpak run --filesystem=<repo> --env=SPACER_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD housing_spacer.py
@@ -54,7 +56,7 @@ COLLAR_REAR = LUG_FRONT - COLLAR_L
 
 # ---- the spine ----------------------------------------------------------------------------------------------------------------------
 R_OUT = 36.0                        # outer radius of the strap's ends and the thread's major radius
-CROWN_H = 2.2 if GAP > 30.0 else 1.2   # the strap's outer face bows out by this much at mid-span (a surface of revolution about the axis: smooth, and thickest where the bending is greatest)
+CROWN_H = 0.0                       # the strap's outer face bowed out by this much at mid-span (2.2 mm for the 50 mm spine) until 2026-11-26: removed on request (0 = a plain cylinder)
 CROWN_HALF = GAP / 2.0 - 1.0        # half the length over which it rises (it starts 1 mm from each window's plane)
 STRAP_FILLET = 3.5                  # the strap's two long outer corners
 R_IN = 25.0                         # the strap's inner arc (the beam and the sample volume are inside it)
@@ -74,13 +76,17 @@ T_MAJOR, T_MINOR = R_OUT, R_OUT - 1.6
 RIDGE_TOP = 0.95                    # flat width of a ridge's crest; the 45 degree flanks give a base of RIDGE_TOP + 2 x depth (kept inside the 5 mm pitch of each start)
 CLR_AX, CLR_RAD = 0.45, 0.35        # ring's thread clearances (axial 0.3 to 0.45 on 2026-11-24: the first print stopped at about half the travel)
 CREST_UP = 0.4                      # the ring's teeth are flattened: its bore is this much larger than the thread's root cone (with 45 degree flanks the tooth's crest is 0.85 - 2 x CLR_AX wide when sharp, which the larger clearance would close; this leaves a 0.75 mm flat and a radial clearance on the spine's root)
-GROOVE_W, GROOVE_D = 5.0, 2.0       # cable groove
-TIE_Y, TIE_Z, TIE_T = 5.5, 3.0, 1.6  # tie slots: centre offset from the groove, length along Z, width along Y
-TIE_RECESS = 1.6                    # the recess's floor is this far outside the inner arc (r 25) at the middle
-TIE_FRACS = (0.2, 0.5, 0.8) if GAP > 30.0 else (0.5,)      # three pairs of tie slots along the 50 mm spine; the 25 mm one has the central pair only
+TIE_Y, TIE_Z, TIE_T = 16.5, 3.0, 1.6  # single tie slots through the strap near its top (+Y) edge, below the cable recess: centre height (the edge is at Y_HALF 23), length along Z, width along Y
+TIE_CLEAR = 1.5                     # a slot's clear distance from the mark
+LOGO_LEN = 30.0                     # the embossed mark's length along the spine (the logo's visible 35 units at EMB_SCALE)
+CABLE_D = 4.6                       # the external cable's diameter, ASSUMED (the Blue Robotics Ping cable, 4 x 24 AWG): to be measured
+REC_ANGLE = 45.0                    # the cable's line, from the vertical towards the spine: the direction of the middle of the top face (X 23, Y 23). The cable lies against the tube there (radius TUBE_R + d/2)
+REC_R = CABLE_D / 2.0 + 0.15        # the recess's radius: the cable and 0.15 mm
+EMB_H, EMB_SCALE = 0.7, 0.85        # the CANARY mark embossed on the outer face: how far it stands proud, and its size (the logo's 64-unit box x this, in mm)
 
 # ---- the ring -----------------------------------------------------------------------------------------------------------------------
 RING_L = THREAD_L
+FLAT_L = 6.0                        # the ring's outside is a cylinder over this much of its length from the front (the wide end), so that the front is a few mm narrower
 RING_FRONT, RING_BACK, RING_BACK_ROUND, RING_FRONT_CHAMFER = 41.5, 39.0, 3.0, 0.6   # the ring's outside is a cone, larger at the front like its thread (the wall stays thick where the thread squeezes the spines), with a rounded back edge
 FLUTES, FLUTE_R, FLUTE_DEPTH = 36, 0.9, 0.55         # fine grip flutes parallel to that cone
 TAPER_DEG = 3.0                     # the threads are conical, larger towards the flange: as the ring is screwed on it squeezes the spines in against the collar and the lugs
@@ -179,6 +185,17 @@ def lug_pocket():
 def strap_body(z0, z1):
     """The strap's plain prism from z0 to z1 (z1 is the mid-span plane), bowed out by CROWN_H over its last CROWN_HALF as a surface of revolution (a circular arc in section), with the two long outer corners filleted."""
     zc, h, lh = z1, CROWN_H, CROWN_HALF
+    if h <= 0.0:                                                                     # no bulge: a plain cylinder
+        body = cyl(R_OUT, z0, z1).common(box(X_FLAT, R_OUT + 1.0, -Y_HALF, Y_HALF, z0, z1))
+        edges = [e for e in body.Edges if len(e.Vertexes) == 2 and all(abs(abs(v.Point.y) - Y_HALF) < 1e-6 for v in e.Vertexes) and e.BoundBox.ZLength > 10.0 and e.Vertexes[0].Point.x > X_FLAT + 1.0]
+        for r in (STRAP_FILLET, STRAP_FILLET * 0.8, STRAP_FILLET * 0.6):
+            try:
+                f = body.makeFillet(r, edges)
+                if f.isValid() and len(f.Solids) == 1:
+                    return f
+            except Exception:
+                pass
+        return body
     rc = (lh * lh + h * h) / (2.0 * h)
     zm = zc - lh / 2.0
     rm = R_OUT + h - (rc - math.sqrt(rc * rc - (lh / 2.0) ** 2))
@@ -222,18 +239,6 @@ def spine_half(pockets=True):
         for a in screw_angles():
             if math.cos(a) > 0.3:
                 s = s.cut(cyl_at(POCKET_R, SCREW_RC * math.cos(a), SCREW_RC * math.sin(a), -1.0, WIN_GAP + POCKET_DEPTH))
-    # cable: groove along the outer face and tie slots either side
-    za = WIN_GAP + 3.0
-    top = R_OUT + CROWN_H + 1.0                                                                                # reaches through the crown
-    gp = [V(top, -GROOVE_W / 2.0, za), V(R_OUT, -GROOVE_W / 2.0, za), V(R_OUT - GROOVE_D, -GROOVE_W / 2.0, za + GROOVE_D), V(R_OUT - GROOVE_D, -GROOVE_W / 2.0, z_mid + 0.1), V(top, -GROOVE_W / 2.0, z_mid + 0.1), V(top, -GROOVE_W / 2.0, za)]
-    s = s.cut(Part.Face(Part.makePolygon(gp)).extrude(V(0, GROOVE_W, 0)))                                      # the cable groove, its end a 45 degree ramp (smooth entry and exit)
-    for f in TIE_FRACS:
-        zc = GAP * f
-        if zc > z_mid + 0.1:
-            continue
-        s = s.cut(box(X_FLAT, R_IN + TIE_RECESS, -(GROOVE_W / 2.0 + TIE_Y - 2.5), GROOVE_W / 2.0 + TIE_Y - 2.5, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))   # the tie lies in a recess across the inner face between its two slots
-        for sy in (-1, 1):
-            s = s.cut(box(X_FLAT, top, sy * (GROOVE_W / 2.0 + TIE_Y - 2.5) - TIE_T / 2.0, sy * (GROOVE_W / 2.0 + TIE_Y - 2.5) + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))
     return s
 
 
@@ -257,26 +262,105 @@ def soften_inner_face(s, r=2.0):
     return s
 
 
-def soften_tie_recesses(s, r=0.8):
-    """Round the two short edges of each tie recess's floor (the flat at X = R_IN + TIE_RECESS), where it meets the slots. The long edges, where it meets the recess walls, stay sharp: rounded first they block these."""
-    xf = R_IN + TIE_RECESS
+LOGO_ARCS = ((40.0, 24.0, 8.0, 2.8), (47.0, 17.0, 15.0, 2.0), (54.0, 10.0, 22.0, 1.5))   # the mark's three arcs in the logo's 64-unit box (y down): centre, radius, stroke width; each runs 270 degrees clockwise on screen from the
+LOGO_DOT, LOGO_ROT, LOGO_CLIP_X, LOGO_CENTRE = (32.0, 32.0, 3.2), 45.0, 64.0, (46.4, 32.0)   # point left of its centre; the dot; the group is turned 45 degrees clockwise about (32, 32); the page header shows the mark cut off at x = 64 (the box of its nested SVG)
+
+
+def logo_faces(scale):
+    """The CANARY mark (the point and its expanding arcs, as in docs/branding/canary-logo.svg and the page header, cut off at the right as there) as planar faces in the XY plane, y up, in mm (the logo's units x scale),
+    centred on the middle of what is shown. The geometry is read from the same numbers as the logo's SVG; no artwork file is copied here."""
+    cos_r, sin_r = math.cos(math.radians(LOGO_ROT)), math.sin(math.radians(LOGO_ROT))
+
+    def place(x, y):                                            # SVG coordinates (y down) -> turned about (32, 32) -> mm, y up, centred
+        dx, dy = x - 32.0, y - 32.0
+        xr, yr = 32.0 + dx * cos_r - dy * sin_r, 32.0 + dx * sin_r + dy * cos_r
+        return V((xr - LOGO_CENTRE[0]) * scale, -(yr - LOGO_CENTRE[1]) * scale, 0.0)
+
+    def stroke(cx, cy, r, w):
+        half, pts = w / 2.0, []
+        a0, a1, step = 180.0, 450.0, 3.0
+        n = int(round((a1 - a0) / step))
+        ang = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+        pts += [(cx + (r + half) * math.cos(a), cy + (r + half) * math.sin(a)) for a in ang]                                    # the outer edge, start to end
+        pe = (cx + r * math.cos(ang[-1]), cy + r * math.sin(ang[-1]))
+        pts += [(pe[0] + half * math.cos(ang[-1] + math.radians(k)), pe[1] + half * math.sin(ang[-1] + math.radians(k))) for k in range(10, 180, 10)]   # the round end cap
+        pts += [(cx + (r - half) * math.cos(a), cy + (r - half) * math.sin(a)) for a in reversed(ang)]                          # the inner edge, back
+        ps = (cx + r * math.cos(ang[0]), cy + r * math.sin(ang[0]))
+        pts += [(ps[0] + half * math.cos(ang[0] + math.radians(k)), ps[1] + half * math.sin(ang[0] + math.radians(k))) for k in range(190, 360, 10)]   # the round start cap
+        q = [place(x, y) for x, y in pts]
+        return Part.Face(Part.makePolygon(q + [q[0]]))
+
+    faces = [stroke(*arc) for arc in LOGO_ARCS]
+    c = place(LOGO_DOT[0], LOGO_DOT[1])
+    faces.append(Part.Face(Part.Wire(Part.makeCircle(LOGO_DOT[2] * scale, c, V(0, 0, 1)))))
+    return faces
+
+
+def logo_relief(zc):
+    """The mark embossed on the strap's outer face (the +X side), centred on Z = zc and Y = 0, standing EMB_H proud of the cylinder of radius R_OUT, upright and reading from outside (the dot towards +Z)."""
+    s = EMB_SCALE
+    clip = box(-100.0, 100.0, -100.0, 100.0, -100.0, 100.0)
+    umax = (LOGO_CLIP_X - LOGO_CENTRE[0]) * s
+    parts = []
+    for f in logo_faces(s):
+        solid = f.extrude(V(0, 0, 14.0))
+        solid = solid.common(box(-100.0, umax, -100.0, 100.0, -1.0, 15.0))                      # cut off at the right, as in the page header
+        solid.rotate(V(0, 0, 0), V(0, 1, 0), 90.0)                                              # the extrusion (z) -> +X; the picture's x -> -Z
+        solid.translate(V(R_OUT - 6.0, 0, zc))
+        parts.append(solid)
+    mark = parts[0].fuse(parts[1:]) if len(parts) > 1 else parts[0]
+    shell = cyl(R_OUT + EMB_H, zc - 40.0, zc + 40.0).cut(cyl(R_OUT - 0.5, zc - 41.0, zc + 41.0))
+    return mark.common(shell)
+
+
+def cable_axis():
+    """(x, y) of the cable's centre line: against the tube (0.05 mm off it) at REC_ANGLE from the vertical."""
+    r = TUBE_R + CABLE_D / 2.0 + 0.05
+    return r * math.sin(math.radians(REC_ANGLE)), r * math.cos(math.radians(REC_ANGLE))
+
+
+def cable_recess():
+    """A smooth round recess for the cable along the middle of the top face, the whole length of the spine (through the threads, open at both ends, each end flared 1 mm for a smooth entry and exit)."""
+    x, y = cable_axis()
+    z0 = PLAIN_END - THREAD_L - 1.0
+    z1 = GAP - z0
+    rec = Part.makeCylinder(REC_R, z1 - z0, V(x, y, z0), V(0, 0, 1))
+    flare0 = Part.makeCone(REC_R + 1.2, REC_R, 1.2, V(x, y, PLAIN_END - THREAD_L - 0.0), V(0, 0, 1))      # the thread's rear end is at PLAIN_END - THREAD_L
+    flare1 = Part.makeCone(REC_R + 1.2, REC_R, 1.2, V(x, y, GAP - (PLAIN_END - THREAD_L)), V(0, 0, -1))
+    return rec.fuse([flare0, flare1])
+
+
+def soften_recess(s, r=0.5):
+    """Break the long edges of the cable recess (r mm): where it meets the top face (along the whole spine) and, between the windows, where it meets the strap's inner tip face (a wedge of about 28 degrees: a really sharp edge)."""
+    xc, yc = cable_axis()
     edges = []
     for f in s.Faces:
-        if type(f.Surface).__name__ != "Plane" or abs(f.BoundBox.XMin - xf) > 1e-3 or abs(f.BoundBox.XMax - xf) > 1e-3:
-            continue
-        for e in f.Edges:
-            if len(e.Vertexes) == 2 and abs(e.Vertexes[0].Point.y - e.Vertexes[1].Point.y) < 1e-6 and abs(e.Vertexes[0].Point.z - e.Vertexes[1].Point.z) > 1.0 and not any(e.isSame(q) for q in edges):
-                edges.append(e)
-    for rr in (r, 0.6, 0.5, 0.4, 0.3):
-        try:
-            f = s.makeFillet(rr, edges)
-            if f.isValid() and len(f.Solids) == 1:
-                print("tie recesses: %d short edges filleted, r %.1f" % (len(edges), rr))
-                return f
-        except Exception:
-            pass
-    print("tie recesses: the short edges could not be filleted (%d edges)" % len(edges))
+        if type(f.Surface).__name__ == "Cylinder" and abs(f.Surface.Radius - REC_R) < 1e-3 and abs(f.Surface.Center.x - xc) < 1e-3:
+            for e in f.Edges:
+                bb = e.BoundBox
+                if len(e.Vertexes) == 2 and bb.ZLength > 20.0 and bb.XLength < 1e-3 and bb.YLength < 1e-3 and (abs(bb.XMin - X_FLAT) < 1e-3 or abs(bb.YMin - Y_HALF) < 1e-3):
+                    if not any(e.isSame(q) for q in edges):
+                        edges.append(e)
+    for rr in (r, 0.4, 0.3):
+        for sel in (edges, [e for e in edges if abs(e.BoundBox.XMin - X_FLAT) < 1e-3]):
+            try:
+                f = s.makeFillet(rr, sel)
+                if f.isValid() and len(f.Solids) == 1:
+                    print("recess edges: %d long edges filleted, r %.1f" % (len(sel), rr))
+                    return f
+            except Exception:
+                pass
+    print("recess edges: the fillet failed (%d edges)" % len(edges))
     return s
+
+
+def tie_zs():
+    """Z of the tie slots: one each side of the embossed mark, clear of it (the 25 mm spine has no mark and one slot at mid-span)."""
+    zc = GAP / 2.0
+    if GAP > 30.0:
+        d = LOGO_LEN / 2.0 + TIE_CLEAR + TIE_Z / 2.0
+        return (zc - d, zc + d)
+    return (zc,)
 
 
 def make_spine(pockets=True):
@@ -284,19 +368,37 @@ def make_spine(pockets=True):
     other = half.copy()
     other.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
     s = half.fuse(other).removeSplitter()
-    return soften_tie_recesses(soften_inner_face(s))
+    top = R_OUT + CROWN_H + 1.0
+    for zc in tie_zs():                                                  # tie slots near the top edge, below the recess, after the halves are joined (the slots are on the +Y edge only)
+        s = s.cut(box(X_FLAT, top, TIE_Y - TIE_T / 2.0, TIE_Y + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))
+    s = soften_recess(s.cut(cable_recess()))                             # the smooth recess for the cable along the middle of the top face, its two long edges broken
+    s = soften_inner_face(s)
+    if GAP > 30.0:                                                       # the mark on the outer face (the 25 mm spine is too short for it)
+        s = s.fuse(logo_relief(GAP / 2.0)).removeSplitter()
+    return s
+
+
+def ring_slope():
+    return (RING_FRONT - RING_BACK) / (RING_L - RING_BACK_ROUND - RING_FRONT_CHAMFER)
+
+
+def ring_flat_r():
+    """The outside radius over the plain part: the cone's radius FLAT_L mm from the front."""
+    return RING_BACK + ring_slope() * (RING_L - FLAT_L - RING_BACK_ROUND)
 
 
 def ring_outside(z0, z1):
-    """The ring's outside as a solid of revolution: a cone, larger at the front (z1) like the thread, with a rounded back edge and a small chamfer at the front."""
+    """The ring's outside as a solid of revolution: a cone, larger at the front (z1) like the thread but plain (a cylinder) over the first FLAT_L mm from the front, with a rounded back edge and a small chamfer at the front."""
     f = RING_BACK_ROUND
+    rt = ring_flat_r()
     c45 = math.sin(math.radians(45.0))
     prof = Part.Wire([
         Part.makeLine(V(30.0, 0, z0), V(RING_BACK - f, 0, z0)),
         Part.Arc(V(RING_BACK - f, 0, z0), V(RING_BACK - f + f * c45, 0, z0 + f - f * c45), V(RING_BACK, 0, z0 + f)).toShape(),
-        Part.makeLine(V(RING_BACK, 0, z0 + f), V(RING_FRONT, 0, z1 - RING_FRONT_CHAMFER)),
-        Part.makeLine(V(RING_FRONT, 0, z1 - RING_FRONT_CHAMFER), V(RING_FRONT - RING_FRONT_CHAMFER, 0, z1)),
-        Part.makeLine(V(RING_FRONT - RING_FRONT_CHAMFER, 0, z1), V(30.0, 0, z1)),
+        Part.makeLine(V(RING_BACK, 0, z0 + f), V(rt, 0, z1 - FLAT_L)),
+        Part.makeLine(V(rt, 0, z1 - FLAT_L), V(rt, 0, z1 - RING_FRONT_CHAMFER)),
+        Part.makeLine(V(rt, 0, z1 - RING_FRONT_CHAMFER), V(rt - RING_FRONT_CHAMFER, 0, z1)),
+        Part.makeLine(V(rt - RING_FRONT_CHAMFER, 0, z1), V(30.0, 0, z1)),
         Part.makeLine(V(30.0, 0, z1), V(30.0, 0, z0)),
     ])
     return Part.Face(prof).revolve(V(0, 0, 0), V(0, 0, 1), 360.0)
@@ -314,14 +416,18 @@ def make_ring():
     groove = helical([(base, -hw(base)), (base, hw(base)), (r_root, hw(r_root)), (r_root, -hw(r_root))], base, z0 - 1.0, z1 + 1.0, THREAD_PHASE)
     ring = ring.cut(groove)
     # fine grip flutes parallel to the outer cone (the taper itself shows the way the ring goes on: larger end first, towards the flange)
-    slope = (RING_FRONT - RING_BACK) / (RING_L - RING_BACK_ROUND - RING_FRONT_CHAMFER)
+    slope = ring_slope()
     r_start = RING_BACK + slope * (-1.0 - RING_BACK_ROUND)                                  # the cone's radius at z0 - 1
+    z_t = z1 - FLAT_L                                                                       # the cone ends here; over the plain part in front of it the flutes run parallel to the axis
+    rt = ring_flat_r()
     for i in range(FLUTES):
         a = 2.0 * math.pi * (i + 0.5) / FLUTES
         rc = r_start + FLUTE_R - FLUTE_DEPTH
         d = V(slope * math.cos(a), slope * math.sin(a), 1.0)
         d.normalize()
-        ring = ring.cut(Part.makeCylinder(FLUTE_R, RING_L + 4.0, V(rc * math.cos(a), rc * math.sin(a), z0 - 1.0), d))
+        ring = ring.cut(Part.makeCylinder(FLUTE_R, (z_t - (z0 - 1.0)) / d.z, V(rc * math.cos(a), rc * math.sin(a), z0 - 1.0), d))
+        rf = rt + FLUTE_R - FLUTE_DEPTH
+        ring = ring.cut(Part.makeCylinder(FLUTE_R, z1 + 1.0 - (z_t - 0.3), V(rf * math.cos(a), rf * math.sin(a), z_t - 0.3), V(0, 0, 1)))
     return ring
 
 
@@ -371,7 +477,7 @@ def main():
     right = left.copy()
     right.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
     spine2 = spine.copy()
-    spine2.rotate(V(0, 0, 0), V(0, 0, 1), 180.0)
+    spine2.rotate(V(0, 0, GAP / 2.0), V(0, 1, 0), 180.0)                  # the spine at -X: the same part turned end for end about the vertical (its slots, recess and mark stay on top and upright)
     ring_l = ring.copy()
     ring_r = ring.copy()
     ring_r.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
@@ -388,8 +494,24 @@ def main():
           "(Not measured as a volume: a boolean between the two nearly parallel cones is unreliable.)" % (SEAT_INT, TAPER_DEG, RING_L - SEAT_INT / TAPER, RING_L, SEAT_INT / TAPER, vol(ring_l, left)))
     bear = lug_outline().cut(Part.Face(Part.Wire(Part.makeCircle(COLLAR_R + FIT_R)))).Area
     print("lug's rear face bearing on the wall behind it: %.0f mm2 per spine (the lug's outline outside the collar); clear width between the spines %.0f mm (strap's inner arc) to %.0f mm (its tips); "
-          "wall round the lug slot %.2f mm; tie slots %d per spine; cable groove %.0f x %.0f mm" % (bear, 2 * R_IN, 2 * X_FLAT, R_OUT - (LUG_R + FIT_LUG_R), len(TIE_FRACS), GROOVE_W, GROOVE_D))
-
+          "wall round the lug slot %.2f mm; tie slots %d per spine (top edge only)" % (bear, 2 * R_IN, 2 * X_FLAT, R_OUT - (LUG_R + FIT_LUG_R), len(tie_zs())))
+    # the cable: against the tube inside the lock ring (the ring's bore narrows to its crests' radius at the ring's rear end, 0.78 mm less than at its front), in the recess along the middle of the top face, at REC_ANGLE
+    r_crest_rear = T_MINOR - SEAT_INT + CREST_UP - TAPER * RING_L
+    xc, yc = cable_axis()
+    z_a, z_b = PLAIN_END - THREAD_L - 30.0, GAP - (PLAIN_END - THREAD_L) + 30.0
+    cable = Part.makeCylinder(CABLE_D / 2.0, z_b - z_a, V(xc, yc, z_a), V(0, 0, 1))
+    rc = math.hypot(xc, yc)
+    print("cable (assumed %.1f mm) in the recess: centre (X %.2f, Y %.2f), %.1f degrees from the vertical, radius %.2f; overlap with the spine %.3f, the rings %.3f, the housings (flange, window, tube) %.3f mm3; "
+          "%.2f mm to the ring's bore at its rear crests (radius %.2f); recess radius %.2f, the whole spine length, its middle %.1f mm from the face's middle (X %.1f); tie slots at Z %s, Y %.1f: %.2f mm of strap between a slot and the recess's floor" % (
+              CABLE_D, xc, yc, math.degrees(math.atan2(xc, yc)), rc, vol(cable, spine), vol(cable, ring_l) + vol(cable, ring_r), vol(cable, left) + vol(cable, right),
+              r_crest_rear - rc - CABLE_D / 2.0, r_crest_rear, REC_R, abs(xc - 23.05), 23.05, ", ".join("%.1f" % z for z in tie_zs()), TIE_Y, (yc - REC_R) - (TIE_Y + TIE_T / 2.0)))
+    relief = logo_relief(GAP / 2.0) if GAP > 30.0 else None
+    rb = relief.BoundBox if relief is not None else None
+    if relief is not None:
+        slots = [box(X_FLAT, R_OUT + 1.0, TIE_Y - TIE_T / 2.0, TIE_Y + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0) for zc in tie_zs()]
+        print("mark on the outer face: %d solids, %.0f mm3, standing %.1f proud; Y %.1f to %.1f, Z %.1f to %.1f (the face is Y +-%.1f, Z %.1f to %.1f); nearest tie slot %.2f mm from it" % (
+            len(relief.Solids), relief.Volume, EMB_H, rb.YMin, rb.YMax, rb.ZMin, rb.ZMax, Y_HALF, PLAIN_END, GAP - PLAIN_END, min(relief.distToShape(sl)[0] for sl in slots)))
+    print("ring: outside radius %.2f at the back, %.2f over the front %.0f mm (the plain part), %.2f at the front face" % (RING_BACK, ring_flat_r(), FLAT_L, ring_flat_r() - RING_FRONT_CHAMFER))
     os.makedirs(OUT_STL, exist_ok=True)
     doc = FreeCAD.newDocument("housing_spacer")
     for name, sh in (("spine", spine), ("spine_2", spine2), ("ring_left", ring_l), ("ring_right", ring_r), ("housing_left", left), ("housing_right", right)):

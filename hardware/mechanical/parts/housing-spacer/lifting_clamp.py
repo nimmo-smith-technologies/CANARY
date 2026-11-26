@@ -7,7 +7,9 @@ instrument (the further apart, the steadier it hangs), and the lines (or a bridl
   ring    bore 58.4 (the tube's 58 and 0.4 clear), wall 4, 14 wide. It is split at the bottom (2 mm) and the split is drawn shut by one M3 screw and nut across two ears: closing the 2 mm shrinks the bore by about 0.6, so
           it grips the tube (about 0.2 mm of squeeze). Being one piece, a screw that comes loose leaves the ring on the tube, it does not fall apart.
   line    a hole of 6 mm (for a line up to 5 mm) runs along the tube's axis through a boss at the top, close to the tube (1 mm of wall between the hole and the bore): the line lies along the housing's side.
-  cables  the same boss and hole on each side (90 degrees either way from the line boss), to hold the laser and camera cables along the housing.
+  cable   one more boss and hole, 45 degrees from the vertical towards +X (the line boss is at the top, on the vertical): the angle at which the external cable runs against the tube, inside the lock ring, past the
+          top inner corner of the spine's strap (housing_spacer.py prints the cable's position). One pass is enough: the cable runs along the tubes and across the gap on one side only. Both clamps are put on with the same
+          orientation about the tube, so that the pass is on the same side on both housings.
   screw   M3, along X through the ears, the head in a counterbore in one ear and the nut in a hex pocket in the other (the pocket is open outwards: the nut is pushed in from the side).
 
 Frame: Z is the tube's axis (0 at the ring's lower face; the ring is printed on that face, axis up, so the filament runs round the ring and the line hole and the screw's axis are all in the layers' plane or along the build
@@ -39,11 +41,17 @@ EAR_DOWN = 5.5                      # how far below the ring's outer radius they
 SCREW_Y = TUBE_R + 0.2 + 4.5        # the screw's axis, below the tube's axis (close to the tube's circumference)
 FILLET = 2.0
 CHAMFER = 1.0                        # 45 degrees, on the outside edges and at both ends of the line hole
-BOSS_ANGLES = (90.0, 0.0, 180.0)                         # the line boss at the top (+Y) and a cable boss on each side (+X, -X), all the same: a 6 mm hole along the tube close to it
+LINE_ANGLE = 90.0                                        # the line boss at the top (+Y)
+CABLE_FROM_VERTICAL = 45.0                               # the cable's pass: this far from the vertical towards +X (the angle of the cable's line in housing_spacer.py: against the tube inside the lock ring and resting on the spine's top face plane)
+BOSS_ANGLES = (LINE_ANGLE, 90.0 - CABLE_FROM_VERTICAL)  # the line boss and the cable boss, alike: a 6 mm hole along the tube close to it
 M3_CLEAR, HEAD_R, HEAD_DEPTH = 3.6, 3.2, 3.2
 NUT_AF, NUT_T = 5.9, 2.8
 LINE_D = 6.0
 LINE_R_CENTRE = BORE_R + 0.5                           # the hole breaks into the bore: the line lies against the tube
+TEXT = "CANARY"
+FONT = "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"     # inside the FreeCAD flatpak
+CAP_H, EMBOSS, LETTER_GAP = 7.0, 0.6, 1.4                # capital height, how far the letters stand proud, gap between letters (mm): 7 mm tall (8 before the cable boss) so that the word clears it
+TEXT_CENTRES = (-16.0, 196.0)                            # the word on each side, centred on these angles (from +X towards +Y): turned 16 degrees down from each side's axis (mirror images), away from the cable boss at 45 degrees (+X side) and the line boss
 BOSS_R = LINE_D + 1.0                         # the boss wall round the hole is as thick as the ring (4 mm): 3 + 4 = 7
 
 
@@ -65,12 +73,46 @@ def fillet_corners(c):
         if abs(a.x - b.x) > 1e-6 or abs(a.y - b.y) > 1e-6 or abs(a.z - b.z) < W - 0.1:
             continue
         r = math.hypot(a.x, a.y)
-        inside = abs(r - OUT_R) < 0.05 and (a.y > 25.0 or (a.y < -25.0 and abs(a.x) > 5.0) or (abs(a.y) < 10.0 and abs(a.x) > 30.0))
+        ang = math.degrees(math.atan2(a.y, a.x))
+        phi = math.degrees(math.acos((LINE_R_CENTRE ** 2 + OUT_R ** 2 - BOSS_R ** 2) / (2.0 * LINE_R_CENTRE * OUT_R)))      # where a boss's circle meets the ring's outside, either side of its axis
+        at_boss = any(abs((ang - (ba + sg * phi) + 180.0) % 360.0 - 180.0) < 0.5 for ba in BOSS_ANGLES for sg in (-1.0, 1.0))
+        inside = abs(r - OUT_R) < 0.05 and (at_boss or (a.y < -25.0 and abs(a.x) > 5.0))
         outside = abs(abs(a.x) - EAR_X1) < 1e-6 and abs(a.y + OUT_R + EAR_DOWN) < 1e-6
         if inside or outside:
             sel.append(e)
     print("fillets on %d edges" % len(sel))
     return c.makeFillet(FILLET, sel)
+
+
+def letter_face(ch, size):
+    """A glyph as a face in the XY plane (baseline y = 0), holes cut out."""
+    wires = [Part.Face(w) for w in Part.makeWireString(ch, FONT, size, 0)[0]]
+    wires.sort(key=lambda f: -f.Area)
+    face = wires[0]
+    for hole in wires[1:]:
+        face = face.cut(hole)
+    return face
+
+
+def emboss_text(phi_centre):
+    """TEXT around the ring's outside, centred at the angle phi_centre (from +X towards +Y), reading in the direction of increasing angle, letters upright along Z."""
+    size = 10.0 * CAP_H / letter_face("A", 10.0).BoundBox.YLength
+    faces = [letter_face(ch, size) for ch in TEXT]
+    widths = [f.BoundBox.XLength for f in faces]
+    total = sum(widths) + LETTER_GAP * (len(TEXT) - 1)
+    out, s0 = [], -total / 2.0
+    z0 = (W - CAP_H) / 2.0
+    for f, w in zip(faces, widths):
+        bb = f.BoundBox
+        phi = phi_centre + (s0 + w / 2.0) / OUT_R
+        t, n = V(-math.sin(phi), math.cos(phi), 0), V(math.cos(phi), math.sin(phi), 0)
+        f = f.translated(V(-(bb.XMin + w / 2.0), 0, 0))             # the letter's centre on x = 0
+        prism = f.extrude(V(0, 0, 1.0 + EMBOSS))                    # local z is the radial direction
+        m = FreeCAD.Matrix(t.x, 0, n.x, 0, t.y, 0, n.y, 0, 0, 1, 0, 0, 0, 0, 0, 1)
+        m.A14, m.A24, m.A34 = (OUT_R - 1.0) * n.x, (OUT_R - 1.0) * n.y, z0
+        out.append(prism.transformGeometry(m))
+        s0 += w + LETTER_GAP
+    return out, total
 
 
 def chamfer_ends(c):
@@ -106,6 +148,9 @@ def make_clamp():
     pts = [V(EAR_X1 - NUT_T, ys + rr * math.cos(a), zs + rr * math.sin(a)) for a in ang]
     hexf = Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(NUT_T + out, 0, 0))
     c = c.cut(hexf)
+    for deg in TEXT_CENTRES:                                         # CANARY on each side
+        letters, total = emboss_text(math.radians(deg))
+        c = c.fuse(letters)
     return c.removeSplitter()
 
 
@@ -121,6 +166,16 @@ def main():
         LINE_D, LINE_R_CENTRE, wall_line, wall_out, OUT_R, LINE_R_CENTRE + BOSS_R, -(OUT_R + EAR_DOWN), -SCREW_Y))
     # the thinnest section round the screw: head counterbore to the ear's face
     print("ears: %.1f mm of material between the counterbore's floor and the split (%.1f); nut pocket %.1f AF x %.1f deep" % (EAR_X1 - HEAD_DEPTH - EAR_X0, EAR_X0, NUT_AF, NUT_T))
+    letters = [emboss_text(math.radians(deg))[0] for deg in TEXT_CENTRES]
+    total = emboss_text(0.0)[1]
+    ca = math.radians(90.0 - CABLE_FROM_VERTICAL)
+    near_cable = Part.makeCylinder(BOSS_R + 2.5, W + 2.0, V(LINE_R_CENTRE * math.cos(ca), LINE_R_CENTRE * math.sin(ca), -1.0), V(0, 0, 1))
+    near_line = Part.makeCylinder(BOSS_R + 2.5, W + 2.0, V(0.0, LINE_R_CENTRE, -1.0), V(0, 0, 1))
+    print("text %s: %.1f mm long on each side (%.0f degrees), capitals %.1f high, standing %.1f proud; the +X word spans %.0f to %.0f degrees, the -X word %.0f to %.0f; "
+          "overlap of the words with a zone 2.5 mm round each boss (cable, line): %.3f / %.3f mm3" % (
+              TEXT, total, math.degrees(total / OUT_R), CAP_H, EMBOSS, TEXT_CENTRES[0] - math.degrees(total / OUT_R) / 2.0, TEXT_CENTRES[0] + math.degrees(total / OUT_R) / 2.0,
+              TEXT_CENTRES[1] - math.degrees(total / OUT_R) / 2.0, TEXT_CENTRES[1] + math.degrees(total / OUT_R) / 2.0,
+              sum(l_.common(near_cable).Volume for grp in letters for l_ in grp), sum(l_.common(near_line).Volume for grp in letters for l_ in grp)))
     os.makedirs(OUT_STL, exist_ok=True)
     doc = FreeCAD.newDocument("lifting_clamp")
     o = doc.addObject("Part::Feature", "lifting_clamp")

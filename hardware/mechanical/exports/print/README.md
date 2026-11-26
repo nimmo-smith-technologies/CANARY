@@ -40,9 +40,9 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 
 | File | Quantity | Note |
 |------|----------|------|
-| `external/spacer_spine_50mm.stl` | 2 | on its side; solid |
+| `external/spacer_spine_50mm.stl` | 2 | on its side; solid; the tie slots and cable recess are on its +Y edge and the mark on its outer face: both spines go on with them up (the second turned end for end about the vertical) |
 | `external/spacer_lock_ring.stl` | 2 | wider front face down, so the filament runs round the ring and nothing overhangs |
-| `external/lifting_clamp.stl` | 2 | one per housing; on its lower face, axis up |
+| `external/lifting_clamp.stl` | 2 | one per housing; on its lower face, axis up; the cable pass is on one side (both clamps go on with the same orientation) |
 | `external/spacer_spine_25mm_optional.stl` | 2 (optional) | the short spine, for clear water; used instead of the 50 mm one's pair |
 
 ## Dock
