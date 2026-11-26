@@ -8,12 +8,16 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 | File | What it is |
 |------|------------|
 | `canary-logo.svg` | The CANARY logo and wordmark. |
+| `apple-touch-icon.png` | The icon for a phone's home screen (180 x 180 pixels, opaque: iOS fills transparency with black and rounds the corners itself). |
 | `notice.txt` | The trademark notice shown in the footer of the instrument's web page. |
 
 The CANARY name and logo are trademarks of Nimmo Smith Technologies Limited. They
 are **not** covered by any licence in this repository (see the Trademark section
 of [LICENSING.md](../../LICENSING.md)). For that reason `canary-logo.svg` carries
-no SPDX licence identifier, and no copy of it is kept anywhere else in the tree.
+no SPDX licence identifier, and no copy of it is kept anywhere else in the tree. The same holds for `apple-touch-icon.png`, which
+is the mark as the page header shows it (the mark's group from `canary-logo.svg`, clipped at the 64-unit box of its nested SVG, as browsers draw it), centred on a white
+square and rendered with Inkscape: an SVG of viewBox `18.5 4 56 56` with a white background rectangle and the group inside a clip path of the rectangle `0 0 64 64`, exported with
+`inkscape in.svg --export-type=png --export-filename=apple-touch-icon.png -w 180 -h 180`.
 
 ## Where the CANARY branding appears
 
@@ -36,6 +40,7 @@ the brand name, so that it does not present itself as CANARY. On the unit, creat
 |------|--------|
 | `logo.svg` | Shown instead of the CANARY logo. With a custom logo and no `favicon.svg` the page has no icon. |
 | `favicon.svg` | The page icon. |
+| `apple-touch-icon.png` | The icon for a phone's home screen (180 x 180 pixels). With a custom logo and no `apple-touch-icon.png` there is none. |
 | `brand.conf` | `KEY=value` lines (see below). |
 
 `brand.conf` keys:

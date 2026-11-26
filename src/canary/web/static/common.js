@@ -41,6 +41,15 @@ async function brand(suffix) {
       link.href = "/favicon.svg";
       document.head.append(link);
     }
+    if (b.touch_icon) {  // the icon (and name) a phone's "Add to Home Screen" takes
+      const touch = document.createElement("link");
+      touch.rel = "apple-touch-icon";
+      touch.href = "/apple-touch-icon.png";
+      const name = document.createElement("meta");
+      name.name = "apple-mobile-web-app-title";
+      name.content = b.title;
+      document.head.append(touch, name);
+    }
     $("notice-text").textContent = b.notice || "";
   } catch (e) { /* the page works without branding */ }
 }

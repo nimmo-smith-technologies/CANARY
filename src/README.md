@@ -102,7 +102,10 @@ The page shows the CANARY logo and a trademark notice by default, read from
 is not an official CANARY product replaces them, and the brand prefix of the WiFi
 name, hostname and system ID, in `/etc/canary/branding/` (see
 [../docs/branding/README.md](../docs/branding/README.md)). No logo or notice text
-is held in `canary/web/`.
+is held in `canary/web/`. A phone's "Add to Home Screen" takes its icon from
+`/apple-touch-icon.png` (a 180 x 180 pixel PNG, `apple-touch-icon.png` in the same
+folders; iOS does not use the SVG icon) and its name from the brand title; a phone keeps
+the icon it was given when the page was added.
 
 The instrument runs and records UTC throughout: the time zone is `Etc/UTC` (set by
 `system/install.sh`), the DS3231 holds UTC, and frame timestamps are UTC epoch

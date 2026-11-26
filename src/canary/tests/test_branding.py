@@ -34,8 +34,9 @@ class BrandingTests(unittest.TestCase):
 
     def test_with_no_files_the_page_gets_plain_text_and_no_notice(self):
         b = self.b()
-        self.assertEqual(b.describe(), {"title": "CANARY", "notice": "", "logo": None, "favicon": False})
+        self.assertEqual(b.describe(), {"title": "CANARY", "notice": "", "logo": None, "favicon": False, "touch_icon": False})
         self.assertIsNone(b.logo())
+        self.assertIsNone(b.touch_icon())
         self.assertIsNone(b.favicon())
 
     def test_the_default_logo_notice_and_derived_icon(self):
@@ -43,7 +44,7 @@ class BrandingTests(unittest.TestCase):
         (self.default / "notice.txt").write_text("# comment\n\nCANARY is a trademark of X.\n# another\n")
         d = self.b().describe()
         self.assertEqual(d, {"title": "CANARY", "notice": "CANARY is a trademark of X.", "logo": "default",
-                             "favicon": True})
+                             "favicon": True, "touch_icon": False})
         icon = self.b().favicon().decode()
         self.assertIn('<rect width="64" height="64" rx="12" fill="#ffffff"/>', icon)
         self.assertIn('<circle cx="32" cy="32" r="3"/>', icon)
@@ -57,6 +58,24 @@ class BrandingTests(unittest.TestCase):
         self.assertEqual(b.logo(), b"<svg xmlns='http://www.w3.org/2000/svg'/>")
         self.assertIsNone(b.favicon())
         self.assertEqual(b.describe()["logo"], "custom")
+
+    def test_the_home_screen_icon_is_the_default_png_unless_the_build_has_its_own_logo_or_icon(self):
+        (self.default / "canary-logo.svg").write_text(LOGO)
+        (self.default / "apple-touch-icon.png").write_bytes(b"\x89PNG default")
+        self.assertEqual(self.b().touch_icon(), b"\x89PNG default")
+        self.assertTrue(self.b().describe()["touch_icon"])
+        (self.override / "logo.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        self.assertIsNone(self.b().touch_icon())          # no CANARY icon for a build with its own logo
+        (self.override / "apple-touch-icon.png").write_bytes(b"\x89PNG own")
+        self.assertEqual(self.b().touch_icon(), b"\x89PNG own")
+
+    def test_the_real_home_screen_icon_is_a_180_pixel_png_when_docs_are_present(self):
+        original = Path(__file__).resolve().parents[3] / "docs" / "branding" / "apple-touch-icon.png"
+        if not original.exists():
+            self.skipTest("docs/branding is not present")
+        data = original.read_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual((int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")), (180, 180))
 
     def test_a_custom_icon_is_used(self):
         (self.default / "canary-logo.svg").write_text(LOGO)

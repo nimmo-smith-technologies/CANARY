@@ -41,6 +41,7 @@ Endpoints:
                                  409 while the camera is in use, 409 if the folder holds anything else)
                                  (both downloads answer 409 while the camera is in use, so frames are not dropped)
     GET  /logo.svg, /favicon.svg the logo and icon (see branding.py; 404 if there are none)
+    GET  /apple-touch-icon.png   the icon for a phone's home screen (also /apple-touch-icon-precomposed.png; 404 if there is none)
     GET  /api/status             JSON: system, battery, sensors, acquisition, WiFi
     POST /api/capture            take an image; JSON metadata (409 if the camera is in use);
                                  needs the header X-CANARY: 1 (keeps other sites from triggering it)
@@ -180,6 +181,11 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 if body is None:
                     return self._json(404, {"ok": False, "error": "not found"})
                 return self._send(200, body, "image/svg+xml", cache="no-cache", sandbox=True)
+            if path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+                body = app.branding.touch_icon()
+                if body is None:
+                    return self._json(404, {"ok": False, "error": "not found"})
+                return self._send(200, body, "image/png", cache="no-cache")
             if path == "/api/branding":
                 return self._json(200, app.branding.describe())
             if path == "/api/status":

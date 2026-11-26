@@ -471,9 +471,10 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_with_no_branding_files_there_is_no_logo_icon_or_notice(self):
         self.assertEqual(json.loads(self.req("/api/branding")[2]),
-                         {"title": "CANARY", "notice": "", "logo": None, "favicon": False})
+                         {"title": "CANARY", "notice": "", "logo": None, "favicon": False, "touch_icon": False})
         self.assertEqual(self.req("/logo.svg")[0], 404)
         self.assertEqual(self.req("/favicon.svg")[0], 404)
+        self.assertEqual(self.req("/apple-touch-icon.png")[0], 404)
 
     def test_the_default_logo_notice_and_derived_icon_are_served(self):
         (self.default / "canary-logo.svg").write_text(BRAND_LOGO)
@@ -487,6 +488,10 @@ class AppAndServerTests(unittest.TestCase):
             self.assertEqual(headers["Content-Security-Policy"], "sandbox")
             self.assertIn(b"<svg", body)
         self.assertEqual(self.req("/logo.svg")[2], BRAND_LOGO.encode())
+        (self.default / "apple-touch-icon.png").write_bytes(b"\x89PNG home")
+        for path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+            code, headers, body = self.req(path)
+            self.assertEqual((code, headers["Content-Type"], body), (200, "image/png", b"\x89PNG home"), path)
 
     def test_a_builds_own_files_replace_the_defaults(self):
         (self.default / "canary-logo.svg").write_text(BRAND_LOGO)
@@ -495,9 +500,10 @@ class AppAndServerTests(unittest.TestCase):
         (self.override / "brand.conf").write_text("TITLE=YourBrand Sampler\nNOTICE=YourBrand is a trademark of its owner.\n")
         d = json.loads(self.req("/api/branding")[2])
         self.assertEqual(d, {"title": "YourBrand Sampler", "notice": "YourBrand is a trademark of its owner.",
-                             "logo": "custom", "favicon": False})
+                             "logo": "custom", "favicon": False, "touch_icon": False})
         self.assertEqual(self.req("/logo.svg")[2], b"<svg xmlns='http://www.w3.org/2000/svg'/>")
         self.assertEqual(self.req("/favicon.svg")[0], 404)  # no CANARY icon for a build with its own logo
+        self.assertEqual(self.req("/apple-touch-icon.png")[0], 404)
 
     def test_preview_request_numbers_start_from_the_clock(self):
         # The server drops a plane request whose number is below the newest it has seen for the connection id, and the id outlives a

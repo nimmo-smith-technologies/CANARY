@@ -10,6 +10,8 @@ files in /etc/canary/branding/ (see docs/branding/README.md):
 
     logo.svg       the logo; if present it is used instead of the CANARY logo
     favicon.svg    the page icon; with a custom logo and no favicon.svg there is no icon
+    apple-touch-icon.png  the icon for a phone's home screen (a PNG of 180 x 180 pixels: iOS does not use
+                   the SVG); with a custom logo and no apple-touch-icon.png there is none
     brand.conf     KEY=value lines: TITLE (the page title and the text shown when
                    there is no logo), NOTICE (the footer line; empty for none)
 
@@ -23,6 +25,7 @@ OVERRIDE_DIR = "/etc/canary/branding"
 DEFAULT_TITLE = "CANARY"
 DEFAULT_LOGO = "canary-logo.svg"
 DEFAULT_NOTICE = "notice.txt"
+TOUCH_ICON = "apple-touch-icon.png"
 _MARK = re.compile(r'<svg x="30"[^>]*>(.*?)</svg>', re.S)
 
 
@@ -99,6 +102,15 @@ class Branding:
         logo = self._read(self._default_file(DEFAULT_LOGO))
         return favicon_from_logo(logo.decode("utf-8", "replace")) if logo else None
 
+    def touch_icon(self):
+        """PNG bytes of the home-screen icon: the build's own, else the CANARY default (not for a build with its own logo), else None."""
+        own = self.override_dir / TOUCH_ICON
+        if own.is_file():
+            return self._read(own)
+        if self.custom_logo():
+            return None
+        return self._read(self._default_file(TOUCH_ICON))
+
     def notice(self):
         conf = self._conf()
         if "NOTICE" in conf:
@@ -112,4 +124,4 @@ class Branding:
     def describe(self):
         return {"title": self.title(), "notice": self.notice(),
                 "logo": "custom" if self.custom_logo() else ("default" if self.logo() else None),
-                "favicon": self.favicon() is not None}
+                "favicon": self.favicon() is not None, "touch_icon": self.touch_icon() is not None}
