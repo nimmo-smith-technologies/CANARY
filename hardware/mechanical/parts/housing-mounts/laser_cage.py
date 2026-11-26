@@ -261,7 +261,7 @@ def make_board_clamp():
     inside = cyl_x(CLAMP_X1 - 1, REAR + 1, 0, 0, 24.4)
     c = box(CLAMP_X1, REAR, -25.0, 25.0, -30.0, BOARD_BOTTOM + 3.5).common(inside)   # the plate runs out to the ring on both sides
     c = c.fuse(cyl_x(CLAMP_X1, REAR, 0, 0, 24.4).cut(cyl_x(CLAMP_X1 - 1, REAR + 1, 0, 0, 21.6)))      # a full ring: the link cable's connector is unplugged to pass through it
-    c = c.cut(sector(CLAMP_X1 - 1.0, REAR + 1.0, 48.8, 131.2, 21.0, 25.0))                                   # the opening for the desiccant cage (65 degrees of cage, the fin tips at 39.4 from the centre line)
+    c = c.cut(sector(CLAMP_X1 - 1.0, REAR + 1.0, 46.0, 134.0, 21.0, 25.0))                                   # the opening for the desiccant cage (the fin tips at 39.4 from the centre line, 50.6 and 129.4); it ends where the tabs do (46 and 134), so no horn of the ring stands beside it
     for a_lo, a_hi in ((ARM_A0, 46.0), (134.0, 180.0 - ARM_A0)):
         c = c.fuse(sector(CLAMP_X1, REAR, a_lo, a_hi, BOSS_R, 24.4).cut(box(CLAMP_X1 - 1.0, REAR + 1.0, -30.0, 30.0, -30.0, MOD_Z)))      # tabs: the lower edge is the same plane as the arms' (Z 8), the inner radius the bosses'                                          # a tab each side (no slots), with the screw hole low on it
     c = c.fuse(box(REAR, REAR + 1.5, -6.0, 6.0, BOARD_BOTTOM + BOARD_T + 0.2, BOARD_BOTTOM + 3.5))
@@ -388,6 +388,8 @@ def main():
     bclamp = make_board_clamp()
     print("board clamp overlap: cage %.3f, board %.3f, components envelope %.3f (the lip over the board's end strip), module %.3f mm3" % (cage.common(bclamp).Volume, bclamp.common(others["board"]).Volume, bclamp.common(others["components 8 mm"]).Volume, bclamp.common(others["module"]).Volume))
     mclamp = make_clamp()
+    horn = sum(bclamp.common(sector(CLAMP_X1 - 1.0, REAR + 1.0, lo, hi, 21.6, 24.4)).Volume for lo, hi in ((46.0, 48.8), (131.2, 134.0)))
+    print("board clamp: ring material beside the opening, between the tabs' ends and the old opening edges (46 to 48.8 and 131.2 to 134 degrees): %.3f mm3 (0 = no horn)" % horn)
     print("FRAME: valid %s, solids %d" % (cage.isValid(), len(cage.Solids)))
     dc, bcl = others["desiccant cage"], make_board_clamp()
     def moved(sh, dx=0.0, dz=0.0):
