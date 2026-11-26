@@ -20,8 +20,9 @@ Endpoints:
     GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
     GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use)
     GET  /api/preview/live/status  JSON: the live camera's state, frame rate and background statistics (?cid=)
-    POST /api/preview/live/start|stop|background  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
-                                 "action": record or clear); needs X-CANARY: 1; 409 if another connection has it
+    POST /api/preview/live/start|stop|background|record  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
+                                 "action": record or clear; record takes "action": start or stop, to write every frame to a new run of the data store, with the
+                                 acquisition's metadata, while the camera runs); needs X-CANARY: 1; 409 if another connection has it
     GET  /collimate              the collimation page (and /collimate.js, /collimate.css): measures the slit target's pitch at two or more positions with the laser
                                  on and reports how well the beam is collimated and how to turn the collimator's screws (issue #5; collimate.py, collimation.py)
     GET  /api/collimate/preview.png the live preview's latest frame (stretched, at half size; the page polls it while the preview runs)
@@ -311,7 +312,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             if length > 4096:
                 self.close_connection = True
             if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
-                            "/api/preview/live/background") and not path.startswith("/api/collimate/"):
+                            "/api/preview/live/background", "/api/preview/live/record") and not path.startswith("/api/collimate/"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
                 # a page on another site cannot add this header without a CORS preflight, which is refused
@@ -445,6 +446,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                     app.live.stop(cid)
                 elif action == "background":
                     app.live.background_action(cid, str(req.get("action", "")))
+                elif action == "record":
+                    app.live.record(cid, str(req.get("action", "")))
                 return self._json(200, {"ok": True, "live": app.live.status(cid)})
             except live.LiveBusy as exc:
                 return self._json(409, {"ok": False, "error": str(exc), "taken": True})
@@ -566,14 +569,14 @@ def build_app(args):
     from web.app import WebApp
     from web.capture import FrameGrabber
     from web.sensor_reader import SensorReader
-    from web.status import StatusCollector
+    from web.status import RtcTempReader, StatusCollector
 
     from web.branding import Branding
 
     sensors = None if args.no_sensors else SensorReader(args.i2c_bus)
     defaults = {k: v for k, v in (("pixel_um", args.preview_pixel_um), ("wavelength_nm", args.preview_wavelength_nm),
                                   ("n", args.preview_n), ("offset_mm", args.preview_offset_mm)) if v is not None}
-    return WebApp(StatusCollector(sensor_reader=sensors), FrameGrabber(sensor_reader=sensors),
+    return WebApp(StatusCollector(sensor_reader=sensors, rtc_reader=RtcTempReader()), FrameGrabber(sensor_reader=sensors),
                   Branding(args.branding_dir), data_root=args.data_root, preview_defaults=defaults)
 
 

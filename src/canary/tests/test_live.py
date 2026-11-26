@@ -381,6 +381,134 @@ class SessionTests(unittest.TestCase):
             self.cam.background_action("aaaa1111", "explode")
 
 
+@needs_numpy
+class RecordingTests(unittest.TestCase):
+    """Recording the live camera's frames to a run of the data store."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        base = Path(self._tmp.name)
+        self.lock = str(base / "camera.lock")
+        self.root = base / "data"
+        self.root.mkdir()
+        self.hw = FakeHw(interval=0.01)
+        self.free = 50 * 2 ** 30
+        self.reads = 0
+
+        class Reader:
+            def read(inner):
+                self.reads += 1
+                return 12.345, 21.5
+
+        self.ctx = {"system_id": "CNY-TEST", "aux": "refractive_index=1.33;station_id=A1;", "sensor_reader": Reader()}
+        self.cam = live.LiveCamera(lambda: self.hw, self.lock, settle=Settle(), settings=lambda: {"laser_duty": 0.0, "laser_pulse_us": 0.2, "gain": 3},
+                                   record_root=lambda: self.root, record_context=lambda: self.ctx, disk_free=lambda path: self.free,
+                                   min_free_bytes=2 ** 30)
+
+    def tearDown(self):
+        self.cam._stop.set()
+        wait_until(lambda: self.cam.state == "stopped")
+        self._tmp.cleanup()
+
+    def running(self):
+        self.cam.start("aaaa1111")
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["state"] == "running" and self.cam.status("aaaa1111")["frames"] >= 2))
+
+    def runs(self):
+        return sorted(p for p in self.root.iterdir() if p.is_dir())
+
+    def test_every_frame_is_written_to_a_new_run_with_the_acquisitions_metadata(self):
+        import datastore
+        from acquisition import frame_digest, HASH_FIELD
+        self.running()
+        self.assertEqual(self.cam.status("aaaa1111")["recording"], {"active": False})
+        self.cam.record("aaaa1111", "start")
+        st = self.cam.status("aaaa1111")
+        self.assertTrue(st["recording"]["active"])
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["recording"]["frames"] >= 5))
+        self.cam.record("aaaa1111", "stop")
+        done = self.cam.status("aaaa1111")
+        self.assertEqual(done["recording"], {"active": False})
+        run = self.runs()
+        self.assertEqual(len(run), 1)
+        files = sorted(p for p in run[0].iterdir() if datastore.FRAME_RE.match(p.name))
+        self.assertEqual(len(files), done["recorded"]["frames"])
+        self.assertGreaterEqual(len(files), 5)
+        self.assertEqual(done["recorded"]["run"], run[0].name)
+        self.assertEqual([datastore.FRAME_RE.match(p.name).group(3) for p in files[:3]], ["000000", "000001", "000002"])
+        desc = datastore.frame_description(files[0])
+        for part in ("seq=0;", "rate_hz=5;", "laser_duty_pct=0;", "exposure_us=100;", "gain=3;", "pressure_dbar=12.345;", "temperature_c=21.500;",
+                     "refractive_index=1.33;station_id=A1;", "system_id=CNY-TEST;", "orientation=rot180;", "source=live_record;"):
+            self.assertIn(part, desc)
+        body, _, digest = desc.rpartition(HASH_FIELD)
+        raw = files[0].read_bytes()[8:8 + WIDTH * HEIGHT]
+        self.assertEqual(digest, frame_digest(raw, body))
+        self.assertTrue(any(raw == capture_y for capture_y in (bytes(f[-2::-2]) for f in self.hw.frames)))   # the pixels as the acquisition stores them
+        log = (run[0] / datastore.EVENTS_NAME).read_text()
+        self.assertIn("start: live camera", log)
+        self.assertIn("system ID: CNY-TEST", log)
+        self.assertIn("stop: {} frames".format(len(files)), log)
+
+    def test_only_the_owner_can_record_and_a_bad_action_is_refused(self):
+        self.running()
+        with self.assertRaises(live.LiveBusy):
+            self.cam.record("bbbb2222", "start")
+        with self.assertRaises(ValueError):
+            self.cam.record("aaaa1111", "pause")
+        self.assertEqual(self.runs(), [])
+
+    def test_stopping_the_camera_stops_the_recording_and_keeps_the_frames(self):
+        self.running()
+        self.cam.record("aaaa1111", "start")
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["recording"]["frames"] >= 3))
+        self.cam.stop("aaaa1111")
+        self.assertTrue(wait_until(lambda: self.cam.state == "stopped"))
+        st = self.cam.status()
+        self.assertEqual(st["recording"], {"active": False})
+        self.assertGreaterEqual(st["recorded"]["frames"], 3)
+        self.assertIn("the camera stopped", st["recorded"]["ended"])
+        self.assertEqual(len([p for p in self.runs()[0].iterdir() if p.name.endswith(".tiff")]), st["recorded"]["frames"])
+
+    def test_nothing_is_recorded_without_room(self):
+        self.free = 2 ** 30 + 1000
+        self.running()
+        with self.assertRaises(ValueError):
+            self.cam.record("aaaa1111", "start")
+        self.assertEqual(self.runs(), [])
+
+    def test_the_recording_stops_when_the_free_space_reaches_the_reserve_and_the_session_goes_on(self):
+        self.running()
+        self.cam.record("aaaa1111", "start")
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["recording"]["frames"] >= 2))
+        self.free = 2 ** 30 + 1000
+        self.cam._rec["next_storage"] = 0.0
+        self.assertTrue(wait_until(lambda: not self.cam.status("aaaa1111")["recording"]["active"]))
+        self.assertIn("reserve", self.cam.status("aaaa1111")["recorded"]["ended"])
+        self.assertEqual(self.cam.status("aaaa1111")["state"], "running")
+
+    def test_a_failed_write_ends_the_recording_not_the_session(self):
+        def broken(path, pixels, description):
+            raise OSError(28, "No space left on device")
+        self.cam.write_frame = broken
+        self.running()
+        self.cam.record("aaaa1111", "start")
+        self.assertTrue(wait_until(lambda: not self.cam.status("aaaa1111")["recording"]["active"]))
+        self.assertIn("failed", self.cam.status("aaaa1111")["recorded"]["ended"])
+        self.assertEqual(self.cam.status("aaaa1111")["state"], "running")
+
+    def test_a_second_start_while_recording_changes_nothing_and_a_new_session_forgets_the_last_recording(self):
+        self.running()
+        self.cam.record("aaaa1111", "start")
+        self.cam.record("aaaa1111", "start")
+        self.cam.record("aaaa1111", "stop")
+        self.assertEqual(len(self.runs()), 1)
+        self.assertIsNotNone(self.cam.status("aaaa1111")["recorded"])
+        self.cam.stop("aaaa1111")
+        self.assertTrue(wait_until(lambda: self.cam.state == "stopped"))
+        self.cam.start("aaaa1111")
+        self.assertIsNone(self.cam.status("aaaa1111")["recorded"])
+
+
 class FakeApp:
     def __init__(self, cam, data_root="/nonexistent"):
         self.live = cam
@@ -576,6 +704,24 @@ class LiveServerTests(unittest.TestCase):
         self.assertEqual(self.call("/api/preview/live/stop", {"cid": "aaaa1111"})[0], 200)
         self.assertTrue(wait_until(lambda: self.app.live.state == "stopped"))
         self.assertFalse(json.loads(self.call("/api/preview/live/status?cid=bbbb2222")[2])["active"])
+
+    def test_recording_through_the_route_writes_a_run_in_the_data_store(self):
+        self.assertEqual(self.call("/api/preview/live/record", {"cid": "aaaa1111", "action": "start"}, headers={})[0], 403)    # needs X-CANARY
+        self.assertEqual(self.call("/api/preview/live/record", {"cid": "aaaa1111", "action": "start"})[0], 409)                # no camera yet
+        self.call("/api/preview/live/start", {"cid": "aaaa1111"})
+        self.assertTrue(wait_until(lambda: self.app.live.state == "running" and self.app.live.frame()[1] is not None))
+        self.assertEqual(self.call("/api/preview/live/record", {"cid": "bbbb2222", "action": "start"})[0], 409)                # not the owner
+        self.assertEqual(self.call("/api/preview/live/record", {"cid": "aaaa1111", "action": "bogus"})[0], 400)
+        code, _, body = self.call("/api/preview/live/record", {"cid": "aaaa1111", "action": "start"})
+        self.assertEqual(code, 200)
+        self.assertTrue(json.loads(body)["live"]["recording"]["active"])
+        self.assertTrue(wait_until(lambda: self.app.live.status("aaaa1111")["recording"]["frames"] >= 3))
+        code, _, body = self.call("/api/preview/live/record", {"cid": "aaaa1111", "action": "stop"})
+        live_st = json.loads(body)["live"]
+        self.assertEqual((code, live_st["recording"]["active"]), (200, False))
+        run = live_st["recorded"]["run"]
+        self.assertGreaterEqual(live_st["recorded"]["frames"], 3)
+        self.assertEqual(len(list((Path(self.app.data_root) / run).glob("frame_*.tiff"))), live_st["recorded"]["frames"])
 
     def test_a_capture_is_refused_while_the_live_camera_runs(self):
         self.call("/api/preview/live/start", {"cid": "aaaa1111"})

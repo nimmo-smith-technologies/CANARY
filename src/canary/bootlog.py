@@ -30,7 +30,7 @@ unreadable and never stops the others):
     kernel's PMIC driver handles the PMIC interrupt during boot and may already have
     cleared fault flags by the time this runs; POWER_UP_STATUS_REG is not cleared by it.
   - the DS3231 RTC (bus 2, 0x68): the oscillator-stop flag and its temperature, which
-    follows the temperature inside the housing near the board.
+    is the chip's own die on the PCB underside: it follows the board (the PB2's heat), and equals the room at a cold boot.
   - the battery voltage through the ADC (battery.py), the SoC thermal zones, the USB
     devices present, the free space, kernel Oops/WARNING counts and whether the
     filesystem needed a journal recovery.

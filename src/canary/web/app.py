@@ -135,8 +135,19 @@ class WebApp:
         # the live camera shares the camera lock with captures and acquisitions, and the capture's boost settle timing
         self.live = LiveCamera(live_hw_factory or getattr(grabber, "hw_factory", None) or Hardware, lock_path,
                                settle=getattr(grabber, "settle", None), battery=self._battery_mv,
-                               settings=self.optics_settings, **(live_limits or {}))
+                               settings=self.optics_settings, record_root=lambda: self.data_root, record_context=self._record_context,
+                               **(live_limits or {}))
         self.collimate = CollimationService(self.live, defaults=lambda: self.preview.defaults)
+
+    def _record_context(self):
+        """What the live camera's recording writes into each frame besides the pixels: the system ID, the auxiliary data and the sensor reader."""
+        reader = getattr(self.grabber, "sensor_reader", None)
+        sid = None
+        try:
+            sid, _ = getattr(self.grabber, "system_id_reader")()
+        except Exception:
+            pass
+        return {"system_id": sid, "aux": auxdata.metadata(self.aux_settings()), "sensor_reader": reader}
 
     def status(self):
         out = dict(self.collector.collect())

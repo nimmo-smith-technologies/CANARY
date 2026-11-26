@@ -77,8 +77,9 @@ After a kernel update the module must be replaced by one built for the new kerne
 
 The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (with
 the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve. It
-has four pages, linked under the logo. **Status** is read-only: the system ID, time, battery, storage, absolute pressure,
-temperature (not read while the camera is running), acquisition state and WiFi. **Preview** takes a triggered image or shows a
+has four pages, linked under the logo. **Status** is read-only: the system ID, time, battery, the board temperature (the DS3231 RTC on the
+underside of the PCB, so it follows the board and not the cell or the air; read at all times and coloured green below 40 °C, amber from 40 °C and red from 50 °C), storage, absolute pressure,
+temperature (the external sensor, not read while the camera is running), acquisition state and WiFi. **Preview** takes a triggered image or shows a
 recorded frame and reconstructs it one plane at a time (see Preview below); a captured image is a PNG
 with the frame metadata embedded. **Data** lists the recorded runs and downloads or
 deletes them (see Data store and downloads). **Config** holds every control, in this order: Power (shutdown, below), Sampling
@@ -202,6 +203,12 @@ Starting it asks for a confirmation, because it switches the laser on: the saved
 section; 60 % and 0.2 µs unless changed; a current of 0 means no laser and no confirmation), 5 pulses a second, in step with the frames (the same firmware patching as the acquisition); stopping the session for any reason sets
 the current to zero and parks the trigger firmware first, as the laser safe state above. The request is `POST /api/preview/live/start` with
 `"laser": true`; without that field the laser stays off.
+"Record images" writes every frame the live camera delivers (5 a second, about 1 MB each) to a new run in the data store, named by
+its start time, with the acquisition's metadata trailer (sequence, time, rate, laser, exposure and gain, pressure and temperature
+read once a second, the system ID and the auxiliary data; `source=live_record`) and an `events.log`, so the run is listed on the Data page,
+can be chosen as an image source and is processed like a sampling run. It stops when the owner presses the button again, when the
+session ends for any reason, when the free space reaches the reserve (the session carries on) or when a write fails. The request is
+`POST /api/preview/live/record` with `"action": "start"` or `"stop"`.
 
 It needs numpy and scipy, which are not in the board's image. The web server imports them only when the
 preview is first used, from the system or from `~/canary-pylib`, so the rest of the web interface works
@@ -415,7 +422,7 @@ the next record says so in `previous_shutdown`. A record holds:
   power-up retries it stays in INITIALIZE until VSYS is power-cycled, which would show as `retry=3`), the fault
   flags (`pmic_faults`, with the raw registers 0x2B-0x33) and two configuration registers. The reads clear nothing.
   The kernel driver handles the PMIC interrupt earlier in the boot and may already have cleared fault flags.
-- the DS3231 oscillator-stop flag and temperature (follows the temperature inside the housing near the board),
+- the DS3231 oscillator-stop flag and temperature (its own die on the PCB underside, so it follows the board and not the air; equal to the room at a cold boot),
   the battery voltage from the ADC, the SoC thermal zones, the USB devices present (the camera and the WiFi
   dongle), free space, and counts of kernel Oops/WARNING lines and ext4 journal recoveries.
 

@@ -17,15 +17,18 @@ import time
 from pathlib import Path
 
 import battery
+import bootlog
 import camera_lock
 import datastore
 import storage
 from identity import read_system_id
+from sensors import I2CBus
 
 STATE_STALE_S = 15.0  # a state file older than this, with the lock held, is flagged
 BATTERY_CACHE_S = 10.0
 PMIC_CACHE_S = 30.0  # the PMIC interrupt thread is looked for in /proc at most this often
 SENSOR_CACHE_S = 2.0  # several open pages poll; the I2C bus is read at most this often
+BOARD_CACHE_S = 10.0  # the DS3231 converts its temperature every 64 s
 
 
 def _existing(path):
@@ -124,11 +127,43 @@ def pmic_irq_state(proc="/proc"):
         return None
 
 
+class RtcTempReader:
+    """Temperature in deg C from the DS3231 RTC (bus 2, 0x68): its own die, on the underside of the PCB, so it follows the board (the PB2's
+    heat) and not the air or the cell; at a cold boot it equals the room.
+    One short transaction, so it is read even while the acquisition loop uses the bus; cached for a few seconds."""
+
+    def __init__(self, bus_path=bootlog.RTC_BUS, bus_factory=I2CBus, clock=time.time):
+        self.bus_path = bus_path
+        self.bus_factory = bus_factory
+        self.clock = clock
+        self._cache = (-1e9, None, None)
+
+    def read(self):
+        """(temperature_c, error); one of them is None."""
+        now = self.clock()
+        at, temp, err = self._cache
+        if now - at < BOARD_CACHE_S:
+            return temp, err
+        try:
+            bus = self.bus_factory(self.bus_path)
+            try:
+                regs = bus.transfer(bootlog.RTC_ADDR, b"\x11", 2)
+            finally:
+                bus.close()
+            msb = regs[0] - 256 if regs[0] > 127 else regs[0]
+            temp, err = msb + (regs[1] >> 6) * 0.25, None
+        except Exception as exc:  # report, don't fail the page
+            temp, err = None, str(exc)
+        self._cache = (now, temp, err)
+        return temp, err
+
+
 class StatusCollector:
     def __init__(self, sensor_reader=None, battery_reader=None, lock_path=camera_lock.LOCK_FILE,
                  state_path="/dev/shm/canary-acquisition.json", data_dir=None,
-                 system_id_file=None, clock=time.time, wifi_reader=read_wifi, hostname=None):
+                 system_id_file=None, clock=time.time, wifi_reader=read_wifi, hostname=None, rtc_reader=None):
         self.sensor_reader = sensor_reader
+        self.rtc_reader = rtc_reader
         self.battery_reader = battery_reader or BatteryReader(clock=clock)
         self.lock_path = lock_path
         self.state_path = state_path
@@ -161,6 +196,7 @@ class StatusCollector:
         held = camera_lock.is_held(self.lock_path)
         state = read_state_file(self.state_path, now) if held else None
         mv, mv_err = self.battery_reader.read()
+        board, board_err = self.rtc_reader.read() if self.rtc_reader is not None else (None, None)
         usage = None
         try:
             u = shutil.disk_usage(self.data_dir)
@@ -217,6 +253,7 @@ class StatusCollector:
             "hostname": self.hostname or os.uname().nodename,
             "system_id": sid, "system_id_problem": sid_problem,
             "battery_mv": None if mv is None else round(mv), "battery_error": mv_err,
+            "board_temp_c": board, "board_temp_error": board_err,
             "disk": usage,
             "capacity": capacity,
             "sensors": sensors,

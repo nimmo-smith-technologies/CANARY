@@ -5,9 +5,10 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 A line a minute about the board's health, for long tests (soaks, discharge runs): the CPU temperature, whether the WiFi dongle is on the
 USB bus and how many times it has dropped off it since boot, kernel faults since boot, the load, the free space on the data disk, and the
-battery voltage and the dock-sense reading. One line is appended to the log (default ~/soak/health.log):
+battery voltage and the dock-sense reading, and two temperatures for the thermal baseline of the sealed housing: the RTC's (the board, in
+millidegrees) and the external Celsius sensor's (the air outside the board; NA while the camera is in use, as the sensor is not read then). One line is appended to the log (default ~/soak/health.log):
 
-    2026-11-15T09:32:43Z cpu_mC=47922 dongle=1 faults=0 load=1.46 free_MB=16735 battery_mV=3520 dock=1100 dongle_drops=2
+    2026-11-15T09:32:43Z cpu_mC=47922 dongle=1 faults=0 load=1.46 free_MB=16735 battery_mV=3520 dock=1100 dongle_drops=2 rtc_mC=33250 ext_mC=22380
 
 dongle_drops counts the "USB disconnect" lines of the dongle's port in this boot's kernel log (the dongle comes back by itself within a
 second, so a once-a-minute look at "dongle" alone misses it). The battery voltage is read as the low-battery monitor reads it (battery.py;
@@ -29,6 +30,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import battery  # noqa: E402
+import bootlog  # noqa: E402
+import camera_lock  # noqa: E402
+from sensors import Celsius, I2CBus  # noqa: E402
 
 DOCK_CHANNEL = 5
 FAULT_PATTERN = "Oops|BUG:|Unable to handle|Call trace"
@@ -79,13 +83,42 @@ def read_dock(adc):
         return None
 
 
+def read_rtc_mc(bus_factory=I2CBus, path=bootlog.RTC_BUS):
+    """The DS3231's temperature in millidegrees (a quarter degree resolution), or None."""
+    try:
+        bus = bus_factory(path)
+        try:
+            regs = bus.transfer(bootlog.RTC_ADDR, b"\x11", 2)
+        finally:
+            bus.close()
+        return round(((regs[0] - 256 if regs[0] > 127 else regs[0]) + (regs[1] >> 6) * 0.25) * 1000)
+    except Exception:
+        return None
+
+
+def read_ext_mc(bus_factory=I2CBus, path=bootlog.RTC_BUS, lock_path=camera_lock.LOCK_FILE):
+    """The external Celsius sensor's temperature in millidegrees, or None (also while the camera is in use: the sensor is reset to be read)."""
+    try:
+        if camera_lock.is_held(lock_path):
+            return None
+        bus = bus_factory(path)
+        try:
+            sensor = Celsius(bus)
+            sensor.init()
+            return round(sensor.read() * 1000)
+        finally:
+            bus.close()
+    except Exception:
+        return None
+
+
 def na(value, fmt="{}"):
     return "NA" if value is None else fmt.format(value)
 
 
-def format_line(utc, cpu_mc, dongle, faults, load, free_mb, battery_mv, dock, drops):
-    return ("{} cpu_mC={} dongle={} faults={} load={} free_MB={} battery_mV={} dock={} dongle_drops={}").format(
-        utc, na(cpu_mc), na(dongle), na(faults), na(load), na(free_mb), na(battery_mv, "{:.0f}"), na(dock), na(drops))
+def format_line(utc, cpu_mc, dongle, faults, load, free_mb, battery_mv, dock, drops, rtc_mc=None, ext_mc=None):
+    return ("{} cpu_mC={} dongle={} faults={} load={} free_MB={} battery_mV={} dock={} dongle_drops={} rtc_mC={} ext_mC={}").format(
+        utc, na(cpu_mc), na(dongle), na(faults), na(load), na(free_mb), na(battery_mv, "{:.0f}"), na(dock), na(drops), na(rtc_mc), na(ext_mc))
 
 
 def sample(args, adc_info, now=None):
@@ -102,7 +135,7 @@ def sample(args, adc_info, now=None):
                        int(shutil.disk_usage(args.disk).free // 2**20),
                        read_battery(cfg, adc, scale) if adc else None,
                        read_dock(adc) if adc else None,
-                       drops)
+                       drops, read_rtc_mc(), read_ext_mc())
 
 
 def main(argv=None):

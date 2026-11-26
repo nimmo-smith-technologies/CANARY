@@ -51,6 +51,12 @@
       <span id="livestat" class="muted" role="status"></span>
     </div>
     <div class="row">
+      <div class="grp">images
+        <button type="button" id="recgo" title="Write every frame the camera delivers (5 a second) to a new run in the data store, with the same metadata as a sampling run; press it again to stop. The run is listed on the Data page and can be chosen as an image source here. Stopping the camera, or leaving this page, also stops the recording. Each frame is about 1 MB.">Record images</button>
+      </div>
+      <span id="recstat" class="muted" role="status"></span>
+    </div>
+    <div class="row">
       <div class="grp">background
         <button type="button" id="bgcollect" title="Record a background: 10 frames, one every 2 seconds (0.5 Hz), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.">Record</button>
         <button type="button" id="bgclear" title="Throw the recorded background away">Clear</button>

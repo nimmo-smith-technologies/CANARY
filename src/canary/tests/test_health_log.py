@@ -18,9 +18,30 @@ import health_log  # noqa: E402
 class HealthLogTests(unittest.TestCase):
     def test_a_line_has_every_field_and_NA_for_what_could_not_be_read(self):
         line = health_log.format_line("2026-11-15T09:32:43Z", 47922, 1, 0, "1.46", 16735, 3520.4, 1100, 2)
-        self.assertEqual(line, "2026-11-15T09:32:43Z cpu_mC=47922 dongle=1 faults=0 load=1.46 free_MB=16735 battery_mV=3520 dock=1100 dongle_drops=2")
+        self.assertEqual(line, "2026-11-15T09:32:43Z cpu_mC=47922 dongle=1 faults=0 load=1.46 free_MB=16735 battery_mV=3520 dock=1100 dongle_drops=2 rtc_mC=NA ext_mC=NA")
+        line = health_log.format_line("2026-11-15T09:32:43Z", 47922, 1, 0, "1.46", 16735, 3520.4, 1100, 2, 33250, 22380)
+        self.assertTrue(line.endswith("rtc_mC=33250 ext_mC=22380"))
         line = health_log.format_line("2026-11-15T09:32:43Z", None, 0, None, None, 5, None, None, None)
-        self.assertEqual(line, "2026-11-15T09:32:43Z cpu_mC=NA dongle=0 faults=NA load=NA free_MB=5 battery_mV=NA dock=NA dongle_drops=NA")
+        self.assertEqual(line, "2026-11-15T09:32:43Z cpu_mC=NA dongle=0 faults=NA load=NA free_MB=5 battery_mV=NA dock=NA dongle_drops=NA rtc_mC=NA ext_mC=NA")
+
+    def test_the_rtc_temperature_is_decoded_to_millidegrees_and_a_failure_is_none(self):
+        class Bus:
+            def __init__(self, path):
+                pass
+
+            def transfer(self, addr, write=b"", read=0):
+                return bytes([0xFF, 0xC0])      # -1 + 0.75
+
+            def close(self):
+                pass
+
+        self.assertEqual(health_log.read_rtc_mc(Bus), -250)
+
+        def broken(path):
+            raise OSError("no bus")
+
+        self.assertIsNone(health_log.read_rtc_mc(broken))
+        self.assertIsNone(health_log.read_ext_mc(broken, lock_path="/no/such/lock"))
 
     def test_the_dongle_is_found_by_its_ids_and_its_port_name_returned(self):
         with tempfile.TemporaryDirectory() as tmp:

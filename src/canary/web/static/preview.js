@@ -641,6 +641,12 @@ function setLive(st) {
   $("bgcollect").disabled = !on || recording;
   $("bgcollect").textContent = recording ? `Recording ${bg.frames}/${bg.target}` : "Record";
   $("bgcollect").title = `Record a background: ${bg.target} frames, one every ${bg.interval_s} s (${Math.round((bg.target - 1) * bg.interval_s)} s), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.`;
+  const rec = st.recording || { active: false };
+  $("recgo").disabled = !on;
+  $("recgo").textContent = rec.active ? "Stop recording" : "Record images";
+  const done = st.recorded;
+  $("recstat").textContent = rec.active ? `Recording to run ${rec.run}: ${rec.frames} frames, ${(rec.bytes / 1e6).toFixed(0)} MB, ${Math.round(rec.seconds)} s`
+    : done ? `Recorded ${done.frames} frames in ${done.seconds} s (${done.ended}) to run ${done.run}: see the Data page` : "";
   $("bgclear").disabled = !on || bg.state === "none";
   $("bgprog").value = bg.state === "done" ? 1 : bg.frames / bg.target;
   $("bgstat").style.whiteSpace = "pre-line";
@@ -659,7 +665,7 @@ async function refreshLive() {
 }
 async function pollLive() {
   await refreshLive();
-  setTimeout(pollLive, live.state === "starting" ? 1000 : 2500);
+  setTimeout(pollLive, live.state === "starting" || (live.recording && live.recording.active) ? 1000 : 2500);
 }
 // Starting the live camera switches the laser on, so a dialog asks first: the laser is switched on only by its Confirm button
 // (stopping needs none).
@@ -703,6 +709,7 @@ async function startLive(laser) {
   }
 }
 $("laserok").onclick = () => { laserAsk(false); return startLive(true); };
+$("recgo").onclick = () => liveCall("record", { action: live.recording && live.recording.active ? "stop" : "start" }).catch((e) => note(e.message));
 $("bgcollect").onclick = () => liveCall("background", { action: "record" }).catch((e) => note(e.message));
 $("bgclear").onclick = () => liveCall("background", { action: "clear" }).catch((e) => note(e.message));
 // about two frames a second while the camera runs and this page is showing it

@@ -6,6 +6,8 @@
 
 const POLL_MS = 3000;
 const CLOCK_WARN_S = 10;
+const BOARD_WARM_C = 40;  // above this the board is warm (amber)
+const BOARD_HOT_C = 50;   // above this it is hot (red); the cell is rated to 60 °C on discharge
 
 function fmtNum(v, digits, unit) {
   return v == null ? "not available" : `${v.toFixed(digits)} ${unit}`;
@@ -19,6 +21,12 @@ function rows(st) {
   out.push(["Running for", fmtDuration(st.uptime_s)]);
   if (st.battery_mv == null) out.push(["Battery", `not available${st.battery_error ? " (" + st.battery_error + ")" : ""}`, true]);
   else out.push(["Battery", `${(st.battery_mv / 1000).toFixed(2)} V`, st.battery_mv < 3600]);
+  if (st.board_temp_c == null) out.push(["Board temperature (RTC)", `not available${st.board_temp_error ? " (" + st.board_temp_error + ")" : ""}`, true]);
+  else {
+    const t = st.board_temp_c;
+    out.push(["Board temperature (RTC)", `${t.toFixed(2)} °C` + (t >= BOARD_HOT_C ? " (hot)" : t >= BOARD_WARM_C ? " (warm)" : ""),
+              t >= BOARD_HOT_C ? true : t >= BOARD_WARM_C ? "caution" : "ok"]);
+  }
   if (st.disk) out.push(["Storage free", `${(st.disk.free_bytes / 1e9).toFixed(1)} of ${(st.disk.total_bytes / 1e9).toFixed(1)} GB`]);
   const s = st.sensors || {};
   const src = s.source === "acquisition" ? " (from the running acquisition)" : "";
@@ -113,7 +121,7 @@ function showStatus(st) {
     const dt = document.createElement("dt"), dd = document.createElement("dd");
     dt.textContent = label;
     dd.textContent = value;
-    if (bad) dd.className = "bad";
+    if (bad) dd.className = bad === true ? "bad" : bad;
     dl.append(dt, dd);
   }
   const diff = Math.abs(st.time_unix - Date.now() / 1000);

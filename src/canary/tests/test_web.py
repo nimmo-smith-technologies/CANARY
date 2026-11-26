@@ -255,6 +255,18 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(st["acquisition"]["frames"], 40)
         self.assertFalse(st["acquisition"]["stale"])
 
+    def test_the_board_temperature_comes_from_the_rtc(self):
+        class Rtc:
+            def read(self_):
+                return 31.25, None
+
+        c = self.collector()
+        c.rtc_reader = Rtc()
+        st = c.collect()
+        self.assertEqual(st["board_temp_c"], 31.25)
+        self.assertIsNone(st["board_temp_error"])
+        self.assertIsNone(self.collector().collect()["board_temp_c"])  # no reader: nothing shown
+
     def test_an_old_state_file_is_flagged_stale(self):
         self.state.write_text(json.dumps({"running": True, "updated_unix": self.now - 60.0}))
         with camera_lock.CameraLock("acquisition", self.lock):
@@ -1184,3 +1196,45 @@ class AppAndServerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RtcTempReaderTests(unittest.TestCase):
+    def reader(self, regs=None, fail=False):
+        outer = self
+        outer.opened = 0
+        outer.now = 100.0
+
+        class Bus:
+            def __init__(self, path):
+                outer.opened += 1
+                if fail:
+                    raise OSError("no bus")
+
+            def transfer(self, addr, write=b"", read=0):
+                outer.sent = (addr, write, read)
+                return bytes(regs)
+
+            def close(self):
+                pass
+
+        return status.RtcTempReader(bus_factory=Bus, clock=lambda: outer.now)
+
+    def test_decodes_whole_degrees_and_quarters(self):
+        self.assertEqual(self.reader([25, 0x40]).read(), (25.25, None))
+        self.assertEqual(self.sent, (0x68, b"\x11", 2))
+
+    def test_decodes_below_zero(self):
+        self.assertEqual(self.reader([0xFF, 0xC0]).read(), (-0.25, None))  # -1 + 0.75
+
+    def test_is_cached_for_a_few_seconds(self):
+        r = self.reader([20, 0])
+        r.read()
+        self.now += 5.0
+        r.read()
+        self.assertEqual(self.opened, 1)
+        self.now += 6.0
+        r.read()
+        self.assertEqual(self.opened, 2)
+
+    def test_a_bus_error_is_reported_not_raised(self):
+        self.assertEqual(self.reader(fail=True).read(), (None, "no bus"))
