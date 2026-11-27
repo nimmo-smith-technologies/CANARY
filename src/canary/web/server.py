@@ -52,6 +52,8 @@ Endpoints:
                                  needs X-CANARY: 1; 409 if the camera is in use, 503 if the service is not installed
     POST /api/acquisition/stop   stop it (frames already written are kept); needs X-CANARY: 1
     GET  /api/optics             JSON: the saved laser current, laser pulse width and gain, their defaults and limits
+    GET  /api/thermal            JSON: the temperature limit's settings (stop and resume temperature, battery voltages), defaults and limits
+    POST /api/thermal            save them ({"STOP_C", "RESUME_C", "APPLY_BELOW_MV", "RELEASE_ABOVE_MV"}); the guard reads them at its next poll
     POST /api/optics             save them ({"laser_duty": %, "laser_pulse_us": us, "gain": n}); they apply from the next start of sampling
                                  or of the live camera; needs X-CANARY: 1
     POST /api/sampling           save the sampling rate ({"rate_hz": 5, 1, 0.5 or 0.1}), used by Start sampling and sampling at boot; needs X-CANARY: 1
@@ -86,7 +88,7 @@ import optics  # noqa: E402
 from camera_lock import CameraBusy  # noqa: E402
 from clock import ClockError  # noqa: E402
 from web import downloads, live, preview  # noqa: E402
-from web.app import (AcquisitionError, AcquisitionNotInstalled, ShutdownInProgress, ShutdownRefused,  # noqa: E402
+from web.app import (AcquisitionError, AcquisitionNotInstalled, ShutdownInProgress, ShutdownRefused, ThermalBlocked,  # noqa: E402
                      WifiChangeRefused)
 from web.capture import CaptureError  # noqa: E402
 
@@ -167,6 +169,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             if path == "/api/optics":
                 return self._json(200, {"ok": True, "optics": app.optics_settings(), "defaults": optics.DEFAULTS,
                                         "limits": {k: list(v) for k, v in optics.LIMITS.items()}})
+            if path == "/api/thermal":
+                return self._json(200, dict(app.thermal_settings(), ok=True))
             if path == "/api/runs":
                 try:
                     return self._json(200, app.runs())
@@ -317,7 +321,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             body = self.rfile.read(min(length, 4096)) if length else b""
             if length > 4096:
                 self.close_connection = True
-            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
+            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/thermal", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
                             "/api/preview/live/background", "/api/preview/live/record") and not path.startswith("/api/collimate/"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
@@ -333,6 +337,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._autostart(body)
             if path == "/api/optics":
                 return self._optics(body)
+            if path == "/api/thermal":
+                return self._thermal(body)
             if path == "/api/sampling":
                 return self._sampling(body)
             if path == "/api/aux":
@@ -365,6 +371,20 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except OSError as exc:
                 return self._json(503, {"ok": False, "error": "the settings could not be saved: {}".format(exc)})
             return self._json(200, {"ok": True, "optics": saved})
+
+        def _thermal(self, body):
+            """Save the temperature limit's settings (the guard reads them at its next poll)."""
+            try:
+                req = json.loads(body.decode() or "{}")
+                if not isinstance(req, dict):
+                    raise ValueError("the settings must be an object")
+                app.set_thermal(req, self.address_string())
+                saved = app.thermal_settings()
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the settings could not be saved: {}".format(exc)})
+            return self._json(200, dict(saved, ok=True))
 
         def _sampling(self, body):
             """Save the sampling rate (used by Start sampling and by sampling at boot)."""
@@ -421,7 +441,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                     return self._json(200, {"ok": True, "message": "Sampling is starting."})
                 stopped = app.stop_acquisition(self.address_string())
                 return self._json(200, {"ok": True, "message": "Sampling stopped." if stopped else "Sampling was not running as a service."})
-            except CameraBusy as exc:
+            except (CameraBusy, ThermalBlocked) as exc:
                 return self._json(409, {"ok": False, "error": str(exc)})
             except (ValueError, TypeError, UnicodeDecodeError) as exc:
                 return self._json(400, {"ok": False, "error": str(exc)})
@@ -576,14 +596,19 @@ def build_app(args):
     from web.capture import FrameGrabber
     from web.sensor_reader import SensorReader
     from web.status import RtcTempReader, StatusCollector
+    from thermal import ThermalGuard
 
     from web.branding import Branding
 
     sensors = None if args.no_sensors else SensorReader(args.i2c_bus)
     defaults = {k: v for k, v in (("pixel_um", args.preview_pixel_um), ("wavelength_nm", args.preview_wavelength_nm),
                                   ("n", args.preview_n), ("offset_mm", args.preview_offset_mm)) if v is not None}
-    return WebApp(StatusCollector(sensor_reader=sensors, rtc_reader=RtcTempReader()), FrameGrabber(sensor_reader=sensors),
-                  Branding(args.branding_dir), data_root=args.data_root, preview_defaults=defaults)
+    rtc = RtcTempReader()
+    collector = StatusCollector(sensor_reader=sensors, rtc_reader=rtc)
+    guard = ThermalGuard(read_board=lambda: rtc.read()[0], read_mv=lambda: collector.battery_reader.read()[0])
+    collector.thermal_guard = guard
+    return WebApp(collector, FrameGrabber(sensor_reader=sensors),
+                  Branding(args.branding_dir), data_root=args.data_root, preview_defaults=defaults, thermal=guard)
 
 
 def main():

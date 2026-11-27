@@ -208,5 +208,12 @@ class SysfsTests(unittest.TestCase):
         self.assertEqual(leds.load_config(self.base / "missing")["DARK_WHILE_SAMPLING"], "0")
 
 
+class ThermalLedTests(unittest.TestCase):
+    def test_a_temperature_block_on_the_dock_is_a_fault_on_the_warning_led(self):
+        self.assertEqual(leds.patterns(status(thermal={"blocked": True}))[4], leds.VERY_FAST)
+        self.assertEqual(leds.patterns(status(thermal={"blocked": False}))[4], leds.OFF)
+        self.assertEqual(leds.patterns(status())[4], leds.OFF)
+
+
 if __name__ == "__main__":
     unittest.main()

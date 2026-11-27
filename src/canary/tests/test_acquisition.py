@@ -368,6 +368,82 @@ class StatePublishingTests(unittest.TestCase):
         self.assertTrue(any("could not write the status file" in l for l in lines))
 
 
+class FakeThermal:
+    """Stands in for thermal.ThermalGuard: `blocked_at` is a number of written frames after which it blocks (0 = from the start)."""
+
+    def __init__(self, blocked_at=None):
+        self.blocked_at, self.acq, self.started, self.stopped, self.event = blocked_at, None, False, False, None
+
+    @property
+    def state(self):
+        blocked = self.blocked_at is not None and (self.acq.written if self.acq else 0) >= self.blocked_at
+        return {"blocked": blocked, "applies": True, "reason": "board 45.0 C is at or above 44 C while docked"}
+
+    def poll_once(self):
+        return self.state
+
+    def start(self):
+        self.started = True
+
+    def stop(self):
+        self.stopped = True
+
+
+class TemperatureGuardTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def acq(self, thermal, frames=500, count=None):
+        clock = FakeClock()
+        self.hw = FakeHardware(clock, [{"frames": frames}])
+        self.lines = []
+        a = acquisition.Acquisition(self.hw, self.tmp / "run", clock=clock, out=self.lines.append, thermal=thermal, count=count,
+                                    write_frame=lambda p, y, d: p.write_bytes(d.encode()), disk_free=lambda path: 50 * 2**30)
+        thermal.acq = a
+        return a
+
+    def events(self):
+        return (self.tmp / "run" / "events.log").read_text()
+
+    def test_it_does_not_start_when_the_guard_blocks(self):
+        t = FakeThermal(blocked_at=0)
+        a = self.acq(t)
+        self.assertEqual(a.run(), acquisition.EXIT_TEMPERATURE)
+        self.assertEqual(a.written, 0)
+        self.assertNotIn("boost_on", self.hw.calls)              # the camera was never powered
+        self.assertIn("not starting: board 45.0 C", self.events())
+        self.assertFalse(t.started)
+
+    def test_it_stops_cleanly_when_the_guard_blocks_during_the_run(self):
+        t = FakeThermal(blocked_at=20)
+        a = self.acq(t)
+        self.assertEqual(a.run(), acquisition.EXIT_TEMPERATURE)
+        self.assertEqual(a.written, 20)
+        self.assertTrue(t.started)
+        self.assertTrue(t.stopped)                               # the guard's thread is ended with the run
+        self.assertIn("temperature: board 45.0 C", self.events())
+        self.assertIn("stopping after 20 frames", self.events())
+        self.assertIn("exit status 6", self.events())
+
+    def test_without_a_block_the_run_completes(self):
+        t = FakeThermal(blocked_at=None)
+        a = self.acq(t, frames=100, count=30)
+        self.assertEqual(a.run(), 0)
+        self.assertEqual(a.written, 30)
+        self.assertTrue(t.stopped)
+
+    def test_no_guard_means_no_limit(self):
+        clock = FakeClock()
+        hw = FakeHardware(clock, [{"frames": 100}])
+        a = acquisition.Acquisition(hw, self.tmp / "run2", clock=clock, out=lambda m: None, count=10,
+                                    write_frame=lambda p, y, d: p.write_bytes(d.encode()), disk_free=lambda path: 50 * 2**30)
+        self.assertEqual(a.run(), 0)
+
+
 class StorageGuardTests(unittest.TestCase):
     RESERVE = storage.DEFAULT_RESERVE_BYTES
 

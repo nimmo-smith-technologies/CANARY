@@ -27,6 +27,10 @@ function rows(st) {
     out.push(["Board temperature (RTC)", `${t.toFixed(2)} °C` + (t >= BOARD_HOT_C ? " (hot)" : t >= BOARD_WARM_C ? " (warm)" : ""),
               t >= BOARD_HOT_C ? true : t >= BOARD_WARM_C ? "caution" : "ok"]);
   }
+  const th = st.thermal;  // the docked-sampling temperature guard (thermal.py)
+  if (th && th.blocked) out.push(["Temperature limit", `sampling not allowed: ${th.reason}`, true]);
+  else if (th && th.applies) out.push(["Temperature limit", `sampling allowed while the board is below ${th.stop_c} °C (docked, the cell below 4.15 V)`, th.board_c != null && th.board_c >= th.resume_c ? "caution" : false]);
+  else if (th) out.push(["Temperature limit", `none now (${th.docked === false ? "not docked" : "the cell is full"})`]);
   if (st.disk) out.push(["Storage free", `${(st.disk.free_bytes / 1e9).toFixed(1)} of ${(st.disk.total_bytes / 1e9).toFixed(1)} GB`]);
   const s = st.sensors || {};
   const src = s.source === "acquisition" ? " (from the running acquisition)" : "";

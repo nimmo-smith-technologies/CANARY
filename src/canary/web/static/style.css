@@ -109,6 +109,11 @@ footer p { margin: 0; }
 #optnote { margin: 0 0 10px; color: var(--muted); }
 #optform p { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 #optform input { font: inherit; width: 6.5em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
+#thermalnote { margin: 0 0 10px; color: var(--muted); }
+#thermalform p { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#thermalform input { font: inherit; width: 5.5em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }   /* 5 characters */
+#thmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
+#thmsg.bad { color: var(--bad); }
 #optmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #optmsg.bad { color: var(--bad); }
 

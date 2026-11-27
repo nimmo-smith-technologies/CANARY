@@ -15,7 +15,8 @@ proposal to be adjusted by the owner; the mapping from the instrument's state to
     usr3  WiFi            off: the access point is down; solid: up; fast blink (2 Hz): a client is connected
     usr4  warning         off: all well; slow blink (1 Hz): the battery is low; fast blink (5 Hz): a fault (the camera
                           stalled and was recovered, the storage reserve is reached, a run's state has stopped
-                          updating, or the PMIC's interrupt thread has crashed so the reed switch does not work); solid: shutting down
+                          updating, the PMIC's interrupt thread has crashed so the reed switch does not work, or sampling is not
+                          allowed because the board is too warm on the dock: thermal.py); solid: shutting down
 
 DARK_WHILE_SAMPLING=1 in /etc/canary/leds.conf keeps usr2 to usr4 off while sampling (usr1 stays the kernel heartbeat),
 for deployments where light inside the housing matters; the warning LED still shows faults.
@@ -77,7 +78,7 @@ def patterns(st, dark_while_sampling=False):
     out[3] = OFF if not wifi else (FAST if wifi.get("clients") else ON)
     # warning
     fault = (bool(a.get("stale")) or bool(a.get("recoveries")) or (st.get("capacity") or {}).get("frames") == 0
-             or st.get("pmic_irq") == "dead")
+             or st.get("pmic_irq") == "dead" or bool((st.get("thermal") or {}).get("blocked")))
     battery = st.get("battery_mv")
     if st.get("shutting_down"):
         out[4] = ON
@@ -240,7 +241,12 @@ def main():
     args = ap.parse_args()
     from web.status import StatusCollector
     dark = load_config(args.config).get("DARK_WHILE_SAMPLING") == "1"
-    leds = Leds(StatusCollector(sensor_reader=None), dark_while_sampling=dark, battery_mv=args.battery_mv)
+    from thermal import ThermalGuard
+    from web.status import RtcTempReader
+    rtc = RtcTempReader()
+    collector = StatusCollector(sensor_reader=None, rtc_reader=rtc)
+    collector.thermal_guard = ThermalGuard(read_board=lambda: rtc.read()[0], read_mv=lambda: collector.battery_reader.read()[0])
+    leds = Leds(collector, dark_while_sampling=dark, battery_mv=args.battery_mv)
     if args.once:
         for n, p in leds.step().items():
             print("usr{}: {}".format(n, describe(p)))

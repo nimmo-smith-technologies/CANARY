@@ -267,6 +267,25 @@ class StatusTests(unittest.TestCase):
         self.assertIsNone(st["board_temp_error"])
         self.assertIsNone(self.collector().collect()["board_temp_c"])  # no reader: nothing shown
 
+    def test_the_status_carries_the_temperature_guard_and_asks_it_at_most_every_10_s(self):
+        class Guard:
+            calls = 0
+
+            def poll_once(self_):
+                self_.calls += 1
+                return {"blocked": True, "applies": True, "reason": "board 45.0 C is at or above 44 C while docked"}
+
+        c = self.collector()
+        self.assertIsNone(c.collect()["thermal"])                      # no guard: nothing
+        g = Guard()
+        c.thermal_guard = g
+        self.assertTrue(c.collect()["thermal"]["blocked"])
+        c.collect()
+        self.assertEqual(g.calls, 1)                                   # cached
+        self.now += 11.0
+        c.collect()
+        self.assertEqual(g.calls, 2)
+
     def test_an_old_state_file_is_flagged_stale(self):
         self.state.write_text(json.dumps({"running": True, "updated_unix": self.now - 60.0}))
         with camera_lock.CameraLock("acquisition", self.lock):
@@ -469,6 +488,24 @@ class AppAndServerTests(unittest.TestCase):
             self.assertTrue(headers["Content-Type"].startswith(ctype), path)
             self.assertGreater(len(body), 100)
 
+
+    def test_sampling_is_not_started_while_the_temperature_guard_blocks_it(self):
+        class Guard:
+            blocked = True
+
+            def poll_once(self_):
+                return {"blocked": self_.blocked, "reason": "board 45.0 C is at or above 44 C while docked"}
+
+        guard = Guard()
+        self.app.thermal = guard
+        code, _, out = self.post_json("/api/acquisition/start", {"rate_hz": 5})
+        self.assertEqual(code, 409)
+        self.assertIn("sampling is not started: board 45.0 C", json.loads(out)["error"])
+        self.assertFalse([c for c in self.systemctl_calls if c[0] == "start"])         # nothing was started
+        guard.blocked = False
+        self.assertEqual(self.post_json("/api/acquisition/start", {"rate_hz": 5})[0], 200)
+        self.assertEqual(self.systemctl_calls[-1], ("start", "canary-acquisition@5.service"))
+
     def test_with_no_branding_files_there_is_no_logo_icon_or_notice(self):
         self.assertEqual(json.loads(self.req("/api/branding")[2]),
                          {"title": "CANARY", "notice": "", "logo": None, "favicon": False, "touch_icon": False})
@@ -598,6 +635,25 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(saved["autostart"], {"enabled": True})        # the sampling-at-boot and sampling-rate settings are not lost
         self.assertEqual(saved["sampling"], {"rate_hz": 0.5})
         self.assertEqual(saved["optics"]["gain"], 2)
+
+    def test_the_temperature_limit_settings_are_saved_checked_and_kept_with_the_other_settings(self):
+        code, _, out = self.req("/api/thermal")
+        body = json.loads(out)
+        self.assertEqual(code, 200)
+        self.assertEqual(body["settings"], {"STOP_C": 44.0, "RESUME_C": 41.0, "APPLY_BELOW_MV": 4150.0, "RELEASE_ABOVE_MV": 4170.0})   # none saved: the defaults
+        self.assertEqual(body["limits"]["STOP_C"], [35.0, 60.0])
+        good = {"STOP_C": 43, "RESUME_C": 40, "APPLY_BELOW_MV": 4100, "RELEASE_ABOVE_MV": 4200}
+        self.assertEqual(self.post_json("/api/thermal", good, headers={})[0], 403)
+        for bad in ({}, dict(good, STOP_C=36, RESUME_C=40), dict(good, STOP_C=70), dict(good, RELEASE_ABOVE_MV=4000), dict(good, STOP_C="43")):
+            self.assertEqual(self.post_json("/api/thermal", bad)[0], 400, bad)
+        self.assertEqual(self.req("/api/thermal", "POST", headers={"X-CANARY": "1"}, data=b"[1]")[0], 400)
+        self.post_json("/api/sampling", {"rate_hz": 0.5})
+        code, _, out = self.post_json("/api/thermal", good)
+        self.assertEqual((code, json.loads(out)["settings"]["STOP_C"]), (200, 43.0))
+        self.assertEqual(json.loads(self.req("/api/thermal")[2])["settings"]["RELEASE_ABOVE_MV"], 4200.0)
+        saved = json.loads((self.data / "settings.json").read_text())
+        self.assertEqual(saved["sampling"], {"rate_hz": 0.5})
+        self.assertEqual(saved["thermal"]["RESUME_C"], 40.0)
 
     def test_shutdown_needs_the_header_and_the_typed_word(self):
         self.assertEqual(self.post_json("/api/shutdown", {"confirm": "shutdown"}, headers={})[0], 403)

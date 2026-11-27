@@ -72,6 +72,21 @@
     <p id="optmsg" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="thermalcard" aria-labelledby="h-thermal">
+    <h2 id="h-thermal">Temperature limit while docked</h2>
+    <p id="thermalnote">The charger cannot be switched off and the cell is charged only up to 45 °C, so while the instrument is on the dock and the battery is below the voltage set here, sampling does not start at the stop temperature or above, and a running sample stops there. Sampling may start again below the resume temperature. The temperature is the board's (the clock chip, just above the cell), not the cell's. Off the dock, or with the cell full, there is no limit from this rule. Changes apply within about 10 seconds.</p>
+    <p id="thermallimits"></p>
+    <div id="thermalform">
+      <p><label for="thstop">Stop temperature (°C)</label><input id="thstop" type="number" inputmode="decimal" step="0.5"></p>
+      <p><label for="thresume">Resume temperature (°C)</label><input id="thresume" type="number" inputmode="decimal" step="0.5"></p>
+      <p><label for="thapply">Limit applies below this battery voltage (mV)</label><input id="thapply" type="number" inputmode="numeric" step="10"></p>
+      <p><label for="threlease">Limit is dropped above this battery voltage (mV)</label><input id="threlease" type="number" inputmode="numeric" step="10"></p>
+    </div>
+    <button id="thsave" type="button" disabled>Save</button>
+    <button id="thdefaults" type="button" class="secondary">Defaults</button>
+    <p id="thmsg" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="card" id="clockcard" aria-labelledby="h-clock">
     <h2 id="h-clock">Clock</h2>
     <p>Instrument (UTC): <b id="clockinst">…</b><br>This device (UTC): <b id="clockdev">…</b><br>Difference: <span id="clockdiff">…</span></p>

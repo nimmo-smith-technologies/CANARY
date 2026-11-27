@@ -50,7 +50,13 @@ what it can hold go into the state file for the web interface.
 
 Exit status: 0 normal, 2 camera never appeared, 3 aborted after repeated
 recoveries, 4 the camera is in use by another process, 5 the free space is at the
-reserve (not started, or stopped), 1 other failure.
+reserve (not started, or stopped), 6 the board is too warm to sample while docked with the cell not full (not started,
+or stopped: thermal.py), 1 other failure.
+
+Temperature guard (thermal.py): the cell may only be charged up to 45 C and the charger cannot be switched off, so while
+docked, with the battery below 4.15 V, the run does not start at a board temperature (the RTC, which sits just above the
+cell) of 44 C or more, and stops cleanly there; it can start again below 41 C. The guard polls in a thread every 10 s and
+is not used with --no-thermal-guard.
 
 Run on the board:
     python3 acquisition.py                      # run until Ctrl-C
@@ -82,10 +88,12 @@ from hardware import (EXPOSURE_DEFAULT_US, EXPOSURE_MAX_US, EXPOSURE_MIN_US, GAI
                       LASER_PULSE_US, PIXEL_UM, RAW_FRAME_BYTES, WIDTH, Hardware, Pru, check_laser_timing, keep_every, patch_laser_timing, y_plane)
 from identity import SYSTEM_ID_FILE, read_system_id
 from sensors import format_fields, make_sampler
+import thermal
 
 STATUS_FILE = "/dev/shm/canary-acquisition.json"
 EXIT_CAMERA_BUSY = 4
 EXIT_STORAGE = 5  # not started, or stopped, because the free space is at the reserve
+EXIT_TEMPERATURE = 6  # not started, or stopped, because the board is too warm to sample while docked (thermal.py)
 STORAGE_CHECK_S = 2.0
 
 PIXEL_BYTES = WIDTH * HEIGHT  # Y-plane only (OV9281 is monochrome)
@@ -185,7 +193,7 @@ class Acquisition:
                  keep_triggers=False, progress_interval=10.0, clock=time.time,
                  write_frame=write_tiff_gray8, out=print, should_stop=None, sensors=None,
                  system_id=None, aux=None, status_file=None, status_interval=2.0,
-                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1, laser_duty=0.0,
+                 min_free_bytes=storage.DEFAULT_RESERVE_BYTES, disk_free=None, keep_every=1, laser_duty=0.0, thermal=None,
                  laser_offset_us=LASER_OFFSET_US, laser_pulse_us=LASER_PULSE_US, exposure_us=EXPOSURE_DEFAULT_US, gain=GAIN_DEFAULT):
         self.hw = hw
         self.laser_duty = laser_duty           # laser peak-current setting, percent PWM duty; 0 = laser off
@@ -213,6 +221,7 @@ class Acquisition:
         self.status_interval = status_interval
         self.min_free_bytes = min_free_bytes
         self.disk_free = disk_free or _disk_free
+        self.thermal = thermal                 # a thermal.ThermalGuard (or None: no temperature limit)
         self.frame_bytes = storage.FRAME_BYTES_ESTIMATE  # replaced by the size of the last frame written
         self._free_bytes = None
         self._started_unix = None
@@ -326,6 +335,14 @@ class Acquisition:
         if cap["frames"] < 1:
             self.event("not starting: the free space is at or below the reserve")
             return EXIT_STORAGE
+        if self.thermal is not None:
+            self.thermal.event = self.event
+            st = self.thermal.poll_once()
+            self.event("temperature guard: {}".format(st["reason"]))
+            if st["blocked"]:
+                self.event("not starting: {}".format(st["reason"]))
+                return EXIT_TEMPERATURE
+            self.thermal.start()
         if self.sensors is not None:
             self.sensors.on_event = self.event
             self.sensors.start()
@@ -388,6 +405,9 @@ class Acquisition:
                     self._recover(now - last_frame)
                     last_frame = self.clock()
                     got_frame_since_start = False
+            if self.thermal is not None and self.thermal.state.get("blocked"):
+                self.event("temperature: {}; stopping after {} frames".format(self.thermal.state.get("reason"), self.written))
+                return EXIT_TEMPERATURE
             if now >= next_storage:
                 next_storage = now + STORAGE_CHECK_S
                 self._free_bytes = self.disk_free(self.output_dir)
@@ -408,7 +428,8 @@ class Acquisition:
         return 0
 
     def _shutdown(self):
-        for step in ((self.sensors.stop if self.sensors is not None else (lambda: None)),
+        for step in ((self.thermal.stop if self.thermal is not None else (lambda: None)),
+                     (self.sensors.stop if self.sensors is not None else (lambda: None)),
                      self.hw.stop_stream,
                      (lambda: None) if self.keep_triggers else self.hw.triggers_stop,
                      (lambda: None) if self.keep_triggers else self.hw.boost_off):
@@ -482,6 +503,10 @@ def main():
     parser.add_argument("--min-free-mb", type=float, default=storage.DEFAULT_RESERVE_BYTES / 2**20,
                         help="stop (or do not start) when the free space reaches this many MB, so the system "
                              "keeps room for its own files (default {:.0f})".format(storage.DEFAULT_RESERVE_BYTES / 2**20))
+    parser.add_argument("--thermal-conf", default=thermal.CONF,
+                        help="the temperature guard's settings file (default {})".format(thermal.CONF))
+    parser.add_argument("--no-thermal-guard", action="store_true",
+                        help="do not limit sampling by the board temperature while docked (thermal.py; settings /etc/canary/thermal.conf)")
     parser.add_argument("--status-file", default=STATUS_FILE,
                         help="file the run's state is written to for the web interface (default {})".format(STATUS_FILE))
     parser.add_argument("--progress-interval", type=float, default=None,
@@ -544,7 +569,9 @@ def main():
     system_id, why = read_system_id(args.system_id_file)
     if system_id is None:
         print(f"system ID unavailable ({why}); metadata will show NA")
-    acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate,
+    guard = None if args.no_thermal_guard else thermal.ThermalGuard(
+        cfg=thermal.load_config(args.thermal_conf), cfg_source=lambda: thermal.load_config(args.thermal_conf, warn=lambda m: None))
+    acq = Acquisition(hw, output_dir, count=args.count, rate_hz=args.rate, thermal=guard,
                       max_recoveries=args.max_recoveries, keep_triggers=args.keep_triggers,
                       progress_interval=interval, sensors=sampler, system_id=system_id, aux=auxdata.load(),
                       status_file=args.status_file, min_free_bytes=int(args.min_free_mb * 2**20), keep_every=keep,

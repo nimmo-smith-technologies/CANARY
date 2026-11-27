@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
-// The configuration page: power, the sampling rate, sampling at boot, the image information, the laser and camera settings, the clock and the WiFi settings. common.js (loaded first) has $,
+// The configuration page: power, the sampling rate, sampling at boot, the image information, the laser and camera settings, the temperature limit, the clock and the WiFi settings. common.js (loaded first) has $,
 // brand(), fmtDuration() and utcText().
 
 const POLL_MS = 3000;
@@ -394,8 +394,66 @@ for (const id of ["optduty", "optpulse", "optgain"]) $(id).addEventListener("inp
 $("optsave").addEventListener("click", saveOptics);
 $("optdefaults").addEventListener("click", () => { if (optDefaults) { optShow(optDefaults); $("optmsg").textContent = ""; optFormState(); } });
 
+// ---- temperature limit while docked: saved on the instrument; the guard (thermal.py) reads it at its next poll ----------------------
+let thSaved = null, thDefaults = null, thBusy = false;
+const TH_FIELDS = { STOP_C: "thstop", RESUME_C: "thresume", APPLY_BELOW_MV: "thapply", RELEASE_ABOVE_MV: "threlease" };
+
+function thValues() { const o = {}; for (const [k, id] of Object.entries(TH_FIELDS)) o[k] = parseFloat($(id).value); return o; }
+function thShow(o) { for (const [k, id] of Object.entries(TH_FIELDS)) $(id).value = o[k]; }
+function thFormState() {
+  const v = thValues();
+  const dirty = !thSaved || Object.keys(thSaved).some((k) => v[k] !== thSaved[k]);
+  const ok = Object.values(v).every((x) => !isNaN(x));
+  $("thsave").disabled = thBusy || !dirty || !ok;
+}
+async function loadThermal() {
+  try {
+    const r = await fetch("/api/thermal", { cache: "no-store" });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    thSaved = body.settings;
+    thDefaults = body.defaults;
+    thShow(thSaved);
+    const lim = body.limits;
+    $("thstop").min = lim.STOP_C[0]; $("thstop").max = lim.STOP_C[1];
+    $("thresume").min = lim.RESUME_C[0]; $("thresume").max = lim.RESUME_C[1];
+    for (const id of ["thapply", "threlease"]) { $(id).min = lim.APPLY_BELOW_MV[0]; $(id).max = lim.APPLY_BELOW_MV[1]; }
+    $("thermallimits").textContent = `Limits: stop ${lim.STOP_C[0]} to ${lim.STOP_C[1]} °C, resume ${lim.RESUME_C[0]} to ${lim.RESUME_C[1]} °C (below the stop temperature), ` +
+      `voltages ${lim.APPLY_BELOW_MV[0]} to ${lim.APPLY_BELOW_MV[1]} mV (the dropped voltage not below the applying one). The cell's charge limit is 45 °C.`;
+    thFormState();
+  } catch (e) {
+    $("thmsg").className = "bad";
+    $("thmsg").textContent = `The settings could not be read: ${e.message}`;
+  }
+}
+async function saveThermal() {
+  const msg = $("thmsg");
+  thBusy = true;
+  msg.className = "";
+  msg.textContent = "Saving…";
+  $("thsave").disabled = true;
+  try {
+    const r = await fetch("/api/thermal", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" }, body: JSON.stringify(thValues()) });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    thSaved = body.settings;
+    thShow(thSaved);
+    msg.textContent = "Saved. It applies within about 10 seconds.";
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Not saved: ${e.message}`;
+  } finally {
+    thBusy = false;
+    thFormState();
+  }
+}
+for (const id of Object.values(TH_FIELDS)) $(id).addEventListener("input", thFormState);
+$("thsave").addEventListener("click", saveThermal);
+$("thdefaults").addEventListener("click", () => { if (thDefaults) { thShow(thDefaults); $("thmsg").textContent = ""; thFormState(); } });
+
 brand("config");
 loadOptics();
+loadThermal();
 document.addEventListener("visibilitychange", poll);
 poll();
 setInterval(poll, POLL_MS);

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import camera_lock
 import optics
+import thermal as thermal_mod
 import clock
 import auxdata
 import datastore
@@ -85,6 +86,10 @@ class AcquisitionError(Exception):
     """systemctl could not start or stop the acquisition service."""
 
 
+class ThermalBlocked(AcquisitionError):
+    """Sampling is not allowed now: the board is too warm while docked with the cell not full (thermal.py)."""
+
+
 class AcquisitionNotInstalled(Exception):
     """The acquisition service template is not installed (src/acquisition/install.sh)."""
 
@@ -103,8 +108,9 @@ class WebApp:
                  data_root=None, state_path="/dev/shm/canary-acquisition.json", preview_defaults=None, live_hw_factory=None,
                  live_limits=None, power_check=can_power_off, poweroff=power_off, poweroff_delay=POWEROFF_DELAY_S,
                  systemctl=run_systemctl, wifi_request=WIFI_REQUEST, settings_path=SETTINGS_PATH,
-                 autostart_marker=AUTOSTART_MARKER, autostart_delay=AUTOSTART_DELAY_S, autostart_state_file=AUTOSTART_STATE_FILE):
+                 autostart_marker=AUTOSTART_MARKER, autostart_delay=AUTOSTART_DELAY_S, autostart_state_file=AUTOSTART_STATE_FILE, thermal=None):
         self.collector = collector
+        self.thermal = thermal                # a thermal.ThermalGuard: no sampling is started while it blocks (None: no limit)
         self.grabber = grabber
         self.branding = branding or Branding()
         self.clock_setter = clock_setter
@@ -304,6 +310,21 @@ class WebApp:
             source, clean["laser_duty"], clean["laser_pulse_us"], clean["gain"]))
         return clean
 
+    # -- temperature limit while docked (the Config page; thermal.py) ----------------------------------------------
+    def thermal_settings(self):
+        """The effective temperature-limit settings (config file, then what the page saved), their defaults and limits."""
+        cfg = thermal_mod.load_config(warn=lambda m: None, settings_path=self._settings_path)
+        keys = thermal_mod.PAGE_KEYS
+        return {"settings": {k: cfg[k] for k in keys}, "defaults": {k: thermal_mod.DEFAULTS[k] for k in keys},
+                "limits": {k: list(thermal_mod.LIMITS[k]) for k in keys}}
+
+    def set_thermal(self, values, source="unknown"):
+        """Validate and save the temperature-limit settings; the guard reads them at its next poll. ValueError for a bad value."""
+        clean = thermal_mod.save_settings(values, self._settings_path)
+        self.log("temperature limit set by {}: stop {:g} C, resume {:g} C, applies below {:g} mV, dropped above {:g} mV".format(
+            source, clean["STOP_C"], clean["RESUME_C"], clean["APPLY_BELOW_MV"], clean["RELEASE_ABOVE_MV"]))
+        return clean
+
     def autostart_status(self):
         out = dict(self.autostart_settings())
         st = self._autostart_state
@@ -378,6 +399,10 @@ class WebApp:
         if busy:
             raise CameraBusy("the camera is in use by {}".format(busy))
         self._service = None
+        if self.thermal is not None:
+            st = self.thermal.poll_once()
+            if st.get("blocked"):
+                raise ThermalBlocked("sampling is not started: {}".format(st.get("reason")))
         if not self.acquisition_service()["installed"]:
             raise AcquisitionNotInstalled("the acquisition service is not installed on this instrument (src/acquisition/install.sh)")
         r = self._systemctl("start", ACQUISITION_UNIT.format(rate))

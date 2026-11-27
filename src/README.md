@@ -102,7 +102,17 @@ The page shows the CANARY logo and a trademark notice by default, read from
 is not an official CANARY product replaces them, and the brand prefix of the WiFi
 name, hostname and system ID, in `/etc/canary/branding/` (see
 [../docs/branding/README.md](../docs/branding/README.md)). No logo or notice text
-is held in `canary/web/`. A phone's "Add to Home Screen" takes its icon from
+is held in `canary/web/`. **Temperature guard (docked).** The cell may be charged only up to 45 C and the charger cannot be switched off, so while the
+instrument is docked (the dock-sense input reads above 500 counts) and the battery's 60 s mean is below 4.15 V, sampling does not
+start when the board (the DS3231 RTC, just above the cell) is at 44 C or more, and a running sample stops cleanly there
+(`events.log`: "temperature: ...", exit status 6, the warning LED fast-blinks); it can start again below 41 C. At 4.17 V and above
+(a full cell) or undocked there is no limit from this rule. The Status page shows the state, and `canary/thermal.py` is the
+guard (settings in `/etc/canary/thermal.conf`: STOP_C, RESUME_C, APPLY_BELOW_MV, RELEASE_ABOVE_MV, DOCK_MIN_COUNTS, MEAN_S; the first four are also set on the Config page, saved in `settings.json`, which overrides the file, and are read at every poll;
+`--no-thermal-guard` on `acquisition.py` turns it off). The cell has no temperature sensor: the board reading and the
+battery voltage are proxies (2026-11-26 measurements: idle 37.25 C and sampling about 43 to 44 C in a 21 C room, with the
+board about 16 C (idle) to 22 C (sampling) above the room).
+
+A phone's "Add to Home Screen" takes its icon from
 `/apple-touch-icon.png` (a 180 x 180 pixel PNG, `apple-touch-icon.png` in the same
 folders; iOS does not use the SVG icon) and its name from the brand title; a phone keeps
 the icon it was given when the page was added.

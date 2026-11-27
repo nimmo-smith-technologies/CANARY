@@ -28,7 +28,8 @@ STATE_STALE_S = 15.0  # a state file older than this, with the lock held, is fla
 BATTERY_CACHE_S = 10.0
 PMIC_CACHE_S = 30.0  # the PMIC interrupt thread is looked for in /proc at most this often
 SENSOR_CACHE_S = 2.0  # several open pages poll; the I2C bus is read at most this often
-BOARD_CACHE_S = 10.0  # the DS3231 converts its temperature every 64 s
+BOARD_CACHE_S = 10.0
+THERMAL_CACHE_S = 10.0  # the docked-sampling temperature guard (thermal.py) is evaluated at most this often for the page  # the DS3231 converts its temperature every 64 s
 
 
 def _existing(path):
@@ -161,8 +162,10 @@ class RtcTempReader:
 class StatusCollector:
     def __init__(self, sensor_reader=None, battery_reader=None, lock_path=camera_lock.LOCK_FILE,
                  state_path="/dev/shm/canary-acquisition.json", data_dir=None,
-                 system_id_file=None, clock=time.time, wifi_reader=read_wifi, hostname=None, rtc_reader=None):
+                 system_id_file=None, clock=time.time, wifi_reader=read_wifi, hostname=None, rtc_reader=None, thermal_guard=None):
         self.sensor_reader = sensor_reader
+        self.thermal_guard = thermal_guard
+        self._thermal_cache = (-1e9, None)
         self.rtc_reader = rtc_reader
         self.battery_reader = battery_reader or BatteryReader(clock=clock)
         self.lock_path = lock_path
@@ -188,6 +191,20 @@ class StatusCollector:
         if now - self._pmic[0] >= PMIC_CACHE_S:
             self._pmic = (now, pmic_irq_state())
         return self._pmic[1]
+
+    def thermal_state(self):
+        """The docked-sampling temperature guard's state (thermal.py), or None without a guard; read at most every THERMAL_CACHE_S."""
+        if self.thermal_guard is None:
+            return None
+        now = self.clock()
+        at, st = self._thermal_cache
+        if st is None or now - at >= THERMAL_CACHE_S:
+            try:
+                st = self.thermal_guard.poll_once()
+            except Exception as exc:  # report, don't fail the page
+                st = {"blocked": False, "applies": False, "reason": "the temperature guard failed: {}".format(exc)}
+            self._thermal_cache = (now, st)
+        return st
 
     def collect(self):
         now = self.clock()
@@ -254,6 +271,7 @@ class StatusCollector:
             "system_id": sid, "system_id_problem": sid_problem,
             "battery_mv": None if mv is None else round(mv), "battery_error": mv_err,
             "board_temp_c": board, "board_temp_error": board_err,
+            "thermal": self.thermal_state(),
             "disk": usage,
             "capacity": capacity,
             "sensors": sensors,
