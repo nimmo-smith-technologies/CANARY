@@ -16,7 +16,8 @@ Frame: Z is the tube's axis (0 at the ring's lower face; the ring is printed on 
 direction: nothing overhangs but the nut pocket's roof), Y is up (the line boss at +Y, the split at -Y), X is across.
 
 Run:  flatpak run --filesystem=<repo> --env=SPACER_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD lifting_clamp.py
-Writes lifting_clamp.FCStd and ../../exports/stl/housing-spacer/lifting_clamp.stl, and prints the checks.
+Writes lifting_clamp.FCStd and ../../exports/stl/housing-spacer/lifting_clamp.stl (plain, no lettering), lifting_clamp_inlay.stl and lifting_clamp_mark.stl (the lettered clamp as two parts
+that fit together: the lettering can be printed in another colour), and prints the checks.
 """
 import math
 import os
@@ -122,7 +123,7 @@ def chamfer_ends(c):
     return c.makeChamfer(CHAMFER, sel)
 
 
-def make_clamp():
+def make_clamp(text=True):
     # the outside first: the ring, the boss at the top for the line and the ears at the bottom, then the fillets and the chamfers
     ring = cyl_z(OUT_R, 0, 0, 0.0, W)
     bosses = [cyl_z(BOSS_R, LINE_R_CENTRE * math.cos(math.radians(a)), LINE_R_CENTRE * math.sin(math.radians(a)), 0.0, W) for a in BOSS_ANGLES]
@@ -148,14 +149,27 @@ def make_clamp():
     pts = [V(EAR_X1 - NUT_T, ys + rr * math.cos(a), zs + rr * math.sin(a)) for a in ang]
     hexf = Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(NUT_T + out, 0, 0))
     c = c.cut(hexf)
-    for deg in TEXT_CENTRES:                                         # CANARY on each side
-        letters, total = emboss_text(math.radians(deg))
-        c = c.fuse(letters)
+    if text:
+        c = c.fuse(mark_solid()).removeSplitter()
     return c.removeSplitter()
 
 
+def mark_solid():
+    """CANARY on each side as one compound of letter prisms, each reaching 1 mm below the ring's outside (so the plain clamp with this cut out of it is the inlay body)."""
+    letters = []
+    for deg in TEXT_CENTRES:
+        letters += emboss_text(math.radians(deg))[0]
+    return Part.makeCompound(letters)
+
+
 def main():
-    c = make_clamp()
+    c = make_clamp()                                                 # with the lettering, for the checks
+    plain = make_clamp(text=False)                                   # no lettering, no pocket: print this for an unbranded clamp
+    mark = mark_solid()                                              # the lettering as its own solid ...
+    inlay = plain.cut(mark)                                          # ... and the clamp with its pocket: print both for a branded clamp (the lettering in the same or another colour)
+    print("branding parts: plain %.0f mm3 (%d solids, valid %s); inlay body %.0f mm3 (%d solids, valid %s), pocket %.1f mm3; mark %.0f mm3 (%d letters); inlay + mark - branded clamp = %.3f mm3 (must be 0); mark overlap with the inlay body %.3f mm3 (must be 0)" % (
+        plain.Volume, len(plain.Solids), plain.isValid(), inlay.Volume, len(inlay.Solids), inlay.isValid(), plain.Volume - inlay.Volume, sum(l_.Volume for l_ in mark.Solids), len(mark.Solids),
+        abs(inlay.Volume + sum(l_.Volume for l_ in mark.Solids) - c.Volume), inlay.common(mark).Volume))
     print("clamp: valid %s, solids %d, volume %.0f mm3 (%.1f g at 1.3 g/cm3)" % (c.isValid(), len(c.Solids), c.Volume, c.Volume * 1.3e-3))
     tube = cyl_z(TUBE_R, 0, 0, -5.0, W + 5.0)
     print("on the tube (radius %.1f): overlap %.3f mm3; bore %.1f, closes to about %.2f when the %.1f mm split is shut (a squeeze of about %.2f mm on the tube's diameter)" % (
@@ -180,9 +194,12 @@ def main():
     doc = FreeCAD.newDocument("lifting_clamp")
     o = doc.addObject("Part::Feature", "lifting_clamp")
     o.Shape = c
+    for name, sh in (("lifting_clamp_plain", plain), ("lifting_clamp_inlay", inlay), ("lifting_clamp_mark", mark)):    # the branding parts, for colouring and checking
+        doc.addObject("Part::Feature", name).Shape = sh
     doc.recompute()
+    for name, sh in (("lifting_clamp", plain), ("lifting_clamp_inlay", inlay), ("lifting_clamp_mark", mark)):          # all in the same frame (printed on the lower face, axis up), so they register when loaded together
+        MeshPart.meshFromShape(Shape=sh, LinearDeflection=0.02, AngularDeflection=0.3, Relative=False).write(os.path.join(OUT_STL, name + ".stl"))
     m = MeshPart.meshFromShape(Shape=c, LinearDeflection=0.02, AngularDeflection=0.3, Relative=False)
-    m.write(os.path.join(OUT_STL, "lifting_clamp.stl"))
     oh = sum(f.Area for f in m.Facets if f.Normal.z < -0.707 and min(q[2] for q in f.Points) > 0.05)
     print("mesh solid %s; printed on its lower face (axis up): overhang %.0f mm2 (the nut pocket's roof and the screw's holes)" % (m.isSolid(), oh))
     doc.saveAs(os.path.join(HERE, "lifting_clamp.FCStd"))

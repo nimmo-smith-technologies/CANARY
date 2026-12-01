@@ -17,7 +17,7 @@ SPINE  a strap between the windows (X from R_IN to R_OUT, never closer to the ax
        Behind the socket the wall carries a two-start external thread (lead 10, 45 degree flanks, so that it prints without support), 15 mm long, for the lock ring. The external cable between the housings runs
        inside the lock rings (between the tube and the ring's bore, where the spine does not reach) and along the strap's top edge (its +Y face); two tie slots (3.0 x 1.6, through the strap, near that edge, one each side of the mark)
        hold it. The strap is plain otherwise (no groove). Because the slots are on the +Y edge only, the spine that carries the cable goes on with its slots up; the other spine is the same part.
-       The strap's outer face is a plain cylinder about the axis (it bowed out by CROWN_H at mid-span until 2026-11-26, set to 0 on request) with the CANARY mark embossed on it, and its two long outer corners are
+       The strap's outer face is a plain cylinder about the axis (it bowed out by CROWN_H at mid-span until 2026-11-26, set to 0 on request) with the CANARY mark let into it flush (a separate solid since 2026-11-27, 1 mm deep in a pocket of the strap; it stood 0.7 proud until 2026-11-28), and its two long outer corners are
        filleted (styling options E2 of 2026-11-24, reports/spacer-styling-options_2026-11-24). A smooth round recess along the middle of the top face, the whole length of the spine (through the threads, open at both ends), cradles the
        cable (it lies at the tube's radius, 45 degrees from the vertical, the direction of the face's middle) and lets the ties hold it. The spine at the other side is the same part turned 180 degrees about the vertical (Y) axis: the tie slots, recess and mark stay on top and upright.
 RING   a sleeve with the matching internal thread, put on each housing from behind (it passes the tube and the rear flange), then screwed forward over the two spines' threads: it holds the spines
@@ -26,7 +26,7 @@ RING   a sleeve with the matching internal thread, put on each housing from behi
        teeth and 0.3, stopped at about half the travel).
 
 Run:  flatpak run --filesystem=<repo> --env=SPACER_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD housing_spacer.py
-Writes housing_spacer.FCStd (spines, rings and the flange/tube envelopes in place) and housing_spine.stl, lock_ring.stl into ../../exports/stl/housing-spacer/ (print copies in print/: the spine on its
+Writes housing_spacer.FCStd (spines, rings and the flange/tube envelopes in place) and housing_spine.stl (plain, no mark), housing_spine_inlay.stl + housing_spine_mark.stl (the branded spine as two parts that fit together: the mark can be printed in another colour), lock_ring.stl into ../../exports/stl/housing-spacer/ (print copies in print/: the spine on its
 side, the ring flat), and prints the fit checks.
 """
 import math
@@ -82,7 +82,8 @@ LOGO_LEN = 30.0                     # the embossed mark's length along the spine
 CABLE_D = 4.6                       # the external cable's diameter, ASSUMED (the Blue Robotics Ping cable, 4 x 24 AWG): to be measured
 REC_ANGLE = 45.0                    # the cable's line, from the vertical towards the spine: the direction of the middle of the top face (X 23, Y 23). The cable lies against the tube there (radius TUBE_R + d/2)
 REC_R = CABLE_D / 2.0 + 0.15        # the recess's radius: the cable and 0.15 mm
-EMB_H, EMB_SCALE = 0.7, 0.85        # the CANARY mark embossed on the outer face: how far it stands proud, and its size (the logo's 64-unit box x this, in mm)
+INLAY_DEPTH = 1.0                   # the mark is a separate solid that also fills a pocket this deep in the strap (the inlay body): no gap, so a two-colour print joins the colours over 1 mm of depth
+EMB_H, EMB_SCALE = 0.0, 0.85        # the CANARY mark on the outer face: how far it stands proud (0 = flush with the strap, from 2026-11-28; 0.7 before) and its size (the logo's 64-unit box x this, in mm)
 
 # ---- the ring -----------------------------------------------------------------------------------------------------------------------
 RING_L = THREAD_L
@@ -297,7 +298,7 @@ def logo_faces(scale):
 
 
 def logo_relief(zc):
-    """The mark embossed on the strap's outer face (the +X side), centred on Z = zc and Y = 0, standing EMB_H proud of the cylinder of radius R_OUT, upright and reading from outside (the dot towards +Z)."""
+    """The mark embossed on the strap's outer face (the +X side), as its own solid (it reaches INLAY_DEPTH below the face, so the strap with this cut out of it is the inlay body), centred on Z = zc and Y = 0, standing EMB_H proud of the cylinder of radius R_OUT, upright and reading from outside (the dot towards +Z)."""
     s = EMB_SCALE
     clip = box(-100.0, 100.0, -100.0, 100.0, -100.0, 100.0)
     umax = (LOGO_CLIP_X - LOGO_CENTRE[0]) * s
@@ -309,7 +310,7 @@ def logo_relief(zc):
         solid.translate(V(R_OUT - 6.0, 0, zc))
         parts.append(solid)
     mark = parts[0].fuse(parts[1:]) if len(parts) > 1 else parts[0]
-    shell = cyl(R_OUT + EMB_H, zc - 40.0, zc + 40.0).cut(cyl(R_OUT - 0.5, zc - 41.0, zc + 41.0))
+    shell = cyl(R_OUT + EMB_H, zc - 40.0, zc + 40.0).cut(cyl(R_OUT - INLAY_DEPTH, zc - 41.0, zc + 41.0))
     return mark.common(shell)
 
 
@@ -363,7 +364,7 @@ def tie_zs():
     return (zc,)
 
 
-def make_spine(pockets=True):
+def make_spine(pockets=True, mark=True):
     half = spine_half(pockets)
     other = half.copy()
     other.rotate(V(0, 0, GAP / 2.0), V(1, 0, 0), 180.0)
@@ -373,7 +374,7 @@ def make_spine(pockets=True):
         s = s.cut(box(X_FLAT, top, TIE_Y - TIE_T / 2.0, TIE_Y + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))
     s = soften_recess(s.cut(cable_recess()))                             # the smooth recess for the cable along the middle of the top face, its two long edges broken
     s = soften_inner_face(s)
-    if GAP > 30.0:                                                       # the mark on the outer face (the 25 mm spine is too short for it)
+    if mark and GAP > 30.0:                                              # the mark on the outer face (the 25 mm spine is too short for it)
         s = s.fuse(logo_relief(GAP / 2.0)).removeSplitter()
     return s
 
@@ -448,13 +449,16 @@ def housing_envelope(z_gap_side):
     return s
 
 
-def print_spine(shape):
-    """On its side (the strap's flat Y edge on the bed, +Y up): the least overhang of the six orientations (420 mm2; standing on an end, 743; flat on the outer face, 4300)."""
+def print_spine(shape, offset=None):
+    """On its side (the strap's flat Y edge on the bed, +Y up): the least overhang of the six orientations (420 mm2; standing on an end, 743; flat on the outer face, 4300).
+    Returns (the placed shape, the offset it was translated by): pass that offset back to place the other parts of the same spine exactly alike."""
     s = shape.copy()
     s.rotate(V(0, 0, 0), V(1, 0, 0), 90.0)
-    b = s.optimalBoundingBox(True, False)
-    s.translate(V(-(b.XMin + b.XMax) / 2.0, -(b.YMin + b.YMax) / 2.0, -b.ZMin))
-    return s
+    if offset is None:
+        b = s.optimalBoundingBox(True, False)
+        offset = V(-(b.XMin + b.XMax) / 2.0, -(b.YMin + b.YMax) / 2.0, -b.ZMin)
+    s.translate(offset)
+    return s, offset
 
 
 def print_ring(shape):
@@ -471,7 +475,10 @@ def vol(a, b):
 
 
 def main():
-    spine = make_spine()
+    spine = make_spine()                                                  # with the mark, for the fit checks
+    plain = make_spine(mark=False)                                        # the same without the mark: print this for an unbranded spine
+    mark = logo_relief(GAP / 2.0) if GAP > 30.0 else None                 # the mark as its own solid ...
+    inlay = plain.cut(mark) if mark is not None else None                 # ... and the strap with its pocket: print both for a branded spine (the mark in the same or another colour)
     ring = make_ring()
     left = housing_envelope(0)
     right = left.copy()
@@ -509,23 +516,32 @@ def main():
     rb = relief.BoundBox if relief is not None else None
     if relief is not None:
         slots = [box(X_FLAT, R_OUT + 1.0, TIE_Y - TIE_T / 2.0, TIE_Y + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0) for zc in tie_zs()]
-        print("mark on the outer face: %d solids, %.0f mm3, standing %.1f proud; Y %.1f to %.1f, Z %.1f to %.1f (the face is Y +-%.1f, Z %.1f to %.1f); nearest tie slot %.2f mm from it" % (
+        print("mark on the outer face: %d solids, %.0f mm3, standing %.1f proud (0 = flush); Y %.1f to %.1f, Z %.1f to %.1f (the face is Y +-%.1f, Z %.1f to %.1f); nearest tie slot %.2f mm from it" % (
             len(relief.Solids), relief.Volume, EMB_H, rb.YMin, rb.YMax, rb.ZMin, rb.ZMax, Y_HALF, PLAIN_END, GAP - PLAIN_END, min(relief.distToShape(sl)[0] for sl in slots)))
     print("ring: outside radius %.2f at the back, %.2f over the front %.0f mm (the plain part), %.2f at the front face" % (RING_BACK, ring_flat_r(), FLAT_L, ring_flat_r() - RING_FRONT_CHAMFER))
+    if mark is not None:
+        print("branding parts: plain body %.0f mm3 (%d solids, valid %s); inlay body %.0f mm3 (%d solids, valid %s), pocket %.1f mm3 deep %.1f; mark %.0f mm3 (%d solids, valid %s); inlay + mark - branded spine = %.3f mm3 (must be 0); "
+              "mark overlap with the inlay body %.3f mm3 (must be 0)" % (plain.Volume, len(plain.Solids), plain.isValid(), inlay.Volume, len(inlay.Solids), inlay.isValid(), plain.Volume - inlay.Volume, INLAY_DEPTH,
+              mark.Volume, len(mark.Solids), mark.isValid(), abs(inlay.Volume + mark.Volume - spine.Volume), vol(inlay, mark)))
     os.makedirs(OUT_STL, exist_ok=True)
     doc = FreeCAD.newDocument("housing_spacer")
     for name, sh in (("spine", spine), ("spine_2", spine2), ("ring_left", ring_l), ("ring_right", ring_r), ("housing_left", left), ("housing_right", right)):
         o = doc.addObject("Part::Feature", name)
         o.Shape = sh
+    for name, sh in (("spine_plain", plain), ("spine_inlay", inlay), ("spine_mark", mark)):               # the branding parts, for colouring and checking (the spines above carry the mark fused on)
+        if sh is not None:
+            doc.addObject("Part::Feature", name).Shape = sh
     doc.recompute()
     doc.saveAs(os.path.join(HERE, "housing_spacer%s.FCStd" % SUFFIX))
     os.makedirs(os.path.join(OUT_STL, "print"), exist_ok=True)
-    for name, sh, pr in (("housing_spine" + SUFFIX, spine, print_spine(spine)), ("lock_ring", ring, print_ring(ring))):
-        if SUFFIX and name == "lock_ring":
-            continue                                                                       # the ring is the same for every length
+    spine_files = [("housing_spine" + SUFFIX, plain)]                                      # the plain body: no mark, no pocket
+    if mark is not None:
+        spine_files += [("housing_spine_inlay", inlay), ("housing_spine_mark", mark)]
+    _, ref = print_spine(spine)                                                            # one placement for all of them (from the branded spine's box), so that they register when loaded together
+    for name, sh in spine_files + ([] if SUFFIX else [("lock_ring", ring)]):                # the ring is the same for every length
+        pr = print_ring(ring) if name == "lock_ring" else print_spine(sh, ref)[0]
         for fn, shape in ((os.path.join(OUT_STL, name + ".stl"), sh), (os.path.join(OUT_STL, "print", name + "_print.stl"), pr)):
             m = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.02, AngularDeflection=0.3, Relative=False)       # fine: the conical threads leave gaps at the default tolerance
             m.write(fn)
-
 
 main()

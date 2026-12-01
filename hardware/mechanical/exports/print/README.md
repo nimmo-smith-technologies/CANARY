@@ -40,9 +40,13 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 
 | File | Quantity | Note |
 |------|----------|------|
-| `external/spacer_spine_50mm.stl` | 2 | on its side; solid; the tie slots and cable recess are on its +Y edge and the mark on its outer face: both spines go on with them up (the second turned end for end about the vertical) |
+| `external/spacer_spine_50mm_plain.stl` | 2 | unbranded spine; on its side; solid; the tie slots and cable recess are on its +Y edge: both spines go on with them up (the second turned end for end about the vertical). Print this or the inlay and mark pair below, not both |
+| `external/spacer_spine_50mm_inlay.stl` | 2 | branded spine, body with the pocket for the mark on its outer face; same placement as the mark: load both into the slicer together as one object of two parts |
+| `external/spacer_spine_50mm_mark.stl` | 2 | the CANARY mark that fills the inlay's pocket, flush with the strap (so it shows by colour only); print in a second colour |
 | `external/spacer_lock_ring.stl` | 2 | wider front face down, so the filament runs round the ring and nothing overhangs |
-| `external/lifting_clamp.stl` | 2 | one per housing; on its lower face, axis up; the cable pass is on one side (both clamps go on with the same orientation) |
+| `external/lifting_clamp_plain.stl` | 2 | unbranded clamp, one per housing; on its lower face, axis up; the cable pass is on one side (both clamps go on with the same orientation). Print this or the inlay and lettering pair below, not both |
+| `external/lifting_clamp_inlay.stl` | 2 | branded clamp, body with the pockets for the lettering; same placement as the lettering: load both into the slicer together as one object of two parts |
+| `external/lifting_clamp_lettering.stl` | 2 | the CANARY lettering (one word each side) that fills the pockets and stands 0.6 mm proud; print in the body's filament or in a second colour |
 | `external/spacer_spine_25mm_optional.stl` | 2 (optional) | the short spine, for clear water; used instead of the 50 mm one's pair |
 
 ## Dock
