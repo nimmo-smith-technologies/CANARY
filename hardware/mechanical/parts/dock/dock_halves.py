@@ -9,21 +9,22 @@ dock is under it. The two halves meet on the plane Y = 0 (the cradle's lowest li
 
   cradle     as before: concave seat r 29.2 (tube 29.0 + 0.2), +-60 degrees about the bottom; the tabs (2.3 thick, 45 degrees either side) drop into the flange's two lower recesses at 3.5 to 5.9 mm.
   body       64 wide, base 45 below the axis, 84 long (the lock ring and the lifting clamp are at the other end of the housing, so nothing needs a bay); the cradle's rim is flat at 14.6 below the axis.
-  coil       the bent transmitter coil (42 x 2.5) lies 1.0 mm behind the seat in a pocket (X 29.5 to 71.9, radii 30.2 to 33.2: 3.0 wide for the 2.5 coil), closed at both ends, half in each half; a slot through the floor
+  coil       the bent transmitter coil (42 x 2.5) lies 1.0 mm behind the seat in a pocket (X 28.8 to 72.6, centred on the receiver coil at X 50.7, 43.8 long for a coil whose leads overlap it to 43.4; radii 30.2 to 33.2: 3.0 wide for the 2.5 coil), closed at both ends, half in each half; a slot through the floor
              under the pocket takes the coil's leads to the electronics.
   cavity     under the pocket, X 29.5 (where the pocket starts) to 71: a curved band of constant height (7.8 mm, radial) between the underside of the coil slot (r 35.2) and an arc concentric with it (r 43.0),
              out to the side walls. The boost board (16 x 16 x 6) and the Tx driver board (25 x 15, height assumed 5, turned across the dock) lie in the middle of the band, where it is nearly flat,
              in line along X: the boost board 2.5 mm past the cable's end, the Tx board behind it; their tops are 0.8 mm under the roof (Z = -36), their undersides at Z = -42 (boost) and -41 (Tx): they stand on posts or pads, the floor being up to 1.2 mm below.
   cable      a 4.6 mm hole along X at Z = -41 from the rear end face (X = 0, the bulkhead end) into the cavity, 5 mm past its front wall (a groove in the floor): the cable (USB-A tail to a power bank)
-             is pinched between the halves. The lead slot from the pocket's edge (X = 29.5) takes the coil's leads.
+             is pinched between the halves. The lead slot from the pocket's edge (X = 28.8) takes the coil's leads.
   screws     three M3 x 12 (3.6 holes) across the joint, along Y, at X = 6 and 24 (Z = -35, in the solid front block, clear of the cable) and X = 77.5 (Z = -35, in the rear end block): the head in a 6.4
              counterbore in the LEFT half, 23.8 deep (the head's seat is 8.2 from the joint), and the nut (AF 5.9, 2.8 thick, flats up and down) in a hex channel open to the outside in the RIGHT half
              (pushed in from the side, as in lifting_clamp.py), its inner face 0.5 mm past the joint.
   chamfers   0.5 mm on the outer edges of the two end faces and of the two side faces.
-  branding   the logo (0.34 scale of the spine's mark) and CANARY (8 mm capitals, centred on the logo) on both outer sides, each as a separate solid that stands 0.7 mm proud and reaches 1.0 mm into a pocket of the half
+  branding   the logo (0.34 scale of the spine's mark) and CANARY (8 mm capitals, centred on the logo) on both outer sides, each as a separate solid that is flush with the outer face (it stood 0.7 mm proud until 2026-12-01) and reaches 1.0 mm into a pocket of the half
              (the INLAY body): print the plain half for no branding, or the inlay and the mark together, the mark in a second colour. On the right side the lettering reads towards -X (seen from outside).
 
-Print each half with its joint face (Y = 0) on the bed (the print copies are rotated that way, all the parts of one half with the same placement).
+Print each half with its outer (logo) face on the bed, so that supports are needed only for the screw wells and channels, not for the coil slot (the print copies are rotated that way, all the parts of one half
+with the same placement; the marks are flush, so they lie on the bed with the body).
 
 Run:  flatpak run --filesystem=<repo> --env=DOCK_DIR=<this folder> --env=SPACER_DIR=<../housing-spacer> --command=freecadcmd org.freecad.FreeCAD dock_halves.py
 Writes dock_halves.FCStd and the STL files (dock_half_L|R, _inlay, _mark) into ../../exports/stl/dock/ (print copies in print/), and prints the fit checks.
@@ -49,7 +50,7 @@ _h = {"__name__": "hs"}
 exec(compile(open(os.path.join(SPD, "housing_spacer.py")).read().rsplit("\nmain()", 1)[0] + "\n", "housing_spacer.py", "exec"), _h)
 
 TUBE_R, FACE_R = _g["TUBE_R"], _g["FACE_R"]
-POCKET_R_IN, POCKET_HALF_DEG, SLOT_X0 = _g["POCKET_R_IN"], _g["POCKET_HALF_DEG"], _g["SLOT_X0"]
+POCKET_R_IN, POCKET_HALF_DEG = _g["POCKET_R_IN"], _g["POCKET_HALF_DEG"]
 COIL_R_OUT = _g["POCKET_R_OUT"]                   # the coil's back face: 2.5 mm behind the pocket's front wall
 POCKET_EXTRA = 0.5                                # the coil slot is this much wider (radially) than the coil, from 2.5 to 3.0 mm: the front wall stays 1.0 mm
 POCKET_R_OUT = COIL_R_OUT + POCKET_EXTRA
@@ -60,13 +61,16 @@ CRADLE_HALF_DEG = 60.0
 LEN = 84.0
 HALF_W = 32.0
 BASE_Z = -45.0
-POCKET_X1 = 71.9
+POCKET_GROW = 1.4                                 # the pocket is this much longer along X than the 42.4 of tx_coil_holder.py: 43.8, for a 43.4 coil (with its leads' overlap) and the same 0.4 allowance; both ends move by half of it,
+                                                  # so the pocket stays centred on the receiver coil (COIL_CENTRE_X)
+SLOT_X0 = COIL_CENTRE_X - (_g["POCKET_LEN"] + POCKET_GROW) / 2.0
+POCKET_X1 = COIL_CENTRE_X + (_g["POCKET_LEN"] + POCKET_GROW) / 2.0
 Z_RIM = -FACE_R * math.cos(math.radians(CRADLE_HALF_DEG))
 Y_EDGE = FACE_R * math.sin(math.radians(CRADLE_HALF_DEG))
 FLOOR_R = POCKET_R_OUT + 2.0                     # the pocket's floor: 2.0 mm under the coil
 SLAB = 3.0                                       # the tray floor at the middle is at least this thick (the cavity's floor is an arc: see CAV_H)
 WALL = 2.5                                       # the side walls round the cavity
-CAV_X0, CAV_X1 = SLOT_X0, 71.0                  # the cavity starts where the coil pocket does
+CAV_X0, CAV_X1 = _g["SLOT_X0"], 71.0            # the cavity starts where the coil pocket did before it was lengthened (29.5)
 CAV_H = 7.8                                      # the cavity's radial height: its floor is an arc concentric with the underside of the curved coil slot (radius FLOOR_R), CAV_H below it
 CAV_FLOOR_R = FLOOR_R + CAV_H
 LEAD_SLOT = (SLOT_X0, 36.5, 6.0)                 # X0, X1, half width in Y: leads from the pocket's edge into the cavity
@@ -86,7 +90,7 @@ HEAD_WELL_DEPTH = HALF_W + SEAT_Y                # the counterbore, from the out
 SCREWS = [(6.0, -35.0), (24.0, -35.0), (77.5, -35.0)]       # X, Z (the cable runs along Z = -41 below the front two)
 
 # branding
-INLAY_DEPTH, EMBOSS = 1.0, 0.7
+INLAY_DEPTH, EMBOSS = 1.0, 0.0                   # the marks reach INLAY_DEPTH into the half and stand EMBOSS proud (flush from 2026-12-01: 0.7 before; a proud mark cannot be printed on the bed)
 LOGO_SCALE = 0.34
 LOGO_POS = (15.0, -24.0)                         # centre X, Z of the logo on each side: between the two front screws' wells
 TEXT = "CANARY"
@@ -261,9 +265,9 @@ def make_tube():
 
 
 def print_frame(shape, side, ref=None):
-    """The joint face on the bed. Returns (shape, offset): pass ref (the offset) to give the other parts of the half the same placement."""
+    """The outer (logo) face on the bed. Returns (shape, offset): pass ref (the offset) to give the other parts of the half the same placement."""
     s = shape.copy()
-    s.rotate(V(0, 0, 0), V(1, 0, 0), -90.0 if side == "L" else 90.0)
+    s.rotate(V(0, 0, 0), V(1, 0, 0), 90.0 if side == "L" else -90.0)
     if ref is None:
         bb = s.BoundBox
         ref = V(-(bb.XMin + bb.XMax) / 2.0, -(bb.YMin + bb.YMax) / 2.0, -bb.ZMin)
@@ -288,6 +292,11 @@ def main():
     print("dock: %.0f long, %.0f wide, base %.0f below the axis; halves L %.0f mm3 (%.1f g), R %.0f mm3 (%.1f g) at 1.27 g/cm3; halves overlap %.3f mm3 (0 = good); halves together minus the whole body = %.3f mm3 (the screw holes and wells)" % (
         LEN, 2 * HALF_W, -BASE_Z, plain["L"].Volume, plain["L"].Volume * 1.27e-3, plain["R"].Volume, plain["R"].Volume * 1.27e-3, vol(plain["L"], plain["R"]),
         plain["L"].Volume + plain["R"].Volume - body.Volume + sum(0.0 for _ in range(0))))
+    probe = cyl_x(POCKET_R_OUT - 0.2, 15.0, 80.0).cut(cyl_x(POCKET_R_IN + 0.2, 14.0, 81.0)).common(wedge_x(14.5, 80.5, -POCKET_HALF_DEG + 2.0, POCKET_HALF_DEG - 2.0, 1)).fuse(
+        cyl_x(POCKET_R_OUT - 0.2, 15.0, 80.0).cut(cyl_x(POCKET_R_IN + 0.2, 14.0, 81.0)).common(wedge_x(14.5, 80.5, -POCKET_HALF_DEG + 2.0, POCKET_HALF_DEG - 2.0, -1)))
+    hole = probe.cut(body).BoundBox                                         # the pocket as cut in the body: its X extent
+    print("coil pocket as cut: X %.2f to %.2f (%.2f long), centre %.2f; receiver coil centre %.2f (%.2f from the inner face %.1f): offset %.3f mm" % (
+        hole.XMin, hole.XMax, hole.XLength, (hole.XMin + hole.XMax) / 2.0, COIL_CENTRE_X, _g["RX_COIL_CENTRE_FROM_INNER_FACE"], _g["INNER_FACE_X"], (hole.XMin + hole.XMax) / 2.0 - COIL_CENTRE_X))
     print("tube: overlap with the dock %.3f mm3 (0 = clear); the seat stands %.2f mm off the tube" % (vol(body, tube), FACE_R - TUBE_R))
     def under(bd):                                      # the floor below the board's underside at its side edge (it needs posts or pads)
         return bd[5] + math.sqrt(CAV_FLOOR_R ** 2 - bd[3] ** 2)
@@ -334,8 +343,9 @@ def main():
                 Mesh.export([o], fn)
                 doc.removeObject(o.Name)
         m = Mesh.Mesh(os.path.join(OUT_STL, "print", "dock_half_%s_print.stl" % k))
-        print("print copy %s: %.1f x %.1f x %.1f mm, joint face down; mesh solid=%s facets=%d" % (k, print_frame(plain[k], k)[0].BoundBox.XLength, print_frame(plain[k], k)[0].BoundBox.YLength,
-                                                                                               print_frame(plain[k], k)[0].BoundBox.ZLength, m.isSolid(), m.CountFacets))
+        pr = print_frame(plain[k], k)[0]
+        bed = sum(f.Area for f in pr.Faces if f.BoundBox.ZMax < 0.01)
+        print("print copy %s: %.1f x %.1f x %.1f mm, outer face down (%.0f mm2 of it flat on the bed); mesh solid=%s facets=%d" % (k, pr.BoundBox.XLength, pr.BoundBox.YLength, pr.BoundBox.ZLength, bed, m.isSolid(), m.CountFacets))
     doc.saveAs(os.path.join(HERE, "dock_halves.FCStd"))
 
 
