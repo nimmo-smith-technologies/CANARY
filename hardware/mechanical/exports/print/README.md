@@ -61,6 +61,15 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 | `dock/dock_concept_half_R_inlay.stl` | 1 | the right half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts |
 | `dock/dock_concept_half_R_mark.stl` | 1 | logo and CANARY for the right side, 0.7 mm proud; print in a second colour |
 
+## Accessories
+
+| File | Quantity | Note |
+|------|----------|------|
+| `accessories/magnet_holder_fit_test.stl` | 1 | optional: print to tune the fit if the holder's magnet is loose or too tight: three pockets for the 13.0 x 4.5 mm on-off magnet with rib tips on 12.7, 12.8 and 12.9 (engraved); use the one that holds the magnet firmly but lets it be pressed in by hand, and set MH_RIB_TIP in magnet_holder.py |
+| `accessories/magnet_holder_plain.stl` | 1 | the on-off magnet's holder (paddle with a lanyard hole), unbranded; top face down, pocket up. Print this or the inlay and mark pair, not both |
+| `accessories/magnet_holder_inlay.stl` | 1 | the same with the pockets for the logo and CANARY on its top face; same placement as the mark: load both together as one object of two parts |
+| `accessories/magnet_holder_mark.stl` | 1 | the logo's mark and CANARY, flush with the top face; print in a second colour |
+
 ## Bench tools (not part of the instrument)
 
 | File | Quantity | Note |

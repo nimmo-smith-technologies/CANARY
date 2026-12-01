@@ -48,6 +48,10 @@ PARTS = [
     ("bench-tools", "flange_trough.stl", "test-jigs/print/flange_trough_trough_print.stl", "1", "collimation trough (the end user's procedure)"),
     ("bench-tools", "flange_trough_slit_target.stl", "test-jigs/print/flange_trough_target_print.stl", "1", "slit target for the trough"),
     ("bench-tools", "flange_wedge.stl", "test-jigs/print/flange_wedge_print.stl", "1 per flange in the trough", "takes up the play behind the lugs"),
+    ("accessories", "magnet_holder_fit_test.stl", "magnet-holder/print/magnet_holder_fit_test_print.stl", "1", "optional: print to tune the fit if the holder's magnet is loose or too tight: three pockets for the 13.0 x 4.5 mm on-off magnet with rib tips on 12.7, 12.8 and 12.9 (engraved); use the one that holds the magnet firmly but lets it be pressed in by hand, and set MH_RIB_TIP in magnet_holder.py"),
+    ("accessories", "magnet_holder_plain.stl", "magnet-holder/print/magnet_holder_print.stl", "1", "the on-off magnet's holder (paddle with a lanyard hole), unbranded; top face down, pocket up. Print this or the inlay and mark pair, not both"),
+    ("accessories", "magnet_holder_inlay.stl", "magnet-holder/print/magnet_holder_inlay_print.stl", "1", "the same with the pockets for the logo and CANARY on its top face; same placement as the mark: load both together as one object of two parts"),
+    ("accessories", "magnet_holder_mark.stl", "magnet-holder/print/magnet_holder_mark_print.stl", "1", "the logo's mark and CANARY, flush with the top face; print in a second colour"),
     ("bench-tools", "cuvette_holder.stl", "test-jigs/print/cuvette_holder_print.stl", "1", "holds a 12.25 x 12.50 x 45 mm cuvette in a main groove of the trough (the laser flange in groove 3, the camera flange in 6, the holder in 5); top face (the flat one with the lugs) down, no supports; the C marks the camera side"),
     ("bench-tools", "beam_target.stl", "test-jigs/print/beam_target_print.stl", "1", "bench check of the beam diameter; not part of the instrument"),
     ("bench-tools", "camera_cage_dummy_board.stl", "housing-mounts/print/camera_cage_board_dummy_print.stl", "1", "dummy camera board for fit checks"),
@@ -58,6 +62,7 @@ TITLES = {
     "both-housings": "Both housings",
     "external": "External: spacer and lifting clamps",
     "dock": "Dock",
+    "accessories": "Accessories",
     "bench-tools": "Bench tools (not part of the instrument)",
 }
 
