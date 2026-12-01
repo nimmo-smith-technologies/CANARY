@@ -38,6 +38,7 @@ PARTS = [
     ("external", "lifting_clamp_inlay.stl", "housing-spacer/lifting_clamp_inlay.stl", "2", "branded clamp, body with the pockets for the lettering; same placement as the lettering: load both into the slicer together as one object of two parts"),
     ("external", "lifting_clamp_lettering.stl", "housing-spacer/lifting_clamp_mark.stl", "2", "the CANARY lettering (one word each side) that fills the pockets and stands 0.6 mm proud; print in the body's filament or in a second colour"),
     ("external", "spacer_spine_25mm_optional.stl", "housing-spacer/print/housing_spine_25mm_print.stl", "2 (optional)", "the short spine, for clear water; used instead of the 50 mm one's pair"),
+    ("dock", "laser_rear_stand.stl", "stands/print/laser_rear_stand_print.stl", "1", "supports the laser housing's rear flange at the dock's axis height so that the instrument stands level; flange end (the end with the two tabs) down, tabs into the flange's two lower recesses; use a brim"),
     ("dock", "dock_tx_coil_holder.stl", "dock/print/tx_coil_holder_print.stl", "1", "the dock's cradle for the transmitter coil"),
     ("dock", "dock_concept_half_L_plain.stl", "dock/print/dock_half_L_print.stl", "1", "concept draft (2026-11-29, rev 2): the left half, no branding; joint face on the bed; three M3 x 12 screws and nuts join the halves (head wells in this half)"),
     ("dock", "dock_concept_half_L_inlay.stl", "dock/print/dock_half_L_inlay_print.stl", "1", "the left half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts"),
@@ -53,6 +54,7 @@ PARTS = [
     ("accessories", "magnet_holder_inlay.stl", "magnet-holder/print/magnet_holder_inlay_print.stl", "1", "the same with the pockets for the logo and CANARY on its top face; same placement as the mark: load both together as one object of two parts"),
     ("accessories", "magnet_holder_mark.stl", "magnet-holder/print/magnet_holder_mark_print.stl", "1", "the logo's mark and CANARY, flush with the top face; print in a second colour"),
     ("bench-tools", "cuvette_holder.stl", "test-jigs/print/cuvette_holder_print.stl", "1", "holds a 12.25 x 12.50 x 45 mm cuvette in a main groove of the trough (the laser flange in groove 3, the camera flange in 6, the holder in 5); top face (the flat one with the lugs) down, no supports; the C marks the camera side"),
+    ("bench-tools", "cuvette_base.stl", "stands/print/cuvette_base_print.stl", "1", "stands on the table in the gap between the windows of the assembled, level instrument and holds the bottom of the cuvette (pocket floor 22.5 below the axis); foot down, no supports; the C marks the camera side"),
     ("bench-tools", "beam_target.stl", "test-jigs/print/beam_target_print.stl", "1", "bench check of the beam diameter; not part of the instrument"),
     ("bench-tools", "camera_cage_dummy_board.stl", "housing-mounts/print/camera_cage_board_dummy_print.stl", "1", "dummy camera board for fit checks"),
 ]
