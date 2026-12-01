@@ -42,6 +42,7 @@ PARTS = [
     ("bench-tools", "flange_trough.stl", "test-jigs/print/flange_trough_trough_print.stl", "1", "collimation trough (the end user's procedure)"),
     ("bench-tools", "flange_trough_slit_target.stl", "test-jigs/print/flange_trough_target_print.stl", "1", "slit target for the trough"),
     ("bench-tools", "flange_wedge.stl", "test-jigs/print/flange_wedge_print.stl", "1 per flange in the trough", "takes up the play behind the lugs"),
+    ("bench-tools", "cuvette_holder.stl", "test-jigs/print/cuvette_holder_print.stl", "1", "holds a 12.25 x 12.50 x 45 mm cuvette in a main groove of the trough (the laser flange in groove 3, the camera flange in 6, the holder in 5); top face (the flat one with the lugs) down, no supports; the C marks the camera side"),
     ("bench-tools", "beam_target.stl", "test-jigs/print/beam_target_print.stl", "1", "bench check of the beam diameter; not part of the instrument"),
     ("bench-tools", "camera_cage_dummy_board.stl", "housing-mounts/print/camera_cage_board_dummy_print.stl", "1", "dummy camera board for fit checks"),
 ]
