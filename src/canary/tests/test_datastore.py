@@ -150,6 +150,52 @@ class DatastoreTests(unittest.TestCase):
         finally:
             outside.unlink(missing_ok=True)
 
+    def test_the_dates_of_the_runs_are_listed_with_their_counts(self):
+        self.make_run("20261130T000000", n=1)
+        self.make_run("20261130T235959", n=1)
+        self.make_run("20261201T120000", n=1)
+        self.make_run("bench", n=1, start="20261105T010101")                       # not named by a time: its first frame says
+        (self.root / "empty").mkdir()                                              # no known start: not listed
+        self.assertEqual(datastore.run_dates(self.root), [{"date": "2026-11-05", "runs": 1}, {"date": "2026-11-30", "runs": 2}, {"date": "2026-12-01", "runs": 1}])
+
+    def test_runs_between_two_dates_are_deleted_both_days_included(self):
+        old = self.make_run("20261129T235959", n=2)
+        first = self.make_run("20261130T000000", n=3, size=10)
+        last = self.make_run("20261201T235959", n=1, size=10)
+        after = self.make_run("20261202T000000", n=1)
+        named = self.make_run("bench", n=2, start="20261130T010101")
+        out = datastore.delete_runs_between(self.root, "2026-11-30", "2026-12-01", dry_run=True)
+        self.assertEqual((out["runs"], out["frames"], out["left"]), (3, 6, []))     # counted only
+        self.assertTrue(all(d.exists() for d in (old, first, last, after, named)))
+        out = datastore.delete_runs_between(self.root, "2026-11-30", "2026-12-01")
+        self.assertEqual((out["runs"], out["frames"], out["from"], out["to"]), (3, 6, "2026-11-30", "2026-12-01"))
+        self.assertEqual(out["bytes"], 3 * 10 + 6 + 10 + 6 + 2 * 100 + 6)
+        self.assertEqual([d.exists() for d in (old, first, last, after, named)], [True, False, False, True, False])
+        one = self.make_run("20261205T120000", n=1)
+        self.assertEqual(datastore.delete_runs_between(self.root, "2026-12-05", "2026-12-05")["runs"], 1)      # the same day twice: that day
+        self.assertFalse(one.exists())
+
+    def test_a_run_with_other_files_or_no_known_start_is_left_alone(self):
+        keep = self.make_run("20261201T120000", n=2)
+        (keep / "notes.txt").write_text("not data")
+        gone = self.make_run("20261201T130000", n=1)
+        (self.root / "empty").mkdir()                                               # no frames and no time in its name
+        out = datastore.delete_runs_between(self.root, "2026-12-01", "2026-12-01")
+        self.assertEqual(out["runs"], 1)
+        self.assertEqual(len(out["left"]), 2)
+        self.assertTrue(keep.exists() and not gone.exists() and (self.root / "empty").exists())
+
+    def test_a_bad_date_or_an_end_before_the_start_is_refused_and_nothing_is_deleted(self):
+        d = self.make_run("20261201T120000", n=1)
+        for bad in (None, "", "2026-13-01", "2026-1-1", "01/12/2026", "2026-12-01T00:00:00", 20261201, "2026-12-01; rm -rf /"):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                datastore.delete_runs_between(self.root, bad, "2026-12-01")
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                datastore.delete_runs_between(self.root, "2026-12-01", bad)
+        with self.assertRaises(ValueError):
+            datastore.delete_runs_between(self.root, "2026-12-02", "2026-12-01")
+        self.assertTrue(d.exists())
+
     def test_deleting_an_invalid_missing_or_linked_run_is_not_found(self):
         d = self.make_run("r1", n=1)
         (self.root / "linked").symlink_to(d)

@@ -74,6 +74,12 @@ function auxText(aux) {
   return parts.join(" · ");
 }
 
+function fmtBytes(b) {
+  if (b >= 1e9) return `${(b / 1e9).toFixed(1)} GB`;
+  if (b >= 1e6) return `${(b / 1e6).toFixed(0)} MB`;
+  return `${Math.max(1, Math.round(b / 1e3))} kB`;
+}
+
 // "1 frame", "2 frames"
 function framesText(n) { return `${n.toLocaleString()} ${n === 1 ? "frame" : "frames"}`; }
 

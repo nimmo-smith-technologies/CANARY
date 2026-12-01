@@ -1090,6 +1090,34 @@ class AppAndServerTests(unittest.TestCase):
         names = [r["name"] for r in json.loads(self.req("/api/runs")[2])["runs"]]
         self.assertEqual(names, ["20261007T190000"])
 
+    def test_the_runs_between_two_dates_can_be_counted_and_deleted_and_it_is_logged(self):
+        early = self.make_run(n=2, name="20261006T100000")
+        d1 = self.make_run(n=3, name="20261007T100000")
+        d2 = self.make_run(n=1, name="20261008T100000")
+        late = self.make_run(n=1, name="20261009T100000")
+        post = lambda req: self.req("/api/runs/delete-between", "POST", data=json.dumps(req).encode(), headers={"X-CANARY": "1", "Content-Type": "application/json"})
+        dates = json.loads(self.req("/api/runs/dates")[2])
+        self.assertEqual(dates, {"ok": True, "dates": [{"date": "2026-10-06", "runs": 1}, {"date": "2026-10-07", "runs": 1}, {"date": "2026-10-08", "runs": 1}, {"date": "2026-10-09", "runs": 1}]})
+        code, _, body = post({"from": "2026-10-07", "to": "2026-10-08", "dry_run": True})
+        out = json.loads(body)
+        self.assertEqual((code, out["ok"], out["runs"], out["frames"]), (200, True, 2, 4))
+        self.assertTrue(d1.exists() and d2.exists())                                  # counted only
+        with camera_lock.CameraLock("acquisition (pid 9)", self.lock):
+            self.assertEqual(post({"from": "2026-10-07", "to": "2026-10-08", "dry_run": True})[0], 200)   # counting is allowed while the camera is in use
+            code, _, body = post({"from": "2026-10-07", "to": "2026-10-08"})
+        self.assertEqual(code, 409)
+        self.assertIn("camera is in use", json.loads(body)["error"])
+        self.assertTrue(d1.exists() and d2.exists())
+        code, _, body = post({"from": "2026-10-07", "to": "2026-10-08"})
+        out = json.loads(body)
+        self.assertEqual((code, out["runs"], out["frames"], out["left"]), (200, 2, 4, []))
+        self.assertTrue(early.exists() and late.exists() and not d1.exists() and not d2.exists())
+        self.assertTrue(any("deleted 2 runs started from 2026-10-07 to 2026-10-08 (4 frames" in l for l in self.logs), self.logs)
+        for bad in ({}, {"from": "yesterday", "to": "2026-10-09"}, {"from": "2026-10-09"}, {"from": "2026-10-09", "to": "2026-10-08"}, {"from": 5, "to": 6}):
+            self.assertEqual(post(bad)[0], 400, bad)
+        self.assertEqual(self.req("/api/runs/delete-between", "POST", data=b"{}", headers={})[0], 403)     # needs the header
+        self.assertTrue(early.exists() and late.exists())
+
     def test_a_delete_without_the_header_is_refused_and_deletes_nothing(self):
         d = self.make_run()
         code, _, body = self.req("/api/runs/" + self.RUN, "DELETE", headers={})

@@ -38,6 +38,9 @@ Endpoints:
     GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
     GET  /download/<run>.zip     a run as a zip, compressed while it is sent; ?from=N&to=M limits the frames
     GET  /files/<run>/<name>     one frame or events.log, with Range support (resumable)
+    GET  /api/runs/dates         JSON: the UTC dates on which runs started, oldest first, with the number of runs
+    POST /api/runs/delete-between  {"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "dry_run": bool}: delete every run that started from the first date to the end of the second (UTC), or only
+                                 count them (dry_run); needs X-CANARY: 1; 409 while the camera is in use (not for a dry run)
     DELETE /api/runs/<run>       delete a run (frames and events log only; needs X-CANARY: 1;
                                  409 while the camera is in use, 409 if the folder holds anything else)
                                  (both downloads answer 409 while the camera is in use, so frames are not dropped)
@@ -172,6 +175,11 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                                         "limits": {k: list(v) for k, v in optics.LIMITS.items()}})
             if path == "/api/thermal":
                 return self._json(200, dict(app.thermal_settings(), ok=True))
+            if path == "/api/runs/dates":
+                try:
+                    return self._json(200, {"ok": True, "dates": app.run_dates()})
+                except Exception as exc:
+                    return self._json(500, {"ok": False, "error": str(exc)})
             if path == "/api/runs":
                 try:
                     return self._json(200, app.runs())
@@ -322,7 +330,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             body = self.rfile.read(min(length, 4096)) if length else b""
             if length > 4096:
                 self.close_connection = True
-            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/thermal", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
+            if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/thermal", "/api/sampling", "/api/aux", "/api/runs/delete-between", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
                             "/api/preview/live/background", "/api/preview/live/record", "/api/preview/live/auto") and not path.startswith("/api/collimate/"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
@@ -344,6 +352,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._sampling(body)
             if path == "/api/aux":
                 return self._aux(body)
+            if path == "/api/runs/delete-between":
+                return self._delete_between(body)
             if path.startswith("/api/acquisition/"):
                 return self._acquisition(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/preview/live/"):
@@ -386,6 +396,21 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except OSError as exc:
                 return self._json(503, {"ok": False, "error": "the settings could not be saved: {}".format(exc)})
             return self._json(200, dict(saved, ok=True))
+
+        def _delete_between(self, body):
+            """Delete the runs that started from one date to the end of another (or count them)."""
+            try:
+                req = json.loads(body.decode() or "{}")
+                if not isinstance(req, dict):
+                    raise ValueError("the request must be an object")
+                result = app.delete_runs_between(req.get("from"), req.get("to"), req.get("dry_run") is True, self.address_string())
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "delete failed: {}".format(exc)})
+            return self._json(200, dict(result, ok=True))
 
         def _sampling(self, body):
             """Save the sampling rate (used by Start sampling and by sampling at boot)."""

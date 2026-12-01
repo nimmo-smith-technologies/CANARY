@@ -12,7 +12,7 @@ import os
 import re
 import struct
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DATA_ROOT = "/srv/canary/data"
@@ -169,6 +169,80 @@ def delete_run(root, run):
         os.unlink(e.path)
     os.rmdir(base)
     return {"frames": frames, "bytes": size}
+
+
+def parse_date(text):
+    """A date as YYYY-MM-DD, as midnight UTC. ValueError if it is anything else."""
+    if not isinstance(text, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        raise ValueError("the date must be YYYY-MM-DD")
+    return datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+
+
+def run_start(name, path):
+    """When a run started (UTC): from its name if that is a start time (YYYYmmddTHHMMSS), else from its first frame; None if neither says."""
+    try:
+        m = re.match(r"^(\d{8}T\d{6})", name)
+        if m:
+            return datetime.strptime(m.group(1), "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+        first = scan_run(path)["first_utc"]
+        if first:
+            return datetime.strptime(first[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except (ValueError, OSError):
+        pass
+    return None
+
+
+def _dated_runs(root):
+    """[(entry, start)] for the runs under root whose start time is known (the others are listed in the second list), in name order."""
+    dated, unknown = [], []
+    try:
+        entries = sorted((e for e in os.scandir(root) if e.is_dir(follow_symlinks=False) and valid_run(e.name)), key=lambda e: e.name)
+    except OSError:
+        return dated, unknown
+    for e in entries:
+        start = run_start(e.name, e.path)
+        (dated if start is not None else unknown).append((e, start) if start is not None else e)
+    return dated, unknown
+
+
+def run_dates(root):
+    """The UTC dates on which runs started, oldest first: [{"date": "YYYY-MM-DD", "runs": n}]."""
+    counts = {}
+    for _e, start in _dated_runs(root)[0]:
+        day = start.strftime("%Y-%m-%d")
+        counts[day] = counts.get(day, 0) + 1
+    return [{"date": d, "runs": counts[d]} for d in sorted(counts)]
+
+
+def delete_runs_between(root, date_from, date_to, dry_run=False):
+    """Delete every run that started from 00:00 UTC on `date_from` to the end of `date_to` (both YYYY-MM-DD, both days included); dry_run only counts them. A run whose start time cannot be
+    told is left alone, and so is one that holds anything but acquisition data. Returns {"from", "to", "runs", "frames", "bytes", "left": [reasons]}. ValueError for a bad date or an end before the start."""
+    start_t = parse_date(date_from)
+    end_t = parse_date(date_to) + timedelta(days=1)
+    if end_t <= start_t:
+        raise ValueError("the end date is before the start date")
+    out = {"from": date_from, "to": date_to, "runs": 0, "frames": 0, "bytes": 0, "left": []}
+    dated, unknown = _dated_runs(root)
+    out["left"] += ["{}: its start time is not known".format(e.name) for e in unknown]
+    for e, start in dated:
+        if not start_t <= start < end_t:
+            continue
+        try:
+            if dry_run:
+                s = scan_run(e.path)
+                got = {"frames": s["frames"], "bytes": s["bytes"]}
+            else:
+                got = delete_run(root, e.name)
+        except NotDataError as exc:
+            out["left"].append(str(exc))
+            continue
+        except (FileNotFoundError, OSError) as exc:
+            out["left"].append("{}: {}".format(e.name, exc))
+            continue
+        out["runs"] += 1
+        out["frames"] += got["frames"]
+        out["bytes"] += got["bytes"]
+    return out
 
 
 class RunIndex:

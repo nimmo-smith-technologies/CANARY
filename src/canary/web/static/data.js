@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 "use strict";
-// The data page: the recorded runs, their downloads and deletion. common.js (loaded first) has $ and brand().
+// The data page: deleting the stored data between two dates, and the recorded runs with their downloads and deletion. common.js (loaded first) has $ and brand().
 
 const PART_FRAMES = 2000;
-
-function fmtBytes(b) {
-  if (b >= 1e9) return `${(b / 1e9).toFixed(1)} GB`;
-  if (b >= 1e6) return `${(b / 1e6).toFixed(0)} MB`;
-  return `${Math.max(1, Math.round(b / 1e3))} kB`;
-}
 
 function runLabel(name) {
   const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/.exec(name);
@@ -121,6 +115,79 @@ async function loadRuns() {
     if (r.ok) showRuns(await r.json());
   } catch (e) { /* keep the list that is showing */ }
 }
+
+// ---- delete the stored data between two dates: the runs that started from the first date to the end of the second ----------------------------
+// (the dates come from /api/runs/dates; loadRuns, above, shows the list)
+let delCount = null;
+
+async function delCall(from, to, dryRun) {
+  const r = await fetch("/api/runs/delete-between", { method: "POST", headers: { "X-CANARY": "1", "Content-Type": "application/json" }, body: JSON.stringify({ from, to, dry_run: dryRun }) });
+  const body = await r.json();
+  if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+  return body;
+}
+function delText(c) { return `${c.runs === 1 ? "1 run" : `${c.runs} runs`}, ${framesText(c.frames)}, ${fmtBytes(c.bytes)}`; }
+function delFill(sel, dates, keep) {
+  const ph = document.createElement("option");
+  ph.value = "";
+  ph.textContent = dates.length ? "Choose a date…" : "No data stored";
+  sel.replaceChildren(ph, ...dates.map((d) => { const o = document.createElement("option"); o.value = d.date; o.textContent = `${d.date} (${d.runs === 1 ? "1 run" : `${d.runs} runs`})`; return o; }));
+  sel.value = dates.some((d) => d.date === keep) ? keep : "";
+}
+async function delLoadDates() {
+  try {
+    const r = await fetch("/api/runs/dates", { cache: "no-store" });
+    const body = await r.json();
+    if (!r.ok || !body.ok) throw new Error(body.error || `status ${r.status}`);
+    delFill($("delfrom"), body.dates, $("delfrom").value);
+    delFill($("delto"), body.dates, $("delto").value);
+  } catch (e) {
+    $("delcount").className = "bad";
+    $("delcount").textContent = `Could not read the dates: ${e.message}`;
+  }
+}
+async function delPreview(keepMsg) {
+  const from = $("delfrom").value, to = $("delto").value;
+  delCount = null;
+  $("delgo").disabled = true;
+  if (!keepMsg) $("delmsg").textContent = "";
+  $("delcount").className = "";
+  if (!from || !to) { $("delcount").textContent = ""; return; }
+  if (to < from) { $("delcount").className = "bad"; $("delcount").textContent = "The end date is before the start date."; return; }
+  try {
+    const c = await delCall(from, to, true);
+    if ($("delfrom").value !== from || $("delto").value !== to) return;           // a date changed meanwhile
+    delCount = c;
+    $("delcount").textContent = c.runs ? `${delText(c)} started from ${from} to ${to} (UTC).` : `No runs started from ${from} to ${to} (UTC).`;
+    $("delgo").disabled = !c.runs;
+  } catch (e) {
+    $("delcount").className = "bad";
+    $("delcount").textContent = `Could not count the runs: ${e.message}`;
+  }
+}
+async function delRun() {
+  const from = $("delfrom").value, to = $("delto").value, msg = $("delmsg");
+  if (!from || !to || !delCount || !delCount.runs) return;
+  if (!(await askConfirm("Delete stored data", [`${delText(delCount)} that started from ${from} to ${to} (UTC, both days included).`,
+      "This removes their images and logs from the instrument and cannot be undone. Download them first if you need them."], "Delete"))) return;
+  $("delgo").disabled = true;
+  msg.className = "";
+  msg.textContent = "Deleting…";
+  try {
+    const c = await delCall(from, to, false);
+    msg.textContent = `Deleted ${delText(c)}.` + (c.left.length ? ` Left alone: ${c.left.join("; ")}` : "");
+  } catch (e) {
+    msg.className = "bad";
+    msg.textContent = `Could not delete: ${e.message}`;
+  }
+  await delLoadDates();
+  loadRuns();                                                      // the list below
+  delPreview(true);                                                // the count after the deletion; the message above stays
+}
+$("delfrom").addEventListener("change", () => delPreview(false));
+$("delto").addEventListener("change", () => delPreview(false));
+$("delgo").addEventListener("click", delRun);
+delLoadDates();
 
 brand("data");
 document.addEventListener("visibilitychange", loadRuns);

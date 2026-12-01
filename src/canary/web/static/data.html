@@ -16,6 +16,16 @@
   <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview">Preview</a><a href="/data" aria-current="page">Data</a><a href="/config">Config</a></nav>
 </header>
 <main>
+  <section class="card" id="deletecard" aria-labelledby="h-delete">
+    <h2 id="h-delete">Delete stored data</h2>
+    <p id="delnote">Deletes every recorded run that started between two dates (UTC, both days included), with its images and log. It cannot be undone: download what is needed from the list below first. Not possible while the camera is in use.</p>
+    <p><label for="delfrom">From:</label><select id="delfrom"></select></p>
+    <p><label for="delto">To:</label><select id="delto"></select></p>
+    <p id="delcount" role="status" aria-live="polite"></p>
+    <button id="delgo" type="button" disabled>Delete…</button>
+    <p id="delmsg" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="card" aria-labelledby="h-data">
     <h2 id="h-data">Data</h2>
     <p id="datanote"></p>

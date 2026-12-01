@@ -538,6 +538,23 @@ class WebApp:
             run, result["frames"], result["bytes"] / 1e6, source))
         return result
 
+    def run_dates(self):
+        """The UTC dates on which runs in the data store started, with their run counts."""
+        return datastore.run_dates(self.data_root)
+
+    def delete_runs_between(self, date_from, date_to, dry_run=False, source="unknown"):
+        """Delete every run that started from `date_from` to the end of `date_to` (UTC, YYYY-MM-DD), or only count them (dry_run). Refused while the camera is in use unless dry_run.
+        Raises CameraBusy, ValueError (a bad date)."""
+        if not dry_run:
+            busy = self.acquiring()
+            if busy:
+                raise CameraBusy("data cannot be deleted while the camera is in use by {}".format(busy))
+        result = datastore.delete_runs_between(self.data_root, date_from, date_to, dry_run)
+        if not dry_run:
+            self.log("deleted {} runs started from {} to {} ({} frames, {:.1f} MB; {} left alone) at the request of {}".format(
+                result["runs"], date_from, date_to, result["frames"], result["bytes"] / 1e6, len(result["left"]), source))
+        return result
+
     def latest(self):
         """The latest Capture, or None."""
         return self._latest
