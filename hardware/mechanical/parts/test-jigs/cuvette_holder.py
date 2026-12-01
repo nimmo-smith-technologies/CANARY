@@ -17,7 +17,7 @@ that sets its place (the same at every insertion; its distance from the sensor i
 The pocket's top edges are flared (lead-in) so that the cuvette slides in from above. A C is embossed on the camera-side end face.
 
 Frame: X is the optical axis, light towards +X (the laser at -X, the camera at +X), 0 at the groove's mid-plane; Y is horizontal; Z is up with the axis at Z = 0 (the trough walls' top).
-Printed with its top face (Z = 0) flat on the bed (Alex, 2026-11-27): the dome of the half-disc body is the top of the print, the lugs lie on the bed and the key is a raised band on the dome, so nothing
+Printed with its top face (Z = 0) flat on the bed (decided 2026-11-27): the dome of the half-disc body is the top of the print, the lugs lie on the bed and the key is a raised band on the dome, so nothing
 needs support: the ledge overhangs 1.5 mm, the notches' pointed floors are at 45 degrees, and the square hole through the floor under the ledge leaves nothing to bridge.
 
 All sizes are parameters below; the clearances are the first values to tune on a test print. The fit check against the trough and flanges reads flange_trough.FCStd and flange_trough_view.FCStd

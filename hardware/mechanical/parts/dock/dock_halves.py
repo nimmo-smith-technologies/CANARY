@@ -73,7 +73,7 @@ LEAD_SLOT = (SLOT_X0, 36.5, 6.0)                 # X0, X1, half width in Y: lead
 CABLE_D, CABLE_Z = 4.6, -41.0
 CABLE_INTO_CAVITY = 5.0                          # the cable hole carries on this far into the cavity (a groove in the floor)
 CHAMFER = 0.5                                    # on the end faces' and the side faces' outer edges
-# boards (reference; Alex 2026-11-29: boost 16 x 16 x 6; the Tx board 25 x 15 from the 2026-10-28 plan, its height assumed 5)
+# boards (reference; 2026-11-29: boost 16 x 16 x 6; the Tx board 25 x 15 from the 2026-10-28 plan, its height assumed 5)
 TX_BOARD = (54.5, 69.5, -12.5, 12.5, 5.0, -41.0)  # X0, X1, Y0, Y1, height, Z of the underside: turned so that its 25 mm lie across the dock
 BOOST_BOARD = (37.0, 53.0, -8.0, 8.0, 6.0, -42.0)  # on the centre line, 2.5 mm past the cable's end, where the arched roof is lowest; both boards' tops are 0.8 mm under it (Z = -36)
 
