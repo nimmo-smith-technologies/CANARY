@@ -30,7 +30,7 @@
 
   <div class="row">
     <label>Image
-      <select id="src" title="What to show: the live camera (bench test), the most recent captured image, or a frame from a recorded run"></select>
+      <select id="src" title="What to show: the live camera (bench test) or a frame from a recorded run"></select>
     </label>
     <div id="viewbox" class="grp" title="raw: the camera's own image, nothing else applies. preview: the reconstruction with all the controls.">
       <button type="button" id="vraw" title="Show just the raw image: the controls for depth, contrast and reconstruction are inactive">raw</button>
@@ -53,8 +53,22 @@
     <div class="row">
       <div class="grp">images
         <button type="button" id="recgo" title="Write every frame the camera delivers (5 a second) to a new run in the data store, with the same metadata as a sampling run; press it again to stop. The run is listed on the Data page and can be chosen as an image source here. Stopping the camera, or leaving this page, also stops the recording. Each frame is about 1 MB.">Record images</button>
+        <label for="recevery" title="Write one frame in this many: the display still runs at the camera's 5 frames a second, but the run is recorded at 5 divided by this number (1 = every frame, 5 = 1 a second, 10 = every 2 seconds, 50 = every 10 seconds). Set before pressing Record images.">every</label>
+        <input type="number" id="recevery" min="1" max="1000" step="1" value="1" inputmode="numeric" aria-label="Record one frame in every N">
+        <span id="recrate" class="muted" title="The rate of the recorded run">th frame</span>
       </div>
       <span id="recstat" class="muted" role="status"></span>
+    </div>
+    <div class="row">
+      <div class="grp">auto save
+        <button type="button" id="autogo" title="Watch the live image: when a large dark object (an animal, say) enters the view, record to a new run of the data store, starting with the frame that showed it and for as long as the dark area stays above the set size (at least the set number of frames), then wait until the view is clear again (or 30 seconds) before the next. The camera must be running; it does nothing while a recording is running.">Arm auto save</button>
+        <label for="autoarea" title="How much of the boxed area (the central two thirds of the image, drawn on it while armed) must be darker than the learned background (30 % darker) to trigger. A dark object that is only at the image's edge does not count">dark area</label>
+        <input type="number" id="autoarea" min="0.5" max="50" step="0.5" value="3" inputmode="decimal" aria-label="Percent of the image that must be dark">
+        <span class="muted">% of the boxed area, at least</span>
+        <input type="number" id="autoframes" min="1" max="100" step="1" value="10" inputmode="numeric" aria-label="Frames in a burst">
+        <span class="muted">frames</span>
+      </div>
+      <span id="autostat" class="muted" role="status"></span>
     </div>
     <div class="row">
       <div class="grp">background

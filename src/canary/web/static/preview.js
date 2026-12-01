@@ -26,7 +26,7 @@ if (!cid) {
 }
 
 let info = null, W = 1280, H = 720, cfg = {};
-let src = { kind: "capture" };  // or { kind: "run", run, count, index } or { kind: "live" }
+let src = { kind: "live" };  // or { kind: "run", run, count, index }; the list has no "latest captured image" entry any more (kind "capture" is not offered)
 let viewMode = "preview";  // raw (the camera's own image) or preview (the reconstruction)
 let live = { active: false, owner: false, state: "stopped", frames: 0, fps: 0, background: { n: 0 } };
 const view = { x: 0, y: 0, zoom: 1 };  // top-left of the visible region and the zoom, in full-size pixels
@@ -347,8 +347,25 @@ function paint() {
   if (cur.frame) lines.push(`frame ${cur.frame}`);
   lines.forEach((t, i) => text(t, cv.width - m, m + (10 + 18 * i) * s));
   ctx.restore();
+  drawAutoRegion();
   drawMeasure();
   showProbe();
+}
+
+// the part of the live image that auto save watches (the central two thirds each way), drawn while it is armed
+function drawAutoRegion() {
+  const au = live.auto;
+  if (!(src.kind === "live" && au && au.armed && au.region)) return;
+  const [fx0, fy0, fx1, fy1] = au.region, s = dpr();
+  const A = toCanvas({ x: fx0 * W, y: fy0 * H }), B = toCanvas({ x: fx1 * W, y: fy1 * H });
+  ctx.save();
+  for (const pass of [0, 1]) {             // a dark outline first, then the colour, so the box shows on light and dark backgrounds
+    ctx.strokeStyle = pass ? "#00e5ff" : "#000";
+    ctx.lineWidth = (pass ? 2 : 5) * s;
+    ctx.setLineDash([10 * s, 6 * s]);
+    ctx.strokeRect(A.x, A.y, B.x - A.x, B.y - A.y);
+  }
+  ctx.restore();
 }
 
 // ---- save: exactly the view on screen ------------------------------------------------------------------------
@@ -642,11 +659,22 @@ function setLive(st) {
   $("bgcollect").textContent = recording ? `Recording ${bg.frames}/${bg.target}` : "Record";
   $("bgcollect").title = `Record a background: ${bg.target} frames, one every ${bg.interval_s} s (${Math.round((bg.target - 1) * bg.interval_s)} s), then recording stops and the statistics are shown. The camera should see the empty sample volume. Pressing it again records a new one.`;
   const rec = st.recording || { active: false };
-  $("recgo").disabled = !on;
   $("recgo").textContent = rec.active ? "Stop recording" : "Record images";
+  $("recevery").disabled = !on || rec.active;
+  recEveryShow();
   const done = st.recorded;
-  $("recstat").textContent = rec.active ? `Recording to run ${rec.run}: ${rec.frames} frames, ${(rec.bytes / 1e6).toFixed(0)} MB, ${Math.round(rec.seconds)} s`
-    : done ? `Recorded ${done.frames} frames in ${done.seconds} s (${done.ended}) to run ${done.run}: see the Data page` : "";
+  const au = st.auto || { armed: false };
+  $("autogo").disabled = !on;
+  $("autogo").textContent = au.armed ? "Disarm auto save" : "Arm auto save";
+  $("autoarea").disabled = !on || au.armed;
+  $("autoframes").disabled = !on || au.armed;
+  $("autostat").textContent = !au.armed ? "" : au.error ? `Armed; the last burst could not start: ${au.error}`
+    : au.state === "burst" ? `Saving while it is in shot: ${rec.frames || 0} frames so far, at least ${au.frames} (${au.triggers} so far)`
+    : au.state === "clearing" ? `Saved (${au.triggers} so far); waiting for the view to clear${au.last_run ? ", last run " + au.last_run : ""}`
+    : `Watching: ${au.dark_pct} % dark now, saves at ${au.area_pct} % (${au.triggers} so far${au.last_run ? ", last run " + au.last_run : ""})`;
+  const every = (k) => (k && k > 1 ? `, one frame in ${k} (${(5 / k).toPrecision(2)} Hz)` : "");
+  $("recstat").textContent = rec.active ? `Recording to run ${rec.run}${every(rec.keep_every)}: ${rec.frames} frames, ${(rec.bytes / 1e6).toFixed(0)} MB, ${Math.round(rec.seconds)} s`
+    : done ? `Recorded ${done.frames} frames in ${done.seconds} s (${done.ended}) to run ${done.run}${every(done.keep_every)}: see the Data page` : "";
   $("bgclear").disabled = !on || bg.state === "none";
   $("bgprog").value = bg.state === "done" ? 1 : bg.frames / bg.target;
   $("bgstat").style.whiteSpace = "pre-line";
@@ -655,6 +683,7 @@ function setLive(st) {
   if (st.owner || src.kind !== "live") laserAsk(false);
   if (was.owner && !st.owner && st.ended) note(`The live camera ${st.ended}.`);
   updateControls();
+  if (cur && !!(was.auto && was.auto.armed) !== !!(st.auto && st.auto.armed)) paint();   // the auto-save box appears and goes with it
 }
 async function refreshLive() {
   try {
@@ -665,7 +694,7 @@ async function refreshLive() {
 }
 async function pollLive() {
   await refreshLive();
-  setTimeout(pollLive, live.state === "starting" || (live.recording && live.recording.active) ? 1000 : 2500);
+  setTimeout(pollLive, live.state === "starting" || (live.recording && live.recording.active) || (live.auto && live.auto.armed) ? 1000 : 2500);
 }
 // Starting the live camera switches the laser on, so a dialog asks first: the laser is switched on only by its Confirm button
 // (stopping needs none).
@@ -709,7 +738,17 @@ async function startLive(laser) {
   }
 }
 $("laserok").onclick = () => { laserAsk(false); return startLive(true); };
-$("recgo").onclick = () => liveCall("record", { action: live.recording && live.recording.active ? "stop" : "start" }).catch((e) => note(e.message));
+function recEvery() { const n = Math.round(parseFloat($("recevery").value)); return n >= 1 && n <= 1000 ? n : NaN; }
+function recEveryShow() {
+  const n = recEvery();
+  const hz = 5 / n;
+  $("recrate").textContent = isNaN(n) ? "N must be 1 to 1000" : `${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"} frame: ${hz >= 1 ? hz.toFixed(hz % 1 ? 1 : 0) : hz.toPrecision(2)} Hz`;
+  const rec = live.recording && live.recording.active;
+  $("recgo").disabled = !(live.owner && live.state === "running") || (!rec && isNaN(n));
+}
+$("recevery").addEventListener("input", recEveryShow);
+$("autogo").onclick = () => liveCall("auto", live.auto && live.auto.armed ? { action: "stop" } : { action: "start", area_pct: parseFloat($("autoarea").value), frames: Math.round(parseFloat($("autoframes").value)) }).catch((e) => note(e.message));
+$("recgo").onclick = () => liveCall("record", live.recording && live.recording.active ? { action: "stop" } : { action: "start", keep_every: recEvery() }).catch((e) => note(e.message));
 $("bgcollect").onclick = () => liveCall("background", { action: "record" }).catch((e) => note(e.message));
 $("bgclear").onclick = () => liveCall("background", { action: "clear" }).catch((e) => note(e.message));
 // about two frames a second while the camera runs and this page is showing it
@@ -728,11 +767,6 @@ async function loadRuns() {
   lv.value = "live";
   lv.textContent = "Live camera (bench test)";
   sel.append(lv);
-  const cap = document.createElement("option");
-  cap.value = "capture";
-  cap.textContent = info.capture ? `Latest captured image (${info.capture.captured_utc.replace("T", " ").replace("Z", " UTC")})`
-                                 : "Latest captured image (none yet)";
-  sel.append(cap);
   try {
     const r = await fetch("/api/runs", { cache: "no-store" });
     if (r.ok) {
@@ -748,7 +782,7 @@ async function loadRuns() {
     }
   } catch (e) { /* the list is only a convenience */ }
   const options = [...sel.options].map((o) => o.value);
-  sel.value = live.owner ? "live" : options.includes(keep) ? keep : (info.capture || options.length < 3 ? "capture" : options[2]);
+  sel.value = live.owner ? "live" : options.includes(keep) ? keep : (options.length < 2 ? "live" : options[1]);          // the first run if there is one, else the live camera
 }
 
 // ---- remembered open and closed sections --------------------------------------------------------------------------

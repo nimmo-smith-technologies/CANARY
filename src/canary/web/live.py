@@ -8,12 +8,16 @@ background can be recorded as a fixed number of frames with summary statistics.
 
 One connection owns the live camera at a time. It holds the camera lock (camera_lock.py) for the whole session, so
 an acquisition or a capture is refused meanwhile, and the other connections are told it is in use. The session ends
-when its owner stops it, when the owner has not been heard from for IDLE_S (a closed page, a lost link), after MAX_S,
+when its owner stops it, when the owner has not been heard from for IDLE_S (a closed page, a lost link), after MAX_S if one is set (none by default),
 on a camera fault, when the battery is low, or when the web service stops (shutdown(): the camera supply and triggers
 are switched off, which a killed process would not do). The camera trigger rate is set by the PRU firmware (5 Hz); the
 page takes the latest frame about twice a second, and a background is recorded from every tenth frame.
 
-Recording. While the camera runs, the owner can record: every frame is then also written as a TIFF with the acquisition's metadata trailer into a new run
+Auto save. While the camera runs the owner can arm an auto save (AutoSave): when a large dark object enters the view (at least a chosen percentage of the watched part of the image, the central two thirds each way,
+30 % darker than the learned background; an object clipped at the edge does not count until it is inside), a run is recorded, starting with the frame that showed it and going on while the dark area stays above the threshold (at least a chosen number of frames, 10 by default, and at most 1500);
+then it waits for the view to clear (or 30 s) before it can trigger again.
+
+Recording. While the camera runs, the owner can record: every frame (or one in every N, the page's "every Nth frame": the camera still runs at 5 Hz for the display, the run's rate is 5 / N Hz) is then also written as a TIFF with the acquisition's metadata trailer into a new run
 directory of the data store (named by its start time, with an events.log), so the run is listed, previewed, downloaded and processed like one from an acquisition. It stops when
 the owner stops it, when the session ends for any reason, when the free space reaches the reserve, or when a write fails; the session itself carries on in the last two cases.
 
@@ -51,12 +55,13 @@ from web.capture import CAMERA_WAIT_S, FRAME_TIMEOUT_S, BoostSettle
 
 CID_RE = re.compile(r"^[A-Za-z0-9]{4,32}$")
 IDLE_S = 15.0
-MAX_S = 900.0
+MAX_S = None              # no time limit on a session (it was 900 s until 2026-11-27); a number of seconds sets one
 LIVE_EXPOSURE_US = EXPOSURE_MIN_US   # the live camera runs with the laser off, so the room light is all it sees: the shortest exposure (the one used with the laser)
                                      # keeps it from saturating; the 10 ms default of the camera clips the whole frame in an open enclosure
 LIVE_LASER_OFFSET_US = LASER_OFFSET_US           # in the middle of the camera's exposure window; the current, pulse width and gain are the saved settings (optics.py)
 REC_RATE_HZ = 5.0         # the trigger rate of the live camera (the PRU firmware's), recorded in each frame's metadata
 REC_STORAGE_CHECK_S = 2.0
+REC_KEEP_MAX = 1000       # the largest 'every Nth frame' a recording may keep (5 Hz: one frame in 200 s)
 REC_SENSOR_S = 1.0        # how often the pressure and temperature are read while recording (the read opens the I2C bus: too slow for every frame)
 FRAME_POLL_S = 0.5        # how long the loop waits for a frame before looking at the stop request again
 BATTERY_STOP_MV = 3600
@@ -165,6 +170,75 @@ class Background:
             return (self._mean, self._stats["frames"]) if self.state == "done" else None
 
 
+AUTO_DARK_DROP = 0.30       # a pixel block counts as dark when it is this much darker than the background (and at least AUTO_MIN_DROP grey levels)
+AUTO_MIN_DROP = 12.0
+AUTO_BLOCK = 8              # the detection works on the mean of 8 x 8 pixel blocks (less noise, much less to compute)
+AUTO_WARM = 10              # frames used to learn the background before anything can trigger
+AUTO_ALPHA = 0.02           # how fast the background follows slow changes (per frame, only where nothing is dark)
+AUTO_REARM_S = 30.0         # after a burst, the detector waits until the view is clear again, or this long, before it can trigger again
+AUTO_REGION = (1.0 / 6.0, 1.0 / 6.0, 5.0 / 6.0, 5.0 / 6.0)   # the part of the image that is watched (x0, y0, x1, y1 as fractions): the central two thirds each way, so that an object clipped at the edge does not trigger
+AUTO_HANG = 2               # a run goes on until the dark area has been below the threshold for this many frames (and the minimum number of frames is written)
+AUTO_MAX_FRAMES = 1500      # the longest run (5 minutes at 5 Hz); the next is started after the view has cleared
+AUTO_AREA_RANGE = (0.5, 50.0)   # percent of the image that must be dark
+AUTO_FRAMES_RANGE = (1, 100)
+
+
+class AutoSave:
+    """Watches the live frames for a large dark object entering the view: it learns a background (the frames' blockwise mean, followed slowly where nothing is dark) and reports a
+    trigger when at least `area_frac` of the watched region (AUTO_REGION: the central two thirds each way) is darker than it by AUTO_DARK_DROP. The run that follows goes on while that holds (`object_gone` says when it has been below for
+    AUTO_HANG frames); after it, it holds off until the view is clear again for two frames, or AUTO_REARM_S. Pure: `update` takes the blockwise-mean frame (a float array), the time and
+    whether a recording is running."""
+
+    def __init__(self, area_frac, drop=AUTO_DARK_DROP, rearm_s=AUTO_REARM_S):
+        self.area_frac, self.drop, self.rearm_s = area_frac, drop, rearm_s
+        self.bg = None
+        self.n = 0
+        self.state = "watching"             # watching, burst (a recording is running), clearing (waiting for the view to clear)
+        self.dark = 0.0                     # the dark fraction of the latest frame
+        self.triggers = 0
+        self.last_trigger = None
+        self._hold_until = 0.0
+        self._clear = 0
+        self._below = 0
+
+    def object_gone(self):
+        return self._below >= AUTO_HANG
+
+    def update(self, small, now, recording):
+        np, _ = preview._numpy()
+        self.n += 1
+        if self.bg is None:
+            self.bg = small.astype(np.float32).copy()
+            return False
+        mask = small < self.bg - np.maximum(self.bg * self.drop, AUTO_MIN_DROP)
+        h, w = mask.shape
+        x0, y0, x1, y1 = AUTO_REGION
+        self.dark = float(mask[int(h * y0):int(round(h * y1)), int(w * x0):int(round(w * x1))].mean())     # only the dark inside the watched region counts
+        if self.state == "burst":
+            self._below = 0 if self.dark >= self.area_frac else self._below + 1
+            if not recording:
+                self.state, self._hold_until, self._clear = "clearing", now + self.rearm_s, 0
+            return False
+        if self.state == "clearing":
+            self._clear = self._clear + 1 if self.dark < self.area_frac * 0.5 else 0
+            if self._clear >= 2 or now >= self._hold_until:
+                self.state = "watching"
+            return False
+        if self.n > AUTO_WARM and self.dark >= self.area_frac:
+            self.state, self.last_trigger = "burst", now
+            self._below = 0
+            self.triggers += 1
+            return True
+        alpha = AUTO_ALPHA if self.n > AUTO_WARM else 1.0 / self.n
+        keep = ~mask
+        self.bg[keep] += alpha * (small[keep] - self.bg[keep])
+        return False
+
+    def failed(self, now):
+        """The burst could not start (no room, say): wait for the view to clear as after a burst."""
+        self.state, self._hold_until, self._clear = "clearing", now + self.rearm_s, 0
+
+
 class LiveCamera:
     def __init__(self, hw_factory=Hardware, lock_path=camera_lock.LOCK_FILE, settle=None, battery=None, idle_s=IDLE_S,
                  max_s=MAX_S, clock=time.monotonic, wall=time.time, bg_frames=BG_FRAMES, bg_interval_s=BG_INTERVAL_S, settings=optics.load,
@@ -186,6 +260,10 @@ class LiveCamera:
         self.disk_free = disk_free
         self.min_free_bytes = min_free_bytes
         self._rec = None                        # the recording in progress (see record_start), None when there is none
+        self._auto = None                       # the auto-save watcher (AutoSave) while it is armed
+        self._auto_cfg = None
+        self._auto_last = None                  # the run the last burst wrote
+        self._auto_error = None                 # why the last burst could not start
         self._rec_lock = threading.Lock()
         self.recorded = None                    # what the last recording of this session wrote, for the page
         self._lock = threading.Lock()
@@ -208,6 +286,9 @@ class LiveCamera:
         self._last_seen = 0.0
         self._started = 0.0
         self.recorded = None
+        self._auto = None
+        self._auto_cfg = None
+        self._auto_last = None
 
     # -- the owner's controls -------------------------------------------------------------------------------------
     def start(self, cid, laser=False):
@@ -258,18 +339,64 @@ class LiveCamera:
         else:
             raise ValueError("action must be record or clear")
 
-    def record(self, cid, action):
-        """start or stop recording the frames to a run of the data store (the camera must be running)."""
+    def record(self, cid, action, keep_every=1):
+        """start or stop recording the frames to a run of the data store (the camera must be running). keep_every: one frame in this many is
+        written (1 = every frame; the camera runs at REC_RATE_HZ whatever it is, so the recording's rate is REC_RATE_HZ / keep_every)."""
         if cid != self.owner or self.state == "stopped":
             raise LiveBusy("the live camera is not yours")
         if action == "start":
-            self._record_start()
+            if isinstance(keep_every, bool) or not isinstance(keep_every, int) or not 1 <= keep_every <= REC_KEEP_MAX:
+                raise ValueError("record every Nth frame: N must be a whole number from 1 to {}".format(REC_KEEP_MAX))
+            self._record_start(keep_every)
         elif action == "stop":
             self._record_stop("stopped")
         else:
             raise ValueError("action must be start or stop")
 
-    def _record_start(self):
+    def auto_save(self, cid, action, area_pct=3.0, frames=10):
+        """arm or disarm the auto save: while armed (and no recording is running), when at least area_pct percent of the image goes dark, a run is recorded, starting with the frame
+        that showed the dark object, for as long as the dark area stays above that (at least `frames` frames). The camera must be running."""
+        if cid != self.owner or self.state == "stopped":
+            raise LiveBusy("the live camera is not yours")
+        if action == "start":
+            if isinstance(area_pct, bool) or not isinstance(area_pct, (int, float)) or not AUTO_AREA_RANGE[0] <= area_pct <= AUTO_AREA_RANGE[1]:
+                raise ValueError("the dark area must be a number from {:g} to {:g} percent".format(*AUTO_AREA_RANGE))
+            if isinstance(frames, bool) or not isinstance(frames, int) or not AUTO_FRAMES_RANGE[0] <= frames <= AUTO_FRAMES_RANGE[1]:
+                raise ValueError("the number of frames must be a whole number from {} to {}".format(*AUTO_FRAMES_RANGE))
+            preview._numpy()
+            self._auto_cfg = {"area_pct": float(area_pct), "frames": frames}
+            self._auto = AutoSave(area_pct / 100.0)
+        elif action == "stop":
+            self._auto = None
+        else:
+            raise ValueError("action must be start or stop")
+
+    def _auto_check(self, y, now):
+        """Look at one frame (called from the session's loop, before it is recorded): start a burst if a large dark object has entered the view."""
+        auto = self._auto
+        if auto is None:
+            return
+        np, _ = preview._numpy()
+        k = AUTO_BLOCK
+        h, w = y.shape
+        small = y[:h // k * k, :w // k * k].reshape(h // k, k, w // k, k).mean(axis=(1, 3), dtype=np.float32)
+        triggered = auto.update(small, now, self._rec is not None)
+        rec = self._rec
+        if auto.state == "burst" and rec is not None and rec.get("source") == "live_autosave":       # the run goes on while the dark object is in shot, at least the set number of frames
+            frames = self._auto_cfg["frames"]
+            if rec["written"] >= AUTO_MAX_FRAMES:
+                self._record_stop("the run reached its limit of {} frames".format(AUTO_MAX_FRAMES))
+            elif auto.object_gone() and rec["written"] >= frames:
+                self._record_stop("the dark object left the view")
+        if triggered:
+            try:
+                self._record_start(1, limit=None, source="live_autosave")
+                self._auto_last = self._rec["name"] if self._rec is not None else None
+            except (ValueError, OSError) as exc:
+                auto.failed(now)
+                self._auto_error = str(exc)
+
+    def _record_start(self, keep_every=1, limit=None, source="live_record"):
         with self._rec_lock:
             if self._rec is not None:
                 return
@@ -280,14 +407,14 @@ class LiveCamera:
             name = time.strftime("%Y%m%dT%H%M%S", time.gmtime(now))
             out = root / name
             free = self.disk_free(root if root.is_dir() else root.parent)
-            cap = storage.capacity(free, self.min_free_bytes, storage.FRAME_BYTES_ESTIMATE, REC_RATE_HZ)
+            cap = storage.capacity(free, self.min_free_bytes, storage.FRAME_BYTES_ESTIMATE, REC_RATE_HZ / keep_every)
             if cap["frames"] < 1:
                 raise ValueError("there is no room to record: the free space is at the reserve")
             out.mkdir(parents=True, exist_ok=False)
             ctx = (self.record_context() if self.record_context else None) or {}
             opt = self._opt
             laser = self.laser
-            rec = {"dir": out, "name": name, "written": 0, "bytes": 0, "started": now, "next_storage": self.clock() + REC_STORAGE_CHECK_S,
+            rec = {"dir": out, "name": name, "limit": limit, "source": source, "written": 0, "seen": 0, "keep": keep_every, "bytes": 0, "started": now, "next_storage": self.clock() + REC_STORAGE_CHECK_S,
                    "frame_bytes": storage.FRAME_BYTES_ESTIMATE, "system_id": ctx.get("system_id") or "NA", "aux": ctx.get("aux") or "",
                    "duty": opt["laser_duty"] if laser else 0.0, "pulse": opt["laser_pulse_us"], "gain": opt["gain"],
                    "sensors": (None, None, None), "sensor_stop": threading.Event(), "events": None}
@@ -298,8 +425,12 @@ class LiveCamera:
             reader = ctx.get("sensor_reader")
             if reader is not None:
                 threading.Thread(target=self._record_sensors, args=(rec, reader), daemon=True, name="live-record-sensors").start()
-            self._rec_event(rec, "start: live camera, {:g} Hz, free space {:.1f} GB (reserve {:.1f} GB: room for about {} images, {:.0f} min)".format(
-                REC_RATE_HZ, free / 1e9, self.min_free_bytes / 1e9, cap["frames"], cap["seconds"] / 60))
+            if source == "live_autosave":
+                self._rec_event(rec, "auto save: a large dark object entered the view ({:.1f} % of the image dark, trigger at {:.1f} %): recording while it is in shot, at least {} frames".format(
+                    100.0 * (self._auto.dark if self._auto is not None else 0.0), 100.0 * (self._auto.area_frac if self._auto is not None else 0.0),
+                    self._auto_cfg["frames"] if self._auto_cfg else 0))
+            self._rec_event(rec, "start: live camera, {:g} Hz{}, free space {:.1f} GB (reserve {:.1f} GB: room for about {} images, {:.0f} min)".format(
+                REC_RATE_HZ / keep_every, "" if keep_every == 1 else " (every {}th frame of the camera's {:g} Hz)".format(keep_every, REC_RATE_HZ), free / 1e9, self.min_free_bytes / 1e9, cap["frames"], cap["seconds"] / 60))
             self._rec_event(rec, "system ID: {}".format(rec["system_id"]))
             if rec["aux"]:
                 self._rec_event(rec, "auxiliary data: {}".format(rec["aux"].rstrip(";")))
@@ -331,13 +462,16 @@ class LiveCamera:
             rec = self._rec
             if rec is None:
                 return
+            rec["seen"] += 1
+            if (rec["seen"] - 1) % rec["keep"]:                  # not one of the frames to keep: the first is kept, then every keep-th after it
+                return
             wall = self.wall()
             p, t, taken = rec["sensors"]
             age = None if taken is None else max(0.0, now - taken)
             desc = ("seq={};unix_ts={:.6f};rate_hz={:g};pixel_um={:g};laser_duty_pct={:g};laser_pulse_us={:g};laser_offset_us={:g};"
-                    "exposure_us={:g};gain={:g};{};{}system_id={};orientation=rot180;source=live_record").format(
-                rec["written"], wall, REC_RATE_HZ, PIXEL_UM, rec["duty"], rec["pulse"], LIVE_LASER_OFFSET_US, LIVE_EXPOSURE_US, rec["gain"],
-                format_fields(p, t, age), rec["aux"], rec["system_id"])
+                    "exposure_us={:g};gain={:g};{};{}system_id={};orientation=rot180;source={}").format(
+                rec["written"], wall, REC_RATE_HZ / rec["keep"], PIXEL_UM, rec["duty"], rec["pulse"], LIVE_LASER_OFFSET_US, LIVE_EXPOSURE_US, rec["gain"],
+                format_fields(p, t, age), rec["aux"], rec["system_id"], rec["source"])
             fname = "frame_{}_{:03d}ms_{:06d}.tiff".format(time.strftime("%Y%m%dT%H%M%S", time.gmtime(wall)), int((wall % 1) * 1000), rec["written"])
             try:
                 self.write_frame(rec["dir"] / fname, y_plane(raw), desc)
@@ -350,10 +484,13 @@ class LiveCamera:
                 return
             rec["written"] += 1
             rec["bytes"] += rec["frame_bytes"]
+            if rec["limit"] is not None and rec["written"] >= rec["limit"]:
+                self._record_end(rec, "burst of {} frames complete".format(rec["limit"]))
+                return
             if now >= rec["next_storage"]:
                 rec["next_storage"] = now + REC_STORAGE_CHECK_S
                 free = self.disk_free(rec["dir"])
-                if free - int(rec["frame_bytes"] * REC_RATE_HZ * REC_STORAGE_CHECK_S) <= self.min_free_bytes:
+                if free - int(rec["frame_bytes"] * REC_RATE_HZ / rec["keep"] * REC_STORAGE_CHECK_S) <= self.min_free_bytes:
                     self._record_end(rec, "the free space reached the reserve")
 
     def _record_stop(self, why):
@@ -364,7 +501,7 @@ class LiveCamera:
     def _record_end(self, rec, why):
         """Finish the recording (the caller holds _rec_lock)."""
         secs = self.wall() - rec["started"]
-        self.recorded = {"run": rec["name"], "frames": rec["written"], "seconds": round(secs, 1), "bytes": rec["bytes"], "ended": why}   # before the recording stops being "active"
+        self.recorded = {"run": rec["name"], "keep_every": rec["keep"], "frames": rec["written"], "seconds": round(secs, 1), "bytes": rec["bytes"], "ended": why}   # before the recording stops being "active"
         self._rec = None
         rec["sensor_stop"].set()
         self._rec_event(rec, "stop: {} frames in {:.1f} s ({})".format(rec["written"], secs, why))
@@ -398,8 +535,11 @@ class LiveCamera:
         out["laser_settings"] = {"duty_percent": opt["laser_duty"], "pulse_us": opt["laser_pulse_us"], "gain": opt["gain"]}
         out["background"] = self.background.status()
         rec = self._rec
-        out["recording"] = ({"active": True, "run": rec["name"], "frames": rec["written"], "bytes": rec["bytes"],
+        out["recording"] = ({"active": True, "run": rec["name"], "keep_every": rec["keep"], "frames": rec["written"], "bytes": rec["bytes"],
                              "seconds": round(self.wall() - rec["started"], 1)} if rec is not None and out["active"] else {"active": False})
+        auto = self._auto
+        out["auto"] = ({"armed": True, "state": auto.state, "dark_pct": round(100.0 * auto.dark, 1), "area_pct": self._auto_cfg["area_pct"], "frames": self._auto_cfg["frames"], "region": list(AUTO_REGION),
+                        "triggers": auto.triggers, "last_run": self._auto_last, "error": self._auto_error} if auto is not None and out["active"] else {"armed": False})
         out["recorded"] = self.recorded                # what the last recording wrote (kept after the session ends, until the next one starts)
         if out["owner"]:
             self.touch(cid)
@@ -449,12 +589,13 @@ class LiveCamera:
                     self.frames += 1
                     self._times.append(now)
                 self.background.offer(y, now)
+                self._auto_check(y, now)
                 if self._rec is not None:
                     self._record_frame(raw, now)
                 if now - self._last_seen > self.idle_s:
                     reason = "no page was watching it"
                     break
-                if now - self._started > self.max_s:
+                if self.max_s is not None and now - self._started > self.max_s:
                     reason = "it reached its time limit of {:.0f} minutes".format(self.max_s / 60)
                     break
                 if self.battery is not None and now >= next_battery:

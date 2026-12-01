@@ -20,9 +20,10 @@ Endpoints:
     GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
     GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use)
     GET  /api/preview/live/status  JSON: the live camera's state, frame rate and background statistics (?cid=)
-    POST /api/preview/live/start|stop|background|record  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
-                                 "action": record or clear; record takes "action": start or stop, to write every frame to a new run of the data store, with the
-                                 acquisition's metadata, while the camera runs); needs X-CANARY: 1; 409 if another connection has it
+    POST /api/preview/live/start|stop|background|record|auto  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
+                                 "action": record or clear; record takes "action": start or stop (and for start "keep_every": N, to write one frame in N), to write the frames to a new run of the data store, with the
+                                 acquisition's metadata, while the camera runs; auto takes "action": start or stop and, for start, "area_pct" (0.5 to 50) and "frames" (1 to 100): while armed, a
+                                 large dark object entering the view records a run to the data store, of at least that many frames and while it stays in shot); needs X-CANARY: 1; 409 if another connection has it
     GET  /collimate              the collimation page (and /collimate.js, /collimate.css): measures the slit target's pitch at two or more positions with the laser
                                  on and reports how well the beam is collimated and how to turn the collimator's screws (issue #5; collimate.py, collimation.py)
     GET  /api/collimate/preview.png the live preview's latest frame (stretched, at half size; the page polls it while the preview runs)
@@ -322,7 +323,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             if length > 4096:
                 self.close_connection = True
             if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/thermal", "/api/sampling", "/api/aux", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
-                            "/api/preview/live/background", "/api/preview/live/record") and not path.startswith("/api/collimate/"):
+                            "/api/preview/live/background", "/api/preview/live/record", "/api/preview/live/auto") and not path.startswith("/api/collimate/"):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
                 # a page on another site cannot add this header without a CORS preflight, which is refused
@@ -473,7 +474,9 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 elif action == "background":
                     app.live.background_action(cid, str(req.get("action", "")))
                 elif action == "record":
-                    app.live.record(cid, str(req.get("action", "")))
+                    app.live.record(cid, str(req.get("action", "")), req.get("keep_every", 1))
+                elif action == "auto":
+                    app.live.auto_save(cid, str(req.get("action", "")), req.get("area_pct", 3.0), req.get("frames", 10))
                 return self._json(200, {"ok": True, "live": app.live.status(cid)})
             except live.LiveBusy as exc:
                 return self._json(409, {"ok": False, "error": str(exc), "taken": True})

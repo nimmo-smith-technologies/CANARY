@@ -449,6 +449,133 @@ class RecordingTests(unittest.TestCase):
         self.assertIn("system ID: CNY-TEST", log)
         self.assertIn("stop: {} frames".format(len(files)), log)
 
+    def test_one_frame_in_n_is_written_when_asked_and_the_rate_says_so(self):
+        import datastore
+        self.running()
+        for bad in (0, -1, 1001, 2.5, "3", True, None):
+            with self.assertRaises(ValueError, msg=bad):
+                self.cam.record("aaaa1111", "start", keep_every=bad)
+        self.assertEqual(self.cam.status("aaaa1111")["recording"], {"active": False})
+        self.cam.record("aaaa1111", "start", keep_every=3)
+        self.assertEqual(self.cam.status("aaaa1111")["recording"]["keep_every"], 3)
+        self.assertTrue(wait_until(lambda: self.cam._rec is not None and self.cam._rec["seen"] >= 10))
+        rec = self.cam._rec
+        self.cam.record("aaaa1111", "stop")
+        run = self.runs()[0]
+        files = sorted(p for p in run.iterdir() if datastore.FRAME_RE.match(p.name))
+        self.assertEqual(len(files), (rec["seen"] + 2) // 3)                    # the first frame, then every third
+        self.assertEqual([datastore.FRAME_RE.match(p.name).group(3) for p in files[:3]], ["000000", "000001", "000002"])
+        self.assertIn("rate_hz=1.66667;", datastore.frame_description(files[0]))
+        self.assertEqual(self.cam.status("aaaa1111")["recorded"]["keep_every"], 3)
+        self.assertIn("every 3th frame", (run / datastore.EVENTS_NAME).read_text())
+
+    def dark_frames(self, frac=0.12):
+        """The fake camera's frames with a dark block covering `frac` of the image."""
+        import numpy as np
+        out = []
+        for y in self.hw.y:
+            y2 = y.copy()
+            h = int(HEIGHT * frac ** 0.5)
+            w = int(WIDTH * frac ** 0.5)
+            y2[100:100 + h, 200:200 + w] = 25
+            raw = bytearray(RAW_FRAME_BYTES)
+            raw[0::2] = y2.tobytes()
+            raw[1::2] = b"\x80" * (WIDTH * HEIGHT)
+            out.append(bytes(raw))
+        return out
+
+    def test_auto_save_records_while_a_large_dark_object_is_in_shot_and_waits_for_the_view_to_clear(self):
+        import datastore
+        self.running()
+        for bad in ({"area_pct": 0.1}, {"area_pct": 60}, {"area_pct": True}, {"area_pct": "3"}, {"frames": 0}, {"frames": 101}, {"frames": 2.5}, {"frames": True}):
+            with self.assertRaises(ValueError, msg=bad):
+                self.cam.auto_save("aaaa1111", "start", **bad)
+        with self.assertRaises(live.LiveBusy):
+            self.cam.auto_save("bbbb2222", "start")
+        self.assertEqual(self.cam.status("aaaa1111")["auto"], {"armed": False})
+        self.cam.auto_save("aaaa1111", "start", area_pct=5.0, frames=10)
+        self.assertTrue(wait_until(lambda: self.cam._auto is not None and self.cam._auto.n > 15))      # the background is learned from the plain frames
+        self.assertEqual(self.runs(), [])
+        self.assertEqual(self.cam.status("aaaa1111")["auto"]["state"], "watching")
+        bright = self.hw.frames
+        self.hw.frames = self.dark_frames()                                                           # a dark object enters ...
+        self.assertTrue(wait_until(lambda: len(self.runs()) == 1 and self.cam.status("aaaa1111")["recording"].get("frames", 0) >= 25))     # ... and the run goes on well past 10 frames
+        self.assertEqual(self.cam.status("aaaa1111")["auto"]["state"], "burst")
+        self.hw.frames = bright                                                                       # it leaves: the run ends (a frame or two after)
+        self.assertTrue(wait_until(lambda: not self.cam.status("aaaa1111")["recording"]["active"]))
+        run = self.runs()[0]
+        files = sorted(p for p in run.iterdir() if datastore.FRAME_RE.match(p.name))
+        self.assertGreaterEqual(len(files), 25)
+        self.assertIn("source=live_autosave;", datastore.frame_description(files[0]))
+        self.assertIn("seq=0;", datastore.frame_description(files[0]))
+        log = (run / datastore.EVENTS_NAME).read_text()
+        self.assertIn("auto save: a large dark object entered the view", log)
+        self.assertIn("the dark object left the view", log)
+        st = self.cam.status("aaaa1111")
+        self.assertEqual((st["auto"]["triggers"], st["auto"]["last_run"]), (1, run.name))
+        self.assertTrue(wait_until(lambda: self.cam.status("aaaa1111")["auto"]["state"] == "watching"))     # the view is clear: re-armed
+        self.hw.frames = self.dark_frames()                                                           # the next object starts a second run
+        self.assertTrue(wait_until(lambda: len(self.runs()) == 2 and self.cam.status("aaaa1111")["auto"]["triggers"] == 2))
+        self.cam.auto_save("aaaa1111", "stop")
+        self.assertEqual(self.cam.status("aaaa1111")["auto"], {"armed": False})
+
+    def test_auto_save_writes_at_least_the_set_number_of_frames_even_if_the_object_leaves_at_once(self):
+        import datastore
+        self.running()
+        self.cam.auto_save("aaaa1111", "start", area_pct=5.0, frames=12)
+        self.assertTrue(wait_until(lambda: self.cam._auto is not None and self.cam._auto.n > 15))
+        bright = self.hw.frames
+        self.hw.frames = self.dark_frames()
+        self.assertTrue(wait_until(lambda: len(self.runs()) == 1))
+        self.hw.frames = bright                                                                       # gone after a frame or two
+        self.assertTrue(wait_until(lambda: not self.cam.status("aaaa1111")["recording"]["active"] and self.cam.status("aaaa1111")["recorded"]))
+        files = [p for p in self.runs()[0].iterdir() if datastore.FRAME_RE.match(p.name)]
+        self.assertEqual(len(files), 12)
+
+    def edge_frames(self):
+        """The fake camera's frames with a dark band down the left edge (15 % of the image, none of it in the watched central region)."""
+        out = []
+        for y in self.hw.y:
+            y2 = y.copy()
+            y2[:, :200] = 25
+            raw = bytearray(RAW_FRAME_BYTES)
+            raw[0::2] = y2.tobytes()
+            raw[1::2] = b"\x80" * (WIDTH * HEIGHT)
+            out.append(bytes(raw))
+        return out
+
+    def test_auto_save_watches_only_the_central_two_thirds_and_reports_the_box(self):
+        self.running()
+        self.cam.auto_save("aaaa1111", "start", area_pct=5.0, frames=10)
+        self.assertEqual(self.cam.status("aaaa1111")["auto"]["region"], [1 / 6, 1 / 6, 5 / 6, 5 / 6])
+        self.assertTrue(wait_until(lambda: self.cam._auto is not None and self.cam._auto.n > 15))
+        bright = self.hw.frames
+        self.hw.frames = self.edge_frames()                                                           # an object clipped at the image's edge
+        time.sleep(0.6)
+        self.assertEqual(self.runs(), [])
+        self.assertEqual(self.cam.status("aaaa1111")["auto"]["dark_pct"], 0.0)
+        self.hw.frames = self.dark_frames()                                                           # the object moves into the central region
+        self.assertTrue(wait_until(lambda: len(self.runs()) == 1))
+        self.hw.frames = bright
+
+    def test_auto_save_ignores_an_object_smaller_than_the_set_area(self):
+        self.running()
+        self.cam.auto_save("aaaa1111", "start", area_pct=20.0, frames=5)
+        self.assertTrue(wait_until(lambda: self.cam._auto is not None and self.cam._auto.n > 15))
+        self.hw.frames = self.dark_frames(frac=0.06)
+        time.sleep(0.6)
+        self.assertEqual(self.runs(), [])
+        self.assertGreater(self.cam.status("aaaa1111")["auto"]["dark_pct"], 4.0)
+
+    def test_auto_save_does_not_start_while_a_recording_runs(self):
+        self.running()
+        self.cam.record("aaaa1111", "start")
+        self.cam.auto_save("aaaa1111", "start", area_pct=5.0, frames=10)
+        self.assertTrue(wait_until(lambda: self.cam._auto is not None and self.cam._auto.n > 15))
+        self.hw.frames = self.dark_frames()
+        time.sleep(0.5)
+        self.assertEqual(len(self.runs()), 1)                                                          # only the manual recording's run
+
     def test_only_the_owner_can_record_and_a_bad_action_is_refused(self):
         self.running()
         with self.assertRaises(live.LiveBusy):
