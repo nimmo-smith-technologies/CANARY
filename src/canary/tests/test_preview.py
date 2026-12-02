@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import acquisition  # noqa: E402
 from hardware import HEIGHT, WIDTH  # noqa: E402
-from web import capture, png, preview, server  # noqa: E402
+from web import capture, png, preview, reconstruct, server  # noqa: E402
 from web.app import WebApp  # noqa: E402
 from web.branding import Branding  # noqa: E402
 
@@ -84,7 +84,7 @@ class ReconstructionTests(unittest.TestCase):
     def test_a_plane_matches_the_direct_reconstruction_at_any_depth(self):
         import numpy as np
         frame = synthetic_frame()
-        plan = preview.Plan(frame, 3.0, 565.0, 1.33, 5.0)
+        plan = reconstruct.Plan(frame, 3.0, 565.0, 1.33, 5.0)
         for z in (0.0, 12.3, 27.77, 49.999):
             ref = reference_plane(frame, 3.0, 565.0, 1.33, 5.0, z)
             got = plan.plane(z)
@@ -95,7 +95,7 @@ class ReconstructionTests(unittest.TestCase):
         import numpy as np
         frame = synthetic_frame()
         binned = frame.astype(np.float64).reshape(HEIGHT // 2, 2, WIDTH // 2, 2).mean(axis=(1, 3))
-        plan = preview.Plan(binned, 6.0, 565.0, 1.33, 5.0)
+        plan = reconstruct.Plan(binned, 6.0, 565.0, 1.33, 5.0)
         ref = reference_plane(binned, 6.0, 565.0, 1.33, 5.0, 20.0)
         got = plan.plane(20.0)
         self.assertEqual(got.shape, (HEIGHT // 2, WIDTH // 2))
@@ -104,17 +104,17 @@ class ReconstructionTests(unittest.TestCase):
     def test_a_black_frame_or_odd_sides_are_refused(self):
         import numpy as np
         with self.assertRaises(ValueError):
-            preview.Plan(np.zeros((8, 8), np.uint8), 3.0, 565.0, 1.33, 0.0)
+            reconstruct.Plan(np.zeros((8, 8), np.uint8), 3.0, 565.0, 1.33, 0.0)
         with self.assertRaises(ValueError):
-            preview.Plan(np.ones((7, 8), np.uint8), 3.0, 565.0, 1.33, 0.0)
+            reconstruct.Plan(np.ones((7, 8), np.uint8), 3.0, 565.0, 1.33, 0.0)
 
     def test_the_curve_is_monotonic_and_can_be_inverted(self):
         import numpy as np
-        up, down = preview.curve(0.5, False), preview.curve(0.5, True)
+        up, down = reconstruct.curve(0.5, False), reconstruct.curve(0.5, True)
         self.assertEqual((int(up[0]), int(up[-1])), (0, 255))
         self.assertTrue((np.diff(up.astype(int)) >= 0).all())
         self.assertTrue(((up.astype(int) + down.astype(int)) == 255).all())
-        self.assertGreater(int(preview.curve(0.5, False)[100]), int(preview.curve(1.0, False)[100]))  # lower gamma lifts the dim end
+        self.assertGreater(int(reconstruct.curve(0.5, False)[100]), int(reconstruct.curve(1.0, False)[100]))  # lower gamma lifts the dim end
 
     def test_tiff_frames_are_read_and_anything_else_is_refused(self):
         import numpy as np
@@ -122,15 +122,15 @@ class ReconstructionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             good = Path(d) / "frame_20261009T200612_123ms_000001.tiff"
             write_frame(good, frame)
-            self.assertTrue(np.array_equal(preview.read_tiff_gray8(good), frame))
+            self.assertTrue(np.array_equal(reconstruct.read_tiff_gray8(good, WIDTH, HEIGHT), frame))
             bad = Path(d) / "x.tiff"
             bad.write_bytes(b"not a tiff at all")
             with self.assertRaises(ValueError):
-                preview.read_tiff_gray8(bad)
+                reconstruct.read_tiff_gray8(bad, WIDTH, HEIGHT)
             short = Path(d) / "short.tiff"
             short.write_bytes(good.read_bytes()[:5000])
             with self.assertRaises(Exception):
-                preview.read_tiff_gray8(short)
+                reconstruct.read_tiff_gray8(short, WIDTH, HEIGHT)
 
     def test_the_png_rows_helper_matches_the_status_page_encoder(self):
         pixels = bytes((x * 3 + y * 5) % 256 for y in range(7) for x in range(11))
@@ -267,17 +267,31 @@ class ServiceTests(unittest.TestCase):
 
     def test_release_drops_what_is_kept(self):
         self.ask()
-        self.assertTrue(self.pv._planes and self.pv._plans and self.pv._frames)
+        self.assertTrue(self.pv._renderer.planes and self.pv._renderer.plans and self.pv._frames)
         self.pv.release()
-        self.assertFalse(self.pv._planes or self.pv._plans or self.pv._frames or self.pv._names)
+        self.assertFalse(self.pv._renderer.planes or self.pv._renderer.plans or self.pv._frames or self.pv._names)
+
+
+class SharedModuleTests(unittest.TestCase):
+    def test_the_reconstruction_module_imports_nothing_from_the_instrument(self):
+        # reconstruct.py is copied unchanged to the CANARY-explorer repository (SYNC.md there): standard library only at import
+        import ast
+        tree = ast.parse(Path(reconstruct.__file__).read_text())
+        modules = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules.update(a.name.split(".")[0] for a in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                modules.add((node.module or "").split(".")[0] or "." * node.level)
+        self.assertEqual(modules - {"collections", "math", "struct", "sys", "time", "numpy", "scipy"}, set())
 
 
 class UnavailableTests(unittest.TestCase):
     def test_without_numpy_the_preview_says_why_and_nothing_else_breaks(self):
-        saved = preview._NP
-        preview._NP = None
+        saved = reconstruct._NP
+        reconstruct._NP = None
         try:
-            with mock.patch.dict(sys.modules, {"numpy": None}), mock.patch.object(preview, "EXTRA_LIB", Path("/nonexistent")):
+            with mock.patch.dict(sys.modules, {"numpy": None}), mock.patch.object(reconstruct, "EXTRA_LIB", Path("/nonexistent")):
                 pv = preview.PreviewService(FakeApp("/nonexistent"))
                 info = pv.info()
                 self.assertFalse(info["available"])
@@ -286,7 +300,7 @@ class UnavailableTests(unittest.TestCase):
                 with self.assertRaises(preview.PreviewUnavailable):
                     pv.render({"src": "capture"})
         finally:
-            preview._NP = saved
+            reconstruct._NP = saved
 
 
 class Fakes:
@@ -368,15 +382,15 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.get("/api/preview/nothing")[0], 404)
 
     def test_without_numpy_the_answer_is_503_and_the_status_page_still_works(self):
-        saved = preview._NP
-        preview._NP = None
+        saved = reconstruct._NP
+        reconstruct._NP = None
         try:
-            with mock.patch.dict(sys.modules, {"numpy": None}), mock.patch.object(preview, "EXTRA_LIB", Path("/nonexistent")):
+            with mock.patch.dict(sys.modules, {"numpy": None}), mock.patch.object(reconstruct, "EXTRA_LIB", Path("/nonexistent")):
                 self.assertEqual(self.get("/api/preview/plane.png?src=capture&seq=1&cid=a")[0], 503)
                 self.assertFalse(json.loads(self.get("/api/preview/info")[2])["available"])
                 self.assertEqual(self.get("/api/status")[0], 200)
         finally:
-            preview._NP = saved
+            reconstruct._NP = saved
 
 
 if __name__ == "__main__":

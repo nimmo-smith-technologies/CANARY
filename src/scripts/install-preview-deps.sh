@@ -4,7 +4,7 @@
 #
 # Installs numpy and scipy for the web interface's reconstruction preview (issue #40) on the board, which has no
 # internet and no numpy in its image. The wheels for the board (aarch64, Python 3.13) are downloaded here with pip,
-# unpacked, and copied to ~/canary-pylib on the board, where canary/web/preview.py looks for them. No pip, venv or
+# unpacked, and copied to ~/canary-pylib on the board, where canary/web/preview.py (through reconstruct.py) looks for them. No pip, venv or
 # root is needed on the board. About 125 MB of disk; the web service need not be restarted.
 #
 #   src/scripts/install-preview-deps.sh                   # download, then install on canary@192.168.4.1

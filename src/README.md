@@ -198,12 +198,12 @@ image, or any frame of a recorded run, a depth slider, zoom and pan (wheel, butt
 contrast (auto with a clip, or locked across planes), gamma, dark-on-light shading, a grid, a scale bar and
 "save view", which saves exactly the view on screen. It is a preview, not a measurement: the values are
 relative (the hologram is divided by its own mean brightness), the depth step is up to the user, and
-standardised processing is done with PyOPIA after download. `web/preview.py` holds the reconstruction
-(angular spectrum, float32, real-input FFTs, tested against a direct implementation); the page is
+standardised processing is done with PyOPIA after download. `web/reconstruct.py` holds the reconstruction
+(angular spectrum, float32, real-input FFTs, tested against a direct implementation; no instrument imports) and `web/preview.py` the instrument's service around it (sources, caches, requests); the page is
 `web/static/preview.{html,js,css}`. `preview.js` is the viewer core (recorded runs only) and `preview-live.js` is
 the instrument-only part (the live camera, recording, auto save, the laser confirmation), which fills in the core's
 extension points (`ext`); the core, the viewer's markup (between the `viewer:begin` and `viewer:end` comments in
-`preview.html`, leaving out the elements marked `data-instrument-only`), `preview.py` and `png.py` are what the
+`preview.html`, leaving out the elements marked `data-instrument-only`), `reconstruct.py` and `png.py` are what the
 CANARY-explorer repository copies.
 
 **Live camera (bench test).** The Preview page's image source "Live camera" runs the camera while the page is open
