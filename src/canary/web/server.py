@@ -18,7 +18,8 @@ Endpoints:
     GET  /preview                the reconstruction preview page (and /preview.js, the viewer, /preview-live.js, the instrument-only live camera part, and /preview.css)
     GET  /api/preview/info       JSON: whether the preview can run, its default settings, the latest capture
     GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
-    GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use)
+    GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use); a stored frame's external
+                                 pressure and temperature are in the X-Pressure-Dbar and X-Temperature-C headers when it has them
     GET  /api/preview/live/status  JSON: the live camera's state, frame rate and background statistics (?cid=)
     POST /api/preview/live/start|stop|background|record|auto  the live camera for the connection {"cid": ...} (start takes "laser": true to pulse the laser; background takes
                                  "action": record or clear; record takes "action": start or stop (and for start "keep_every": N, to write one frame in N), to write the frames to a new run of the data store, with the
@@ -231,7 +232,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                     return self._send(200, body, "image/png", headers=[
                         ("Server-Timing", "recon;dur=%.1f, scale;dur=%.1f, png;dur=%.1f" % (d["recon"] * 1e3, d["scale"] * 1e3, d["png"] * 1e3)),
                         ("X-Lo", "%.6g" % d["lo"]), ("X-Hi", "%.6g" % d["hi"]), ("X-Cache", d["cache"]), ("X-Source", d["source"]),
-                        ("X-View", d["view"]), ("X-Frame", str(d["frame"]))])
+                        ("X-View", d["view"]), ("X-Frame", str(d["frame"]))]
+                        + [(h, "%.6g" % d["sensors"][k]) for h, k in (("X-Pressure-Dbar", "pressure_dbar"), ("X-Temperature-C", "temperature_c")) if k in d["sensors"]])
                 return self._json(404, {"ok": False, "error": "not found"})
             except preview.Superseded:
                 return self._json(409, {"ok": False, "superseded": True})

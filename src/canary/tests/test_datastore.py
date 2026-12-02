@@ -71,6 +71,20 @@ class DatastoreTests(unittest.TestCase):
         d3.mkdir()
         self.assertEqual(datastore.scan_run(d3)["aux"], {"station_id": "", "note": "", "refractive_index": None})
 
+    def test_a_frame_reports_its_external_pressure_and_temperature(self):
+        import acquisition
+        from hardware import HEIGHT, WIDTH
+        d = self.root / "r_sens"
+        d.mkdir()
+        for i, desc in enumerate(("seq=0;pressure_dbar=10.099;temperature_c=20.679;sensor_age_s=0.22;system_id=x",
+                                  "seq=1;pressure_dbar=NA;temperature_c=11.700;sensor_age_s=NA;system_id=x",
+                                  "seq=2;system_id=x")):
+            acquisition.write_tiff_gray8(d / frame(i), bytes(WIDTH * HEIGHT), desc)
+        self.assertEqual(datastore.frame_sensors(d / frame(0)), {"pressure_dbar": 10.099, "temperature_c": 20.679})
+        self.assertEqual(datastore.frame_sensors(d / frame(1)), {"temperature_c": 11.7})        # NA: left out
+        self.assertEqual(datastore.frame_sensors(d / frame(2)), {})                              # a frame that carries none
+        self.assertEqual(datastore.frame_sensors(d / "missing.tiff"), {})
+
     def test_files_that_are_not_frames_or_events_are_not_counted(self):
         d = self.make_run("r1", n=2, events=False)
         (d / "notes.txt").write_text("private")

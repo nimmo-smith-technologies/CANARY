@@ -88,6 +88,20 @@ def frame_aux(path):
     return out
 
 
+def frame_sensors(path):
+    """{"pressure_dbar": number, "temperature_c": number} from a frame's metadata: the external sensors' readings at the frame (a key is left out
+    when the frame has no value for it: not recorded, or NA because the sensor did not answer)."""
+    out = {}
+    for part in frame_description(path).split(";"):
+        key, _, value = part.partition("=")
+        if key in ("pressure_dbar", "temperature_c"):
+            try:
+                out[key] = float(value)
+            except ValueError:
+                pass
+    return out
+
+
 def scan_run(path):
     """Frame count, bytes, first and last frame time (UTC), whether there is an events.log, and the auxiliary data of the first frame."""
     frames, size, first, last, events = 0, 0, None, None, False

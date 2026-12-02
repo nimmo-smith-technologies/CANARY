@@ -243,7 +243,9 @@ settings (pixel size 3 µm for the OV9281, wavelength 660 nm, refractive index 1
 `--preview-pixel-um`, `--preview-wavelength-nm`, `--preview-n` and `--preview-offset-mm` on `web/server.py`,
 and each browser keeps its own changes. **The offset (the air-equivalent distance from the sensor to the front
 of the sample volume) is a placeholder until it is measured**; the wavelength is the laser's as drawn in
-`docs/diagrams/power-usb-architecture.drawio`.
+`docs/diagrams/power-usb-architecture.drawio`. The line under the image shows the run's auxiliary data and, for a stored frame, the
+external temperature and pressure recorded with it (the `X-Temperature-C` and `X-Pressure-Dbar` headers of `plane.png`; nothing is shown
+for a frame without a value, or for the live camera).
 
 ### Sampling
 

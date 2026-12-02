@@ -75,8 +75,8 @@ def reference_plane(frame, pixel_um, wavelength_nm, n, offset_mm, z_mm):
     return (fft.ifft2(spectrum * np.exp(-1j * f ** 2 * zz / (2 * k))).real) ** 2
 
 
-def write_frame(path, frame):
-    acquisition.write_tiff_gray8(path, frame.tobytes(), "test")
+def write_frame(path, frame, desc="test"):
+    acquisition.write_tiff_gray8(path, frame.tobytes(), desc)
 
 
 @needs_numpy
@@ -151,13 +151,13 @@ class FakeApp:
         return self.cap
 
 
-def make_run(root, name, frames):
+def make_run(root, name, frames, descs=None):
     run = Path(root) / name
     run.mkdir(parents=True)
     names = []
     for i, frame in enumerate(frames):
         fname = "frame_20261009T200{:03d}_{:03d}ms_{:06d}.tiff".format(i, 100 + i, i)
-        write_frame(run / fname, frame)
+        write_frame(run / fname, frame, descs[i] if descs else "test")
         names.append(fname)
     return names
 
@@ -358,6 +358,20 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(info["frame"], {"width": WIDTH, "height": HEIGHT})
         self.assertIsNone(info["capture"])
         self.assertEqual(info["available"], HAVE_NUMPY)
+
+    @needs_numpy
+    def test_a_stored_frames_external_pressure_and_temperature_are_sent_when_it_has_them(self):
+        make_run(self.root / "data", "run1", [synthetic_frame(), synthetic_frame(), synthetic_frame()],
+                 ["seq=0;pressure_dbar=10.099;temperature_c=20.679", "seq=1;pressure_dbar=NA;temperature_c=11.700", "seq=2"])
+        base = "src=run&run=run1&z=10&x=0&y=0&w=%d&h=%d&ds=8&cid=a&index=" % (WIDTH, HEIGHT)
+        _, h0, _ = self.get("/api/preview/plane.png?" + base + "0&seq=1")
+        self.assertEqual((h0["X-Pressure-Dbar"], h0["X-Temperature-C"]), ("10.099", "20.679"))
+        _, h1, _ = self.get("/api/preview/plane.png?" + base + "1&seq=2")
+        self.assertEqual(h1["X-Temperature-C"], "11.7")
+        self.assertNotIn("X-Pressure-Dbar", h1)                                               # NA: no header
+        _, h2, _ = self.get("/api/preview/plane.png?" + base + "2&seq=3")
+        self.assertNotIn("X-Pressure-Dbar", h2)
+        self.assertNotIn("X-Temperature-C", h2)
 
     @needs_numpy
     def test_a_plane_is_served_with_its_headers_and_errors_are_json(self):

@@ -134,6 +134,17 @@ class PreviewService:
             self._frames.popitem(last=False)
         return sid, stem, frame, None
 
+    def _sensors(self, q):
+        """The external pressure and temperature recorded with a stored frame ({} for another source, or when the frame has none)."""
+        if q.get("src") != "run":
+            return {}
+        run = q.get("run", "")
+        names = self._frame_names(run)
+        if not names:
+            return {}
+        name = names[_int(q, "index", 0, 0, len(names) - 1)]
+        return datastore.frame_sensors(datastore.run_file(self.app.data_root, run, name))
+
     # -- the request --------------------------------------------------------------------------------------------
     def render(self, q):
         """(PNG bytes, details) for a plane request (query parameters as a dict of strings). PreviewUnavailable,
@@ -166,6 +177,7 @@ class PreviewService:
     def _render(self, np, q, p):
         t0 = time.perf_counter()
         sid, name, frame, bg = self._source(q)
+        sensors = self._sensors(q)
         loaded = time.perf_counter() - t0
         rows, width, height, desc, d = self._renderer.render(sid, name, frame, bg, p)
         t1 = time.perf_counter()
@@ -173,6 +185,7 @@ class PreviewService:
         d["recon"] += loaded                                  # reading the frame counts with the reconstruction
         d["png"] = d.pop("rows") + time.perf_counter() - t1
         d["frame"] = int(sid.split(":")[1]) if sid.startswith("live:") else 0
+        d["sensors"] = sensors
         return out, d
 
     # -- memory ---------------------------------------------------------------------------------------------------
