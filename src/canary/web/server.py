@@ -15,7 +15,7 @@ Endpoints:
     GET  /                       the status page (and /app.js, /style.css, /common.js)
     GET  /data                   the data page: runs, downloads, deletion (and /data.js)
     GET  /config                 the configuration page: WiFi name and passphrase (and /config.js)
-    GET  /preview                the reconstruction preview page (and /preview.js, /preview.css)
+    GET  /preview                the reconstruction preview page (and /preview.js, the viewer, /preview-live.js, the instrument-only live camera part, and /preview.css)
     GET  /api/preview/info       JSON: whether the preview can run, its default settings, the latest capture
     GET  /api/preview/frame      JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
     GET  /api/preview/plane.png  the image of one plane (see preview.py for the query; 409 while the camera is in use)
@@ -107,6 +107,7 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/config.js": ("config.js", "text/javascript; charset=utf-8"),
           "/preview": ("preview.html", "text/html; charset=utf-8"),
           "/preview.js": ("preview.js", "text/javascript; charset=utf-8"),
+          "/preview-live.js": ("preview-live.js", "text/javascript; charset=utf-8"),
           "/preview.css": ("preview.css", "text/css; charset=utf-8"),
           "/collimate": ("collimate.html", "text/html; charset=utf-8"),
           "/collimate.js": ("collimate.js", "text/javascript; charset=utf-8"),

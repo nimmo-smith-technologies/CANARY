@@ -327,7 +327,7 @@ class ServerTests(unittest.TestCase):
             return e.code, e.headers, e.read()
 
     def test_the_preview_page_and_its_files_are_served_and_linked_from_the_status_page(self):
-        for path, ctype in (("/preview", "text/html"), ("/preview.js", "text/javascript"), ("/preview.css", "text/css")):
+        for path, ctype in (("/preview", "text/html"), ("/preview.js", "text/javascript"), ("/preview-live.js", "text/javascript"), ("/preview.css", "text/css")):
             code, headers, body = self.get(path)
             self.assertEqual(code, 200, path)
             self.assertTrue(headers["Content-Type"].startswith(ctype), path)

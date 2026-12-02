@@ -16,7 +16,7 @@
   <h1 id="brand">CANARY</h1>
   <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview" aria-current="page">Preview</a><a href="/data">Data</a><a href="/config">Config</a></nav>
 </header>
-<dialog id="laserdlg" aria-labelledby="laserdlg-h">
+<dialog id="laserdlg" data-instrument-only aria-labelledby="laserdlg-h">
   <h2 id="laserdlg-h">Laser active</h2>
   <p>The laser is switched on while the live camera runs.</p>
   <p id="laserdlg-set" class="muted small"></p>
@@ -26,17 +26,17 @@
   </div>
 </dialog>
 <main class="wide">
+  <!-- viewer:begin: the viewer's markup, shared with the CANARY-explorer repository (see SYNC.md there). Elements marked data-instrument-only are left out of the copy. -->
   <p id="pvnote" class="notice" role="status" hidden></p>
 
   <div class="row">
     <label>Image
-      <select id="src" title="What to show: the live camera (bench test) or a frame from a recorded run"></select>
+      <select id="src" title="What to show: a frame from a recorded run"></select>
     </label>
     <div id="viewbox" class="grp" title="raw: the camera's own image, nothing else applies. preview: the reconstruction with all the controls.">
       <button type="button" id="vraw" title="Show just the raw image: the controls for depth, contrast and reconstruction are inactive">raw</button>
       <button type="button" id="vpre" class="on" title="The reconstructed preview with all the controls">preview</button>
     </div>
-    <button type="button" id="capture" title="Take one image now with the camera (the laser is not enabled) and show it" hidden>Capture image</button>
     <span id="framebox" class="grp">
       <button type="button" class="nb" data-t="frame" data-d="-1" title="Previous frame (hold to repeat)">&#9664;</button>
       <input id="frame" type="range" min="0" max="0" step="1" title="Frame of the run (in time order); active when there is more than one frame to show">
@@ -45,7 +45,7 @@
     </span>
   </div>
 
-  <div id="livebox" class="card" hidden>
+  <div id="livebox" class="card" data-instrument-only hidden>
     <div class="row">
       <button type="button" id="livego" title="Start the camera and the laser (about 5 seconds; you are asked to confirm the laser first), or stop them. Only one connection can run the camera; the others are returned to the Status page.">Start live camera</button>
       <span id="livestat" class="muted" role="status"></span>
@@ -150,11 +150,13 @@
 
     <p class="muted small">A preview for checking the optical path and looking through recorded data. The values are relative, not calibrated, and are not for measurement: standardised processing is done with PyOPIA after download.</p>
   </div>
+  <!-- viewer:end -->
 </main>
 <footer>
   <p id="notice-text"></p>
 </footer>
 <script src="/common.js"></script>
 <script src="/preview.js"></script>
+<script src="/preview-live.js"></script>
 </body>
 </html>

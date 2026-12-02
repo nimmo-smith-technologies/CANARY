@@ -200,7 +200,11 @@ contrast (auto with a clip, or locked across planes), gamma, dark-on-light shadi
 relative (the hologram is divided by its own mean brightness), the depth step is up to the user, and
 standardised processing is done with PyOPIA after download. `web/preview.py` holds the reconstruction
 (angular spectrum, float32, real-input FFTs, tested against a direct implementation); the page is
-`web/static/preview.{html,js,css}`.
+`web/static/preview.{html,js,css}`. `preview.js` is the viewer core (recorded runs only) and `preview-live.js` is
+the instrument-only part (the live camera, recording, auto save, the laser confirmation), which fills in the core's
+extension points (`ext`); the core, the viewer's markup (between the `viewer:begin` and `viewer:end` comments in
+`preview.html`, leaving out the elements marked `data-instrument-only`), `preview.py` and `png.py` are what the
+CANARY-explorer repository copies.
 
 **Live camera (bench test).** The Preview page's image source "Live camera" runs the camera while the page is open
 (about 3.5 s to start, 5 frames a second from the PRU firmware, the page showing about two a second) and shows the

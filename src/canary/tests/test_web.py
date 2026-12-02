@@ -554,7 +554,7 @@ class AppAndServerTests(unittest.TestCase):
         static = Path(server.STATIC_DIR)
         self.assertEqual(sorted(p.name for p in static.iterdir()),
                          ["app.js", "collimate.css", "collimate.html", "collimate.js", "common.js", "config.html", "config.js", "data.html", "data.js", "index.html",
-                          "preview.css", "preview.html", "preview.js", "style.css"])
+                          "preview-live.js", "preview.css", "preview.html", "preview.js", "style.css"])
         for path in ("/", "/preview", "/data", "/collimate"):
             page = self.req(path)[2].decode()
             self.assertIn('id="brand"', page)
@@ -599,9 +599,9 @@ class AppAndServerTests(unittest.TestCase):
         for page in (status, preview_page, data):
             for href in ('href="/"', 'href="/preview"', 'href="/data"'):
                 self.assertIn(href, page)
-        self.assertNotIn('id="capture"', status)       # the capture button is on the preview page
+        self.assertNotIn('id="capture"', status)       # no capture button on the status page (it has been off the preview page too since its source entry was removed)
         self.assertNotIn('id="runs"', status)          # the runs list is on the data page
-        self.assertIn('id="capture"', preview_page)
+        self.assertIn('id="livebox"', preview_page)    # the live camera controls are on the preview page
         self.assertIn('id="runs"', data)
 
     def post_json(self, path, obj, headers=None):
@@ -921,7 +921,7 @@ class AppAndServerTests(unittest.TestCase):
 
     def test_confirmations_are_dialogs_in_the_laser_dialogs_style_not_the_browsers_confirm(self):
         static = Path(server.STATIC_DIR)
-        for name in ("app.js", "config.js", "data.js", "preview.js", "common.js"):
+        for name in ("app.js", "config.js", "data.js", "preview.js", "preview-live.js", "common.js"):
             text = (static / name).read_text().replace("askConfirm(", "")
             self.assertNotIn("confirm(", text, name)               # the browser's own box
         self.assertIn("function askConfirm(", (static / "common.js").read_text())
@@ -930,6 +930,26 @@ class AppAndServerTests(unittest.TestCase):
         css = (static / "style.css").read_text()
         self.assertIn("dialog {", css)                                  # shared by all the pages
         self.assertNotIn("dialog {", (static / "preview.css").read_text())
+
+    def test_the_viewer_core_has_no_instrument_code_and_the_live_part_fills_in_its_extension_points(self):
+        # preview.js is shared with the CANARY-explorer repository (SYNC.md there); what only the instrument has is in preview-live.js
+        static = Path(server.STATIC_DIR)
+        core = (static / "preview.js").read_text()
+        live = (static / "preview-live.js").read_text()
+        for needle in ("/api/preview/live", "laserdlg", "liveCall", "recgo", "autogo", "bgcollect", "api/capture", "livebox", "drawAutoRegion", "showBlocked"):
+            self.assertNotIn(needle, core, needle)
+        for hook in ("skipRender", "ignoreError", "lowRes", "blocked", "paint", "saveTag", "updateControls", "sourceIndex", "addSources", "preferSource",
+                     "leaveSource", "chooseSource", "afterSource", "checkInfo", "initBlocked", "started"):
+            self.assertIn("ext." + hook + " = ", live, hook)                      # every hook the live part sets
+            self.assertIn("ext." + hook, core, hook)                              # is one the core calls
+        page = self.req("/preview")[2].decode()
+        self.assertLess(page.index("viewer:begin"), page.index('id="cv"'))
+        self.assertLess(page.index('id="cv"'), page.index("viewer:end"))
+        self.assertLess(page.index("preview.js"), page.index("preview-live.js"))      # the core first: the live part fills in its `ext`
+        shared = page[page.index("viewer:begin"):page.index("viewer:end")]
+        for marked in ('id="livebox"',):
+            self.assertIn("data-instrument-only", shared[shared.index(marked) - 40:shared.index(marked) + 60])
+        self.assertNotIn('id="capture"', page)
 
     def test_the_preview_has_a_measure_tool_beside_the_zoom_buttons(self):
         page = self.req("/preview")[2].decode()
