@@ -47,7 +47,8 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 | `external/lifting_clamp_plain.stl` | 2 | unbranded clamp, one per housing; on its lower face, axis up; the cable pass is on one side (both clamps go on with the same orientation). Print this or the inlay and lettering pair below, not both |
 | `external/lifting_clamp_inlay.stl` | 2 | branded clamp, body with the pockets for the lettering; same placement as the lettering: load both into the slicer together as one object of two parts |
 | `external/lifting_clamp_lettering.stl` | 2 | the CANARY lettering (one word each side) that fills the pockets and stands 0.6 mm proud; print in the body's filament or in a second colour |
-| `external/spacer_spine_25mm_optional.stl` | 2 (optional) | the short spine, for clear water; used instead of the 50 mm one's pair |
+| `external/spacer_spine_25mm_optional.stl` | 2 (optional) | the short spine, for more turbid water; used instead of the 50 mm one's pair |
+| `external/spacer_spine_12.5mm_optional.stl` | 2 (optional) | the shortest spine (12.5 mm between the windows), for still more turbid water, unbranded; used instead of the 50 mm one's pair; on its side, as the 25 mm one |
 
 ## Dock
 

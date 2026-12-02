@@ -42,8 +42,8 @@ HERE = os.environ.get("SPACER_DIR") or (os.path.dirname(os.path.abspath(__file__
 OUT_STL = os.path.normpath(os.path.join(HERE, "..", "..", "exports", "stl", "housing-spacer"))
 
 # ---- what the spacer holds (vendor CAD) ---------------------------------------------------------------------------------------------
-GAP = float(os.environ.get("SPACER_GAP", "50"))   # between the windows' outer faces (50 for the instrument; SPACER_GAP=25 writes the 25 mm spine's files, with a _25mm suffix, and no ring: the ring is the same)
-SUFFIX = "" if abs(GAP - 50.0) < 1e-6 else "_%dmm" % round(GAP)
+GAP = float(os.environ.get("SPACER_GAP", "50"))   # between the windows' outer faces (50 for the instrument; SPACER_GAP=25 writes the 25 mm spine's files, with a _25mm suffix (SPACER_GAP=12.5: _12.5mm), and no ring: the ring is the same)
+SUFFIX = "" if abs(GAP - 50.0) < 1e-6 else "_%gmm" % GAP
 WIN_T, WIN_R = 6.35, 29.0           # window: thickness, radius
 COLLAR_R, COLLAR_L = 29.0, 7.9      # behind the window
 LUG_R, LUG_HALF, LUG_T = 31.75, 7.1, 6.0
@@ -245,11 +245,11 @@ def spine_half(pockets=True):
 
 def soften_inner_face(s, r=2.0):
     """Fillet the outer boundary of the inner arc face (radius R_IN): its two long edges (where it meets the flat tips) and its ends at the windows."""
-    faces = [f for f in s.Faces if type(f.Surface).__name__ == "Cylinder" and abs(f.Surface.Radius - R_IN) < 1e-3 and f.Area > 500.0]
+    faces = [f for f in s.Faces if type(f.Surface).__name__ == "Cylinder" and abs(f.Surface.Radius - R_IN) < 1e-3 and f.Area > 200.0]
     if not faces:
         return s
     edges = [e for e in max(faces, key=lambda f: f.Area).OuterWire.Edges]
-    long_edges = [e for e in edges if e.Length > 15.0 and len(e.Vertexes) == 2 and abs(e.Vertexes[0].Point.x - e.Vertexes[1].Point.x) < 1e-6]
+    long_edges = [e for e in edges if e.Length > min(15.0, GAP / 2.0) and len(e.Vertexes) == 2 and abs(e.Vertexes[0].Point.x - e.Vertexes[1].Point.x) < 1e-6]
     for sel, label in ((edges, "all the outer edges"), (long_edges, "the two long edges")):
         for rr in (r, 1.5, 1.0, 0.6):
             try:
@@ -339,7 +339,7 @@ def soften_recess(s, r=0.5):
         if type(f.Surface).__name__ == "Cylinder" and abs(f.Surface.Radius - REC_R) < 1e-3 and abs(f.Surface.Center.x - xc) < 1e-3:
             for e in f.Edges:
                 bb = e.BoundBox
-                if len(e.Vertexes) == 2 and bb.ZLength > 20.0 and bb.XLength < 1e-3 and bb.YLength < 1e-3 and (abs(bb.XMin - X_FLAT) < 1e-3 or abs(bb.YMin - Y_HALF) < 1e-3):
+                if len(e.Vertexes) == 2 and bb.ZLength > min(20.0, GAP / 2.0) and bb.XLength < 1e-3 and bb.YLength < 1e-3 and (abs(bb.XMin - X_FLAT) < 1e-3 or abs(bb.YMin - Y_HALF) < 1e-3):
                     if not any(e.isSame(q) for q in edges):
                         edges.append(e)
     for rr in (r, 0.4, 0.3):
@@ -356,7 +356,7 @@ def soften_recess(s, r=0.5):
 
 
 def tie_zs():
-    """Z of the tie slots: one each side of the embossed mark, clear of it (the 25 mm spine has no mark and one slot at mid-span)."""
+    """Z of the tie slots: one each side of the embossed mark, clear of it (a spine of 30 mm or less has no mark and one slot at mid-span)."""
     zc = GAP / 2.0
     if GAP > 30.0:
         d = LOGO_LEN / 2.0 + TIE_CLEAR + TIE_Z / 2.0
@@ -374,7 +374,7 @@ def make_spine(pockets=True, mark=True):
         s = s.cut(box(X_FLAT, top, TIE_Y - TIE_T / 2.0, TIE_Y + TIE_T / 2.0, zc - TIE_Z / 2.0, zc + TIE_Z / 2.0))
     s = soften_recess(s.cut(cable_recess()))                             # the smooth recess for the cable along the middle of the top face, its two long edges broken
     s = soften_inner_face(s)
-    if mark and GAP > 30.0:                                              # the mark on the outer face (the 25 mm spine is too short for it)
+    if mark and GAP > 30.0:                                              # the mark on the outer face (a spine of 30 mm or less is too short for it)
         s = s.fuse(logo_relief(GAP / 2.0)).removeSplitter()
     return s
 
