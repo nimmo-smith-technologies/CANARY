@@ -44,6 +44,7 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 | `external/spacer_spine_50mm_inlay.stl` | 2 | branded spine, body with the pocket for the mark on its outer face; same placement as the mark: load both into the slicer together as one object of two parts |
 | `external/spacer_spine_50mm_mark.stl` | 2 | the CANARY mark that fills the inlay's pocket, flush with the strap (so it shows by colour only); print in a second colour |
 | `external/spacer_lock_ring.stl` | 2 | wider front face down, so the filament runs round the ring and nothing overhangs |
+| `external/ballast_clamp.stl` | 2 (optional) | ballast clamp, one per housing, behind the lock ring: two M12 hex bolts at 30 degrees either side of the bottom (ballast on their threads, and feet to stand the instrument on a hard bottom or deck); on its lower face, axis up; the hexagon pockets bridge 18 mm |
 | `external/window_cap.stl` | 2 | one per housing, over the window while the spines are off: it rests on the screw heads and four tabs clip into the collar's recesses; disc down, tabs up, with support under the barbs; PETG |
 | `external/lifting_clamp_plain.stl` | 2 | unbranded clamp, one per housing; on its lower face, axis up; the cable pass is on one side (both clamps go on with the same orientation). Print this or the inlay and lettering pair below, not both |
 | `external/lifting_clamp_inlay.stl` | 2 | branded clamp, body with the pockets for the lettering; same placement as the lettering: load both into the slicer together as one object of two parts |
