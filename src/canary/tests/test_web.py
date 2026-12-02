@@ -380,7 +380,8 @@ class StatusTests(unittest.TestCase):
     def test_the_battery_reader_reports_a_missing_adc_and_caches(self):
         now = [100.0]
         r = status.BatteryReader(conf=str(Path(self._tmp.name) / "none.conf"), clock=lambda: now[0])
-        mv, err = r.read()
+        with mock.patch.object(status.battery, "find_adc", side_effect=FileNotFoundError("battery ADC not found")):
+            mv, err = r.read()
         self.assertIsNone(mv)
         self.assertIn("not found", err)
         r._cache = (now[0], 4000.0, None)
