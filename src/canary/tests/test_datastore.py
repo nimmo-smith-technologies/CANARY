@@ -84,6 +84,9 @@ class DatastoreTests(unittest.TestCase):
         self.assertEqual(datastore.frame_sensors(d / frame(1)), {"temperature_c": 11.7})        # NA: left out
         self.assertEqual(datastore.frame_sensors(d / frame(2)), {})                              # a frame that carries none
         self.assertEqual(datastore.frame_sensors(d / "missing.tiff"), {})
+        fields = datastore.frame_fields(d / frame(2))                                              # all the pairs, as text
+        self.assertEqual((fields["seq"], fields["system_id"], "sha256" in fields), ("2", "x", True))
+        self.assertEqual(datastore.frame_fields(d / "missing.tiff"), {})
 
     def test_files_that_are_not_frames_or_events_are_not_counted(self):
         d = self.make_run("r1", n=2, events=False)

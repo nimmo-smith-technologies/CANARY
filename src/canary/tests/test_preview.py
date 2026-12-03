@@ -162,6 +162,55 @@ def make_run(root, name, frames, descs=None):
     return names
 
 
+HAVE_NUMPY_ONLY = False
+try:
+    import numpy  # noqa: F401
+    HAVE_NUMPY_ONLY = True
+except ImportError:
+    pass
+
+
+@unittest.skipUnless(HAVE_NUMPY_ONLY, "numpy is not installed")
+class BackgroundFromFramesTests(unittest.TestCase):
+    def test_frames_are_spread_evenly_over_the_run(self):
+        self.assertEqual(reconstruct.spread_indices(5, 10), [0, 1, 2, 3, 4])
+        self.assertEqual(reconstruct.spread_indices(100, 10), [0, 11, 22, 33, 44, 55, 66, 77, 88, 99])
+        self.assertEqual(reconstruct.spread_indices(3, 2), [0, 2])
+
+    def test_the_nearest_frames_are_as_many_before_as_after_and_never_the_frame_itself(self):
+        self.assertEqual(reconstruct.nearest_indices(100, 50, 10), [45, 46, 47, 48, 49, 51, 52, 53, 54, 55])
+        self.assertEqual(reconstruct.nearest_indices(100, 2, 10), [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11][:10])   # near the start: all of the room before, the rest after
+        self.assertEqual(reconstruct.nearest_indices(100, 99, 4), [95, 96, 97, 98])
+        self.assertEqual(reconstruct.nearest_indices(4, 1, 10), [0, 2, 3])                                     # fewer frames than asked for: all the others
+
+    def test_the_middle_value_ignores_a_particle_that_is_in_one_frame_and_the_mean_does_not(self):
+        import numpy as np
+        frames = [np.full((HEIGHT, WIDTH), 100, np.uint8) for _ in range(5)]
+        frames[2][10:20, 10:20] = 20                                   # a dark particle in one frame
+        med, d = reconstruct.background_from_frames(np, frames, "median")
+        mean, _ = reconstruct.background_from_frames(np, frames, "mean")
+        self.assertEqual(med.dtype, np.float32)
+        self.assertEqual(float(med[15, 15]), 100.0)
+        self.assertAlmostEqual(float(mean[15, 15]), 84.0, places=3)
+        self.assertEqual((d["frames"], d["stat"]), (5, "median"))
+        self.assertAlmostEqual(d["level"], 100.0, places=2)
+        self.assertEqual((d["level_min"] < d["level_max"], d["saturated_pct"]), (True, 0.0))
+
+    def test_two_frames_are_needed(self):
+        import numpy as np
+        with self.assertRaises(ValueError):
+            reconstruct.background_from_frames(np, [np.zeros((HEIGHT, WIDTH), np.uint8)], "mean")
+
+    def test_the_request_settings_for_a_background_are_checked(self):
+        p = reconstruct.parse({"bgmode": "local", "bgn": "12", "bgstat": "mean"}, WIDTH, HEIGHT)
+        self.assertEqual((p["bgmode"], p["bgn"], p["bgstat"]), ("local", 12, "mean"))
+        p = reconstruct.parse({}, WIDTH, HEIGHT)
+        self.assertEqual((p["bgmode"], p["bgn"], p["bgstat"]), ("none", 10, "median"))
+        for bad in ({"bgn": "1"}, {"bgn": "31"}, {"bgstat": "mode"}, {"bgmode": "run1"}):
+            with self.assertRaises(ValueError):
+                reconstruct.parse(bad, WIDTH, HEIGHT)
+
+
 @needs_numpy
 class ServiceTests(unittest.TestCase):
     def setUp(self):
@@ -372,6 +421,40 @@ class ServerTests(unittest.TestCase):
         _, h2, _ = self.get("/api/preview/plane.png?" + base + "2&seq=3")
         self.assertNotIn("X-Pressure-Dbar", h2)
         self.assertNotIn("X-Temperature-C", h2)
+
+    @needs_numpy
+    def test_a_background_made_from_the_frames_of_the_run_corrects_the_frame_and_says_what_it_used(self):
+        import numpy as np
+        rng = np.random.default_rng(3)
+        def noisy(level):
+            return np.clip(level + rng.normal(0, 4, (HEIGHT, WIDTH)), 1, 254).astype(np.uint8)
+        frames = [synthetic_frame()] + [noisy(120) for _ in range(5)]
+        descs = ["seq=%d;exposure_us=100;laser_duty_pct=60;gain=0" % i for i in range(6)]
+        descs[1] = "seq=1;exposure_us=5000;laser_duty_pct=60;gain=0"
+        make_run(self.root / "data", "run1", frames, descs)
+        make_run(self.root / "data", "single", [synthetic_frame()])
+        base = "src=run&run=run1&index=0&z=10&x=0&y=0&w=%d&h=%d&ds=8&cid=a&seq=" % (WIDTH, HEIGHT)
+        _, h0, plain = self.get("/api/preview/plane.png?" + base + "1")
+        self.assertNotIn("X-Background", h0)                                                    # nothing asked for: as before
+        _, h1, fixed = self.get("/api/preview/plane.png?" + base + "2&bgmode=fixed")
+        self.assertIn("fixed, 6 frames spread over the run, median", h1["X-Background"])
+        self.assertIn("exposure_us differs between the background's frames (100, 5000)", h1["X-Background-Warn"])    # frame 1 was recorded at another exposure
+        self.assertNotEqual(plain, fixed)                                                       # the background changed the picture
+        _, h2, _ = self.get("/api/preview/plane.png?" + base.replace("index=0", "index=3") + "3&bgmode=local&bgn=4&bgstat=mean")
+        self.assertIn("local, 4 nearest frames, mean", h2["X-Background"])
+        self.assertIn("exposure_us differs between the background's frames (100, 5000)", h2["X-Background-Warn"])    # frames 1, 2, 4 and 5 are used, and frame 1 is at another exposure
+        _, h3, single = self.get("/api/preview/plane.png?" + base.replace("run=run1", "run=single") + "4&bgmode=fixed")
+        self.assertIn("no background", h3["X-Background"])
+        self.assertEqual(single, self.get("/api/preview/plane.png?" + base.replace("run=run1", "run=single") + "5")[2])   # one frame cannot make a background: shown as it is
+        _, hr0, raw0 = self.get("/api/preview/plane.png?" + base.replace("index=0", "index=3") + "9&view=raw")
+        self.assertNotIn("X-Background", hr0)
+        _, h4, raw1 = self.get("/api/preview/plane.png?" + base.replace("index=0", "index=3") + "10&bgmode=local&view=raw")
+        self.assertIn("local, 5 nearest frames", h4["X-Background"])                          # the raw view is corrected too
+        self.assertNotEqual(raw0, raw1)
+        a, b = decode_png(raw0)[2], decode_png(raw1)[2]
+        self.assertLess(abs(sum(a) / len(a) - sum(b) / len(b)), 3.0)                            # in the same grey range: the mean level is kept
+        self.assertEqual(self.get("/api/preview/plane.png?" + base + "11&bgmode=fixed&bgn=99")[0], 400)
+        self.assertEqual(self.get("/api/preview/plane.png?" + base + "12&bgmode=run1")[0], 400)
 
     @needs_numpy
     def test_a_plane_is_served_with_its_headers_and_errors_are_json(self):

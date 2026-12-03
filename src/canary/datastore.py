@@ -72,6 +72,16 @@ def frame_description(path):
     return ""
 
 
+def frame_fields(path):
+    """All the key=value pairs of a frame's metadata as a dict of text ({} when it has none)."""
+    out = {}
+    for part in frame_description(path).split(";"):
+        key, sep, value = part.partition("=")
+        if sep and key:
+            out[key] = value
+    return out
+
+
 def frame_aux(path):
     """{"station_id": text, "note": text, "refractive_index": number} from a frame's metadata (an empty string, or None for the index, for one the
     frame does not carry)."""

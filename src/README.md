@@ -205,6 +205,12 @@ the instrument-only part (the live camera, recording, auto save, the laser confi
 extension points (`ext`); the core, the viewer's markup (between the `viewer:begin` and `viewer:end` comments in
 `preview.html`, leaving out the elements marked `data-instrument-only`), `reconstruct.py` and `png.py` are what the
 CANARY-explorer repository copies.
+A stored frame can be corrected by a background made from frames of its own run before it is reconstructed (a background from another
+run does not fit: what sticks to the windows differs from run to run). The page's "Background" choice is none, fixed (default: 10 frames
+spread evenly over the run) or local (the 10 frames nearest the one shown, as many before as after it, so it follows changes within the
+run; slower), each the middle value of every pixel; `bgmode`, `bgn` and `bgstat` in the request. The page shows the frame count and any
+difference in exposure, laser or gain settings between the background's frames, or from the frame shown. The raw view is corrected too, with the
+background's mean level put back so that it keeps the camera's grey range (a saturated pixel is still marked).
 
 **Live camera (bench test).** The Preview page's image source "Live camera" runs the camera while the page is open
 (about 3.5 s to start, 5 frames a second from the PRU firmware, the page showing about two a second) and shows the
