@@ -297,7 +297,7 @@ function renderPreview() {
   $("sl2").style.left = `${f.lines[1] * 100}%`;
   wrap.style.opacity = p.active ? "1" : "0.55";
   const t = f.tilt_deg == null ? "rotation not measurable" : `pattern rotated ${f.tilt_deg >= 0 ? "+" : "−"}${Math.abs(f.tilt_deg).toFixed(2)}°`;
-  $("pvtext").textContent = (p.active ? "" : `Preview stopped (last frame ${f.time}). `) + `Grey levels ${fmt(f.lo, 0)} to ${fmt(f.hi, 0)} stretched to black and white; ${t}. ` +
+  $("pvtext").textContent = (p.active ? "" : `Preview stopped (last frame ${f.time}). `) + `Grey levels ${fmt(f.lo, 0)} to ${fmt(f.hi, 0)} of 255 as recorded (not stretched); ${t}. ` +
     "Both slits should lie on the lines (pink: left slit, blue: right slit) with their edges parallel to them: if not, turn the camera or slide the target and watch the preview, then press Measure.";
 }
 

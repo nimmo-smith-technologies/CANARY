@@ -36,6 +36,12 @@ Endpoints:
                                  /cancel, /new-round (the screws were turned: keep the nearest position), /reset, /save ({"note"}: the report as JSON in
                                  /var/lib/canary/collimation); all need X-CANARY: 1
     GET  /api/collimate/reports/NAME.json  a saved report
+    GET  /offset                 the offset page (and /offset.js): the slit target on the camera window and on the laser window, with the laser on, and the offset fitted
+                                 from the two patterns (offset.py, offset_fit.py); the result is kept with POST /api/offset/apply and written into every image as offset_mm
+    GET  /api/offset/info|status|preview.png   JSON like the collimation page's; the live preview's latest frame
+    GET  /api/offset/reports/NAME.json  a saved offset report (the page opens it, or a downloaded copy, without the camera)
+    POST /api/offset/preview-start|preview-stop|measure ({"position": "camera" or "laser", "frames": n})|cancel|reset|apply ({"note"}: keep the offset on the
+                                 instrument and write a report to /var/lib/canary/collimation)|clear (forget the saved offset); all need X-CANARY: 1
     GET  /api/branding           JSON: title, notice, which logo is in use
     GET  /api/runs               JSON: the data store's runs (frames, size, times) and whether downloads are paused
     GET  /download/<run>.zip     a run as a zip, compressed while it is sent; ?from=N&to=M limits the frames
@@ -113,7 +119,9 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/preview.css": ("preview.css", "text/css; charset=utf-8"),
           "/collimate": ("collimate.html", "text/html; charset=utf-8"),
           "/collimate.js": ("collimate.js", "text/javascript; charset=utf-8"),
-          "/collimate.css": ("collimate.css", "text/css; charset=utf-8")}
+          "/collimate.css": ("collimate.css", "text/css; charset=utf-8"),
+          "/offset": ("offset.html", "text/html; charset=utf-8"),
+          "/offset.js": ("offset.js", "text/javascript; charset=utf-8")}
 
 
 _IP_RE = re.compile(r"^[0-9a-fA-F:.]{2,45}$")
@@ -173,6 +181,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._preview(path, urlsplit(self.path).query)
             if path.startswith("/api/collimate/"):
                 return self._collimate_get(path)
+            if path.startswith("/api/offset/"):
+                return self._offset_get(path)
             if path == "/api/optics":
                 return self._json(200, {"ok": True, "optics": app.optics_settings(), "defaults": optics.DEFAULTS,
                                         "limits": {k: list(v) for k, v in optics.LIMITS.items()}})
@@ -311,6 +321,66 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             except Exception as exc:
                 return self._json(500, {"ok": False, "error": "the collimation service failed: {}".format(exc)})
 
+        def _offset_get(self, path):
+            of = app.offset
+            try:
+                if path == "/api/offset/info":
+                    return self._json(200, of.info())
+                if path == "/api/offset/status":
+                    return self._json(200, of.status())
+                if path == "/api/offset/preview.png":
+                    png = of.preview_png
+                    if png is None:
+                        return self._json(404, {"ok": False, "error": "no preview frame yet"})
+                    return self._send(200, png, "image/png")
+                if path.startswith("/api/offset/reports/"):
+                    name = unquote(path[len("/api/offset/reports/"):])
+                    body = Path(of.report_path(name)).read_bytes()
+                    return self._send(200, body, "application/json", headers=[("Content-Disposition", 'attachment; filename="{}"'.format(name))])
+                return self._json(404, {"ok": False, "error": "not found"})
+            except FileNotFoundError:
+                return self._json(404, {"ok": False, "error": "no such report"})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "the offset service failed: {}".format(exc)})
+
+        def _offset_post(self, action, body):
+            """Start the live preview or a measurement, cancel, start again, keep the result or forget the saved offset."""
+            of = app.offset
+            try:
+                req = json.loads(body.decode() or "{}")
+                if not isinstance(req, dict):
+                    raise ValueError("the request must be an object")
+                if action == "measure":
+                    of.measure(req.get("position"), req.get("frames"))
+                elif action == "preview-start":
+                    of.preview_start()
+                elif action == "preview-stop":
+                    of.preview_stop()
+                elif action == "cancel":
+                    of.cancel()
+                elif action == "reset":
+                    of.reset()
+                elif action == "apply":
+                    rec, name = of.apply(req.get("note", ""))
+                    app.log("offset {} mm saved by {} (report {})".format(rec["offset_mm"], self.address_string(), name))
+                    return self._json(200, {"ok": True, "offset": rec, "name": name, "status": of.status()})
+                elif action == "clear":
+                    of.clear_saved()
+                    app.log("saved offset cleared by {}".format(self.address_string()))
+                else:
+                    return self._json(404, {"ok": False, "error": "not found"})
+                return self._json(200, {"ok": True, "status": of.status()})
+            except CameraBusy as exc:
+                return self._json(409, {"ok": False, "error": str(exc)})
+            except preview.PreviewUnavailable as exc:
+                return self._json(503, {"ok": False, "error": str(exc)})
+            except (ValueError, TypeError, UnicodeDecodeError) as exc:
+                return self._json(400, {"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._json(503, {"ok": False, "error": "the result could not be saved: {}".format(exc)})
+            except Exception as exc:
+                return self._json(500, {"ok": False, "error": "the offset service failed: {}".format(exc)})
+
         def do_DELETE(self):
             path = urlsplit(self.path).path
             if not path.startswith("/api/runs/"):
@@ -337,7 +407,7 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
             if length > 4096:
                 self.close_connection = True
             if path not in ("/api/capture", "/api/clock", "/api/shutdown", "/api/wifi", "/api/autostart", "/api/optics", "/api/thermal", "/api/sampling", "/api/aux", "/api/runs/delete-between", "/api/acquisition/start", "/api/acquisition/stop", "/api/preview/live/start", "/api/preview/live/stop",
-                            "/api/preview/live/background", "/api/preview/live/record", "/api/preview/live/auto") and not path.startswith("/api/collimate/"):
+                            "/api/preview/live/background", "/api/preview/live/record", "/api/preview/live/auto") and not path.startswith(("/api/collimate/", "/api/offset/")):
                 return self._json(404, {"ok": False, "error": "not found"})
             if self.headers.get("X-CANARY") != "1":
                 # a page on another site cannot add this header without a CORS preflight, which is refused
@@ -366,6 +436,8 @@ def make_handler(app, static_dir=STATIC_DIR, quiet=False):
                 return self._live(path.rsplit("/", 1)[1], body)
             if path.startswith("/api/collimate/"):
                 return self._collimate_post(path.rsplit("/", 1)[1], body)
+            if path.startswith("/api/offset/"):
+                return self._offset_post(path.rsplit("/", 1)[1], body)
             try:
                 meta = app.capture()
             except CameraBusy as exc:
@@ -672,6 +744,7 @@ def main():
         pass
     finally:
         app.collimate.cancel()
+        app.offset.cancel()
         app.live.shutdown()      # the camera and its triggers must not be left on
         server.server_close()
 

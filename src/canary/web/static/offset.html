@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANARY offset</title>
+<meta name="theme-color" content="#f1f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1420" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/collimate.css">
+</head>
+<body>
+<header class="brand">
+  <h1 id="brand">CANARY</h1>
+  <nav class="tabs" aria-label="Pages"><a href="/">Status</a><a href="/preview">Preview</a><a href="/data">Data</a><a href="/config">Config</a></nav>
+</header>
+<main>
+  <p id="note" class="notice" role="status" hidden></p>
+
+  <section class="card" id="viewbanner" hidden>
+    <h2>Saved report</h2>
+    <p id="viewinfo"></p>
+    <div class="row">
+      <button type="button" id="viewprint" class="secondary" title="Print this report, or save it as a PDF">Print</button>
+      <button type="button" id="viewclose" class="secondary" title="Close the saved report and go back to the live page">Close the report</button>
+    </div>
+  </section>
+
+  <section class="card" id="intro">
+    <h2>Finding the offset</h2>
+    <p>The offset is the air-equivalent distance from the sensor to the front of the sample volume, which is the outside face of the camera window. The Preview page starts its depth
+       there, and the value is written into every image. It is found from the diffraction pattern of the two-slit offset target held flat on each window in turn: the
+       pattern depends on the target's distance from the sensor, and the target on the laser window is almost one path length further away than on the camera window.</p>
+    <p class="muted small">Needs the 50 mm spine fitted and the sample volume in air (dry, clean windows), the instrument collimated, and the offset target
+       (hardware/mechanical/parts/test-jigs/offset_target.py). The laser is switched on only while the live preview runs; a measurement stops it when its frames are taken.</p>
+    <dl id="facts"></dl>
+  </section>
+
+  <section class="card" id="measure">
+    <h2>1 &middot; Measure the two positions</h2>
+    <p id="instr">Hold the target with its flush (slit) side towards the camera and its recessed side (the one with the L) towards the laser, and keep it that way at both windows: it is not rotated when it is moved
+       from one window to the other. Lower it between the spines, held about 3 mm off the window until the two holes are over the screw heads, then press it flat against the window and hold it there.
+       Start the live preview to see the pattern, then measure: first on the camera window (the flush side on the window), then on the laser window (the recessed side on the window), without moving the instrument.</p>
+    <div class="shotbox">
+      <div class="row">
+        <button type="button" id="pvstart" class="secondary" title="Switch on the camera and the laser to see the slit pattern live">Start live preview</button>
+        <button type="button" id="pvstop" class="secondary" hidden title="Stop the preview and switch the laser off">Stop preview</button>
+        <span id="pvmsg" class="muted small"></span>
+      </div>
+      <div id="pvwrap" class="shotwrap" hidden>
+        <img id="pvimg" alt="The camera's live view of the slit pattern with two lines marking where the slits should lie">
+        <div class="sline s1" id="sl1"></div><div class="sline s2" id="sl2"></div>
+      </div>
+      <p id="pvtext" class="muted small"></p>
+    </div>
+    <div class="row">
+      <label>Frames
+        <input id="frames" type="number" min="5" max="100" step="1" title="Frames averaged in each measurement (5 frames a second)">
+      </label>
+    </div>
+    <div class="row">
+      <button type="button" id="gocam" title="Take the frames from the running preview (the laser and the preview then stop): the target is on the camera window">Measure: target on the camera window</button>
+      <button type="button" id="golas" title="Take the frames from the running preview (the laser and the preview then stop): the target is on the laser window">Measure: target on the laser window</button>
+      <button type="button" id="stop" class="secondary" hidden title="Stop the measurement and switch the laser off">Cancel</button>
+    </div>
+    <div id="jobbox" hidden>
+      <progress id="prog" max="1" value="0"></progress>
+      <span id="jobmsg" class="muted" role="status"></span>
+    </div>
+    <p id="msg" class="muted" role="status"></p>
+    <table id="mtable" class="tbl" hidden>
+      <thead><tr><th>Target on</th><th>Taken</th><th>Rotation</th><th>Laser pulse and exposure</th></tr></thead>
+      <tbody id="mlist"></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="resultcard" hidden>
+    <h2>2 &middot; Result</h2>
+    <p id="verdict" class="verdict" role="status"></p>
+    <ul id="warns" class="small"></ul>
+    <div class="row">
+      <label>Note <input id="note2" type="text" maxlength="200" placeholder="comments" size="30"></label>
+      <button type="button" id="apply" title="Keep this offset on the instrument: it is written into every image from the next start of sampling">Use this offset</button>
+      <button type="button" id="again" class="secondary" title="Throw the measurements away and start again">Start again</button>
+    </div>
+    <p id="applymsg" class="muted" role="status"></p>
+    <dl id="nums"></dl>
+    <h3>Fit against offset</h3>
+    <div id="plotchi" class="plot"></div>
+    <h3>Slit patterns and fits</h3>
+    <div id="plotprof" class="plot"></div>
+  </section>
+
+  <section class="card" id="savedcard">
+    <h2>Saved offset</h2>
+    <p id="saved"></p>
+    <div class="row">
+      <button type="button" id="clear" class="secondary" title="Forget the saved offset: images carry none until it is measured again">Forget the saved offset</button>
+    </div>
+  </section>
+
+  <section class="card" id="opencard">
+    <h2>Open a saved report</h2>
+    <p class="muted small">A saved report is shown without the camera or the laser: pick the file downloaded from the instrument, or one still stored on it.</p>
+    <div class="row">
+      <label>File <input id="openfile" type="file" accept=".json,application/json"></label>
+    </div>
+    <div id="openlist"></div>
+    <p id="openmsg" class="muted" role="status"></p>
+  </section>
+</main>
+<footer><p id="notice-text"></p></footer>
+<script src="/common.js"></script>
+<script src="/offset.js"></script>
+</body>
+</html>

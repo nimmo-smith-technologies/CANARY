@@ -54,33 +54,47 @@ let lastStatus = null;
 
 function samplingRows(st) {
   const out = [];
-  const sp = st.sampling || {}, c = st.capacity, a = st.acquisition || {}, aux = sp.aux || {};
-  if (sp.rate_hz != null) out.push(["Sampling rate", `${sp.rate_hz} Hz (set on the Config page)`]);
+  const sp = st.sampling || {}, aux = sp.aux || {};
+  if (sp.rate_hz != null) out.push(["Sampling rate", `${sp.rate_hz} Hz`]);
+  out.push(["Path length", aux.path_length_mm != null ? `${aux.path_length_mm} mm (the spine fitted)` : "not set"]);
+  out.push(["Offset", aux.offset_mm != null ? `${aux.offset_mm} mm (measured on the Offset page)` : "not measured (the Offset page measures it)"]);
+  out.push(["Refractive index", aux.refractive_index != null ? `${aux.refractive_index} (of the sample medium)` : "not set"]);
+  out.push(["Station ID", aux.station_id || "not set"]);
+  if (aux.note) out.push(["Note", aux.note]);
+  return out;
+}
+
+// the space left and the run in progress, shown under the explanation
+function capacityRows(st) {
+  const out = [];
+  const c = st.capacity, a = st.acquisition || {};
   if (c) {
     out.push(["Images that fit", c.frames > 0
       ? `about ${c.frames.toLocaleString()} (${(c.frame_bytes / 1e6).toFixed(2)} MB each; ${(c.reserve_bytes / 1e9).toFixed(1)} GB is kept free)`
       : "none: the free space is at the reserve", c.frames === 0]);
     out.push([c.running ? `Time left at ${c.rate_hz} Hz` : `Run time at ${c.rate_hz} Hz`, c.frames > 0 ? fmtDuration(c.seconds) : "none", c.seconds < 900]);
   }
-  out.push(["Station ID", aux.station_id || "not set"]);
-  if (aux.note) out.push(["Note", aux.note]);
   if (a.running) out.push(["Running", `${framesText(a.frames)}, ${(a.rate_hz || 0).toFixed(2)} Hz` + (a.recoveries ? `, ${a.recoveries} recoveries` : "") +
                            (a.stale ? " (no update for a while)" : ""), !!a.stale]);
   return out;
 }
 
-function showSampling(st) {
-  lastStatus = st;
-  $("acqcard").hidden = false;
-  const dl = $("sampling");
+function fillList(dl, rows) {
   dl.replaceChildren();
-  for (const [label, value, bad] of samplingRows(st)) {
+  for (const [label, value, bad] of rows) {
     const dt = document.createElement("dt"), dd = document.createElement("dd");
     dt.textContent = label;
     dd.textContent = value;
     if (bad) dd.className = "bad";
     dl.append(dt, dd);
   }
+}
+
+function showSampling(st) {
+  lastStatus = st;
+  $("acqcard").hidden = false;
+  fillList($("sampling"), samplingRows(st));
+  fillList($("capacity"), capacityRows(st));
   const svc = st.acquisition_service || {}, a = st.acquisition || {};
   const byService = svc.rate_hz != null;
   $("acqstart").hidden = !!a.running;

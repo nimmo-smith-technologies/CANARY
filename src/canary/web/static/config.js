@@ -204,16 +204,25 @@ $("bootsave").addEventListener("click", saveBoot);
 // ---- image information: auxiliary data written into every image's metadata ----------------------------------------------------------
 let auxSaved = null, auxBusy = false;
 
-function auxValues() { return { refractive_index: parseFloat($("auxindex").value), station_id: $("auxstation").value, note: $("auxnote2").value }; }
-function auxShow(a) { $("auxindex").value = a.refractive_index; $("auxstation").value = a.station_id; $("auxnote2").value = a.note; }
+function auxValues() { return { refractive_index: parseFloat($("auxindex").value), path_length_mm: parseFloat($("auxpath").value), station_id: $("auxstation").value, note: $("auxnote2").value }; }
+function spineFor(mm) { return ["50", "25", "12.5"].find((v) => +v === mm) || "other"; }
+function auxShow(a) {
+  $("auxindex").value = a.refractive_index;
+  $("auxpath").value = a.path_length_mm;
+  $("auxspine").value = spineFor(a.path_length_mm);
+  $("auxstation").value = a.station_id;
+  $("auxnote2").value = a.note;
+}
 function auxFormState() {
   const v = auxValues();
-  const ok = v.refractive_index >= 1 && v.refractive_index <= 2;
-  $("auxsave").disabled = auxBusy || !auxSaved || !ok || (v.refractive_index === auxSaved.refractive_index && v.station_id.trim() === auxSaved.station_id && v.note.trim() === auxSaved.note);
+  const ok = v.refractive_index >= 1 && v.refractive_index <= 2 && v.path_length_mm >= 1 && v.path_length_mm <= 200;
+  $("auxsave").disabled = auxBusy || !auxSaved || !ok || (v.refractive_index === auxSaved.refractive_index && v.path_length_mm === auxSaved.path_length_mm && v.station_id.trim() === auxSaved.station_id && v.note.trim() === auxSaved.note);
 }
 
 function showAux(st) {
   $("auxcard").hidden = false;
+  const off = st.sampling && st.sampling.aux ? st.sampling.aux.offset_mm : null;
+  $("offsetnow").textContent = off != null ? `Measured offset: ${off} mm.` : "The offset has not been measured: images carry none and the Preview page uses its placeholder.";
   if (st.sampling && !auxSaved) {                       // first look: show what is saved; later looks leave the form alone
     auxSaved = st.sampling.aux;
     auxShow(auxSaved);
@@ -242,7 +251,12 @@ async function saveAux() {
     auxFormState();
   }
 }
-for (const id of ["auxindex", "auxstation", "auxnote2"]) $(id).addEventListener("input", auxFormState);
+for (const id of ["auxindex", "auxpath", "auxstation", "auxnote2"]) $(id).addEventListener("input", auxFormState);
+$("auxspine").addEventListener("change", () => {            // a spine fills in its path length; "other" leaves the value to be typed
+  if ($("auxspine").value !== "other") $("auxpath").value = $("auxspine").value;
+  auxFormState();
+});
+$("auxpath").addEventListener("input", () => { $("auxspine").value = spineFor(parseFloat($("auxpath").value)); });
 $("auxsave").addEventListener("click", saveAux);
 
 // ---- WiFi settings: the root helper applies the change and restarts the access point (src/wifi) ----------------------------

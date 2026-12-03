@@ -65,10 +65,12 @@ function fmtDuration(s) {
 
 const utcText = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
 
-// the auxiliary data a run's frames carry (refractive index, station ID and note) as one line, or "" when it has none
+// the auxiliary data a run's frames carry (refractive index, path length, station ID and note) as one line, or "" when it has none
 function auxText(aux) {
   const parts = [];
   if (aux && aux.refractive_index != null) parts.push(`Refractive index: ${aux.refractive_index}`);
+  if (aux && aux.path_length_mm != null) parts.push(`Path length: ${aux.path_length_mm} mm`);
+  if (aux && aux.offset_mm != null) parts.push(`Offset: ${aux.offset_mm} mm`);
   if (aux && aux.station_id) parts.push(`Station ID: ${aux.station_id}`);
   if (aux && aux.note) parts.push(`Note: ${aux.note}`);
   return parts.join(" · ");

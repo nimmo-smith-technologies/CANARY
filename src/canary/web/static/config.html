@@ -49,9 +49,12 @@
 
   <section class="card" id="auxcard" aria-labelledby="h-aux" hidden>
     <h2 id="h-aux">Image information</h2>
-    <p id="auxnote">Written into the metadata of every image from the next start of sampling; the station ID and note are shown in the Sampling panel on the Status page.</p>
+    <p id="auxnote">Written into the metadata of every image from the next start of sampling; the refractive index, path length, station ID and note are shown in the Sampling panel on the Status page.</p>
     <p><label for="auxindex">Refractive index</label><input id="auxindex" type="number" inputmode="decimal" min="1" max="2" step="0.01"></p>
     <p id="auxindexnote">Of the sample medium, between 1 and 2: 1.00 for air, 1.33 for fresh water, about 1.34 for sea water. The Preview page uses it for its reconstruction (it can be changed there).</p>
+    <p><label for="auxspine">Spine</label><select id="auxspine"><option value="50">50 mm</option><option value="25">25 mm</option><option value="12.5">12.5 mm</option><option value="other">other</option></select></p>
+    <p><label for="auxpath">Path length (mm)</label><input id="auxpath" type="number" inputmode="decimal" min="1" max="200" step="0.1"></p>
+    <p id="auxpathnote">The distance between the window faces: the gap of the spine fitted (50, 25 or 12.5 mm). Set it when the spine is changed.</p>
     <p><label for="auxstation">Station ID</label><input id="auxstation" type="text" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></p>
     <p><label for="auxnote2">Note</label><input id="auxnote2" type="text" maxlength="80" autocomplete="off" spellcheck="false"></p>
     <button id="auxsave" type="button" disabled>Save</button>
@@ -115,6 +118,13 @@
     <h2 id="h-collimate">Collimation</h2>
     <p>Check and adjust the collimation of the laser with the flange trough and its two-slit target, or open a saved collimation report.</p>
     <p><a class="btn" href="/collimate">Open the collimation page</a></p>
+  </section>
+
+  <section class="card" id="offsetcard" aria-labelledby="h-offset">
+    <h2 id="h-offset">Offset</h2>
+    <p>The air-equivalent distance from the sensor to the front of the sample volume, found with the slit target held on each window. Written into every image once measured; the Preview page starts its depth at it.</p>
+    <p id="offsetnow"></p>
+    <p><a class="btn" href="/offset">Open the offset page</a></p>
   </section>
 
 </main>

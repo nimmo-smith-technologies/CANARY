@@ -3,6 +3,8 @@
 "use strict";
 const runAux = {};          // run name -> its refractive index, station ID and note as text (from the run list)
 const runN = {};            // run name -> the refractive index its frames carry (a number), if they carry one
+const runOffset = {};       // run name -> the offset (mm) its frames carry, if they carry one
+const runPath = {};         // run name -> the path length (mm) its frames carry, if they carry one
 
 // The viewer of the reconstruction preview page (issue #40): one hologram, one plane at a time, on request, from a run of recorded frames.
 // This file is the viewer core and is shared with the CANARY-explorer repository (see SYNC.md there): the instrument-only parts (the live camera,
@@ -21,6 +23,8 @@ const runN = {};            // run name -> the refractive index its frames carry
 //   saveTag(q)                 extra parts for the name of a saved view (an array of strings)
 //   updateControls()           show and hide application-specific controls for the current source
 //   sourceIndex()              the refractive index that the current source carries, or undefined to leave it to the viewer
+//   sourceOffset()             the offset (mm) that the current source carries, or undefined to leave it to the viewer
+//   sourcePath()               the path length (mm) that the current source carries, or undefined to leave it to the viewer
 //   addSources(select)         add application-specific entries to the source list (before the runs)
 //   preferSource(options, keep)  the entry to select after the list is rebuilt (the values of the options and the one chosen before)
 //   leaveSource(next)          called (and awaited) before another source is chosen
@@ -450,10 +454,30 @@ function sourceIndex() {
   const n = ext.sourceIndex && ext.sourceIndex();
   return n === undefined ? null : n;
 }
+// the path length (the spine's gap) recorded with the source is the deepest plane: the depth slider goes down to it
+function sourcePath() {
+  if (src.kind === "run") return runPath[src.run];
+  const pl = ext.sourcePath && ext.sourcePath();
+  return pl === undefined ? null : pl;
+}
+function sourceOffset() {
+  if (src.kind === "run") return runOffset[src.run];
+  const o = ext.sourceOffset && ext.sourceOffset();
+  return o === undefined ? null : o;
+}
 function takeIndex() {
   const n = sourceIndex();
   if (typeof n === "number" && n >= 1 && n <= 2) { cfg.n = n; showCfg(); }
   else if (src.kind === "run") { cfg.n = info.defaults.n; showCfg(); }       // frames from before the index was recorded: the default, not the last run's
+  const pl = sourcePath();
+  if (typeof pl === "number" && pl >= CFG_LIMITS.zmax[0] && pl <= CFG_LIMITS.zmax[1]) cfg.zmax = pl;
+  else if (src.kind === "run") cfg.zmax = info.defaults.zmax;                // frames from before the path length was recorded: the default
+  const off = sourceOffset();
+  if (typeof off === "number" && off >= CFG_LIMITS.offset_mm[0] && off <= CFG_LIMITS.offset_mm[1]) cfg.offset_mm = off;
+  else if (src.kind === "run" || off === null) cfg.offset_mm = info.defaults.offset_mm;     // not measured when the frames were taken: the default
+  showCfg();
+  zrange();
+  if (+$("z").value > cfg.zmax) setZ(cfg.zmax);
 }
 function loadCfgDefaults() {
   cfg = Object.assign({}, info.defaults);
@@ -600,6 +624,8 @@ async function loadRuns() {
         if (!run.frames) continue;
         runAux[run.name] = auxText(run.aux);
         runN[run.name] = run.aux ? run.aux.refractive_index : null;
+        runPath[run.name] = run.aux ? run.aux.path_length_mm : null;
+        runOffset[run.name] = run.aux ? run.aux.offset_mm : null;
         const o = document.createElement("option");
         o.value = "run:" + run.name;
         o.textContent = `${run.name} (${run.frames.toLocaleString()} frames)`;

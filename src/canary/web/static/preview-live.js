@@ -214,6 +214,8 @@ ext.paint = drawAutoRegion;
 ext.saveTag = (q) => (q.get("src") === "live" && live.background && live.background.state === "done" ? ["bg"] : []);
 ext.updateControls = () => { $("livebox").hidden = src.kind !== "live"; };
 ext.sourceIndex = () => (src.kind === "live" ? (info && info.aux ? info.aux.refractive_index : null) : undefined);
+ext.sourceOffset = () => (src.kind === "live" ? (info && info.aux ? info.aux.offset_mm : null) : undefined);
+ext.sourcePath = () => (src.kind === "live" ? (info && info.aux ? info.aux.path_length_mm : null) : undefined);
 ext.addSources = (sel) => {
   const lv = document.createElement("option");
   lv.value = "live";

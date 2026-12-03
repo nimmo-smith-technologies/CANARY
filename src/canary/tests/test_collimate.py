@@ -282,7 +282,7 @@ class CollimateServiceTest(unittest.TestCase):
         self.assertEqual(self.live.stopped, 1)
         self.assertEqual(len(self.svc.status()["measurements"]), 1)
 
-    def test_the_live_preview_is_a_stretched_png_with_the_slit_lines_and_the_rotation(self):
+    def test_the_live_preview_is_an_unstretched_png_with_the_slit_lines_and_the_rotation(self):
         self.live.frame_array = tilted_frame(137.6, 1.0)
         self.assertIsNone(self.svc.preview_png)
         self.svc.preview_start()
@@ -303,7 +303,8 @@ class CollimateServiceTest(unittest.TestCase):
         raw = zlib.decompress(png[i + 4:png.index(b"IEND") - 8])
         self.assertEqual(len(raw), 360 * 641)
         px = np.frombuffer(raw, np.uint8).reshape(360, 641)[:, 1:]
-        self.assertGreater(int(px.max()) - int(px.min()), 150)                              # stretched
+        ref = self.live.frame_array.astype(float).reshape(360, 2, 640, 2).mean(axis=(1, 3))
+        self.assertLessEqual(float(np.abs(px - ref).max()), 0.51)                            # the camera's values as recorded: not stretched
         self.svc.preview_stop()
         self.assertEqual(self.live.stopped, 1)
         pv = self.svc.status()["preview"]

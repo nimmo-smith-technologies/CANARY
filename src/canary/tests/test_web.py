@@ -554,7 +554,7 @@ class AppAndServerTests(unittest.TestCase):
         static = Path(server.STATIC_DIR)
         self.assertEqual(sorted(p.name for p in static.iterdir()),
                          ["app.js", "collimate.css", "collimate.html", "collimate.js", "common.js", "config.html", "config.js", "data.html", "data.js", "index.html",
-                          "preview-live.js", "preview.css", "preview.html", "preview.js", "style.css"])
+                          "offset.html", "offset.js", "preview-live.js", "preview.css", "preview.html", "preview.js", "style.css"])
         for path in ("/", "/preview", "/data", "/collimate"):
             page = self.req(path)[2].decode()
             self.assertIn('id="brand"', page)
@@ -593,6 +593,29 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(self.post_json("/api/collimate/measure", {"spacing": 6, "label": "0A"})[0], 400)       # no preview running
         self.assertFalse(json.loads(self.req("/api/collimate/status")[2])["preview"]["active"])
         self.assertEqual(self.req("/api/collimate/reports/..%2Fsettings.json")[0], 404)
+
+    def test_the_offset_page_is_served_below_the_collimation_card_and_its_api_checks_the_header(self):
+        for path, ctype in (("/offset", "text/html"), ("/offset.js", "text/javascript")):
+            code, headers, body = self.req(path)
+            self.assertEqual(code, 200, path)
+            self.assertTrue(headers["Content-Type"].startswith(ctype), path)
+        config = self.req("/config")[2].decode()
+        self.assertEqual(config.count('href="/offset"'), 1)
+        self.assertGreater(config.index('href="/offset"'), config.index('href="/collimate"'))
+        for page in ("/", "/preview", "/data", "/collimate"):
+            self.assertNotIn('href="/offset"', self.req(page)[2].decode(), page)                # not one of the tabs
+        info = json.loads(self.req("/api/offset/info")[2])
+        self.assertEqual((info["gap_mm"], info["gap_ok"], info["current"]), (50.0, True, None))
+        st = json.loads(self.req("/api/offset/status")[2])
+        self.assertEqual((st["positions"], st["result"], st["preview"]["active"]), ({}, None, False))
+        self.assertEqual(self.req("/api/offset/measure", "POST", headers={}, data=b"{}")[0], 403)
+        self.assertEqual(self.post_json("/api/offset/measure", {"position": "moon"})[0], 400)
+        self.assertEqual(self.post_json("/api/offset/measure", {"position": "camera"})[0], 400)       # no preview running
+        self.assertEqual(self.post_json("/api/offset/apply", {})[0], 400)                             # nothing to keep
+        self.assertEqual(self.req("/api/offset/preview.png")[0], 404)
+        self.assertEqual(self.req("/api/offset/reports/nothing.json")[0], 404)
+        self.assertEqual(self.req("/api/offset/reports/..%2Fsettings.json")[0], 404)
+        self.assertEqual(self.post_json("/api/offset/clear", {})[0], 200)
 
     def test_each_page_links_to_the_others_and_the_image_and_data_sections_live_on_their_own_pages(self):
         status, preview_page, data = (self.req(p)[2].decode() for p in ("/", "/preview", "/data"))
@@ -780,18 +803,19 @@ class AppAndServerTests(unittest.TestCase):
         self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["rate_hz"], 0.1)
 
     def test_the_auxiliary_data_is_saved_checked_and_shown_in_the_status(self):
-        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "", "note": "", "refractive_index": 1.33})
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], {"station_id": "", "note": "", "refractive_index": 1.33, "path_length_mm": 50.0, "offset_mm": None})
         self.assertEqual(self.post_json("/api/aux", {"station_id": "A1"}, headers={})[0], 403)
         for bad in ({"station_id": "x" * 33}, {"note": "y" * 81}, {"station_id": "a;b"}, {"note": "caf\u00e9"}, {"station_id": 5}, {"note": "two\nlines"},
-                    {"refractive_index": 0.9}, {"refractive_index": 2.5}, {"refractive_index": "water"}):
+                    {"refractive_index": 0.9}, {"refractive_index": 2.5}, {"refractive_index": "water"}, {"path_length_mm": 0}, {"path_length_mm": 250}, {"path_length_mm": "long"}):
             self.assertEqual(self.post_json("/api/aux", bad)[0], 400, bad)
         self.assertEqual(self.req("/api/aux", "POST", headers={"X-CANARY": "1"}, data=b"[1]")[0], 400)
         self.post_json("/api/optics", {"laser_duty": 30, "laser_pulse_us": 0.5, "gain": 2})
-        code, _, out = self.post_json("/api/aux", {"station_id": "  ST-07 ", "note": "dip 3", "refractive_index": 1.0})
-        expected = {"station_id": "ST-07", "note": "dip 3", "refractive_index": 1.0}
+        code, _, out = self.post_json("/api/aux", {"station_id": "  ST-07 ", "note": "dip 3", "refractive_index": 1.0, "path_length_mm": 25})
+        expected = {"station_id": "ST-07", "note": "dip 3", "refractive_index": 1.0, "path_length_mm": 25.0}
         self.assertEqual((code, json.loads(out)["aux"]), (200, expected))
-        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], expected)
-        self.assertEqual(json.loads(self.req("/api/preview/info")[2])["aux"], expected)             # the Preview page's live source uses it
+        loaded = dict(expected, offset_mm=None)                                                       # what is read back also has the offset (none measured)
+        self.assertEqual(json.loads(self.req("/api/status")[2])["sampling"]["aux"], loaded)
+        self.assertEqual(json.loads(self.req("/api/preview/info")[2])["aux"], loaded)             # the Preview page's live source uses it
         saved = json.loads((self.data / "settings.json").read_text())
         self.assertEqual(saved["optics"]["gain"], 2)                                                  # the other settings are not lost
 

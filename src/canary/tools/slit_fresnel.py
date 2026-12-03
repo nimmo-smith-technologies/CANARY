@@ -248,6 +248,85 @@ def fit_profile(profile, z, pixel_mm=0.003, wavelength=0.660e-3, pitch_guess=1.5
     return fitted.x, err, rms
 
 
+def fit_local(profile, start, z, pixel_mm, wavelength, pitch_guess, n=N_SLITS):
+    """A fit of the profile at distance z from the parameters `start` (those of a fit at a nearby distance: the slits' centres and widths change little over a few
+    millimetres) with the blur free; much faster than fit_profile, which has to find the slits first. Returns (parameters, sum of squared residuals)."""
+    x = np.arange(len(profile)) * pixel_mm
+    pl0, pl1 = pitch_limits(pitch_guess)
+    lb = [0.0] + [pl0] * (n - 1) + [0.2] * n + [0.0, -1e4, 0.0, 0.0]
+    ub = [x[-1]] + [pl1] * (n - 1) + [1.3] * n + [1e5, 1e4, 255.0, 0.3]
+    scale = [0.05] * n + [0.05] * n + [10, 10, 5, 0.01]
+    q0 = np.clip(np.asarray(start, dtype=float), np.array(lb) + 1e-9, np.array(ub) - 1e-9)
+    r = least_squares(lambda q: model(q, x, z, wavelength, n) - profile, q0, jac=lambda q: jacobian(q, x, z, wavelength, n), bounds=(lb, ub), x_scale=scale, max_nfev=60)
+    return r.x, float(2.0 * r.cost)
+
+
+SCALE_TOL = 0.02                  # the allowance for the pattern's scale: a distance fitted from the fringes is proportional to pixel^2 / wavelength, so the pixel size and the wavelength
+                                  # being a per cent or so out (the fit of the trough's far position, whose distance is known, came out 1.5 % short) moves the far distance by about this
+
+
+def fit_offset(near, far, pixel_mm, wavelength, pitch_guess, gap_mm, offset_range=(4.0, 24.0), step_mm=1.0, n=N_SLITS, progress=None):
+    """The offset from the same target held on the camera window (profile `near`: distance o from the sensor) and on the laser window (profile `far`: o + gap_mm, the gap being
+    the distance between the windows' outer faces in air). The two patterns are fitted for the one distance o: for each trial o in offset_range the slits' centres, widths and
+    the brightness are fitted to both (from the fit at the neighbouring trial, so each is quick), and the offset is where the summed squared residuals, in units of each
+    profile's noise, are least (a parabola through the lowest three). The far pattern carries most of the information: close to the sensor the pattern hardly depends on z.
+    Returns a dict: offset_mm, err_mm (the fit's error, the change that raises the summed residual by one noise-variance scaled by the fit's own quality, added in quadrature to the
+    scale allowance SCALE_TOL of the far distance; the two parts are err_fit_mm and err_scale_mm), the trials [(o, chi2)], the two
+    profiles' fits at the best trial (parameters, residual rms) and their pitches. progress(done, total) is called after each fit."""
+    lo, hi = offset_range
+    trials = [lo + i * step_mm for i in range(int(round((hi - lo) / step_mm)) + 1)]
+    sig = [max(noise_floor(near), 0.5), max(noise_floor(far), 0.5)]
+    total = 2 + 2 * (len(trials) - 1)
+    done = [0]
+
+    def tick():
+        done[0] += 1
+        if progress:
+            progress(done[0], total)
+
+    mid = len(trials) // 2
+    o0 = trials[mid]
+    cold = []
+    for prof, dz, sg in ((near, 0.0, sig[0]), (far, gap_mm, sig[1])):
+        q, _, rms = fit_profile(prof, o0 + dz, pixel_mm, wavelength, pitch_guess=pitch_guess, n=n)
+        cold.append(q)
+        tick()
+    chi = [[None, None] for _ in trials]
+    par = [[None, None] for _ in trials]
+    for k in range(2):
+        prof, dz = (near, 0.0) if k == 0 else (far, gap_mm)
+        q, c = fit_local(prof, cold[k], o0 + dz, pixel_mm, wavelength, pitch_guess, n)
+        par[mid][k], chi[mid][k] = q, c / sig[k] ** 2
+        for order in (range(mid + 1, len(trials)), range(mid - 1, -1, -1)):
+            q = par[mid][k]
+            for i in order:
+                q, c = fit_local(prof, q, trials[i] + dz, pixel_mm, wavelength, pitch_guess, n)
+                par[i][k], chi[i][k] = q, c / sig[k] ** 2
+                tick()
+    tot = [a + b for a, b in chi]
+    j = int(np.argmin(tot))
+    m = len(near) + len(far)
+    dof = max(m - 2 * (2 * n + 4) - 1, 1)
+    scale = max(tot[j] / dof, 1.0)
+    lo_i = min(max(j - 1, 0), len(trials) - 3)
+    xs, ys = np.array(trials[lo_i:lo_i + 3]), np.array(tot[lo_i:lo_i + 3])
+    a, b, c0 = np.polyfit(xs, ys, 2)
+    if a > 0:
+        best = float(-b / (2.0 * a))
+        best = min(max(best, xs[0]), xs[-1])
+        err = float(math.sqrt(scale / a))                 # chi2 rises by `scale` (one noise-variance of the fit) for a change of err
+    else:
+        best, err = float(trials[j]), float("nan")
+    err_fit = err
+    err_scale = SCALE_TOL * (best + gap_mm)
+    err = float(math.hypot(err_fit, err_scale))
+    at_edge = j in (0, len(trials) - 1)
+    pitches = [float(par[j][k][1]) for k in range(2)]
+    rms = [math.sqrt(chi[j][k] * sig[k] ** 2 / len(prof_)) for k, prof_ in enumerate((near, far))]
+    return {"offset_mm": best, "err_mm": err, "err_fit_mm": err_fit, "err_scale_mm": err_scale, "trials": [(trials[i], float(tot[i])) for i in range(len(trials))], "at_edge": bool(at_edge), "pitches_mm": pitches, "rms": rms,
+            "noise": sig, "chi2_per_dof": float(tot[j] / dof), "params": [[float(v) for v in par[j][k]] for k in range(2)], "trial_best": trials[j]}
+
+
 def noise_floor(profile):
     """The noise (grey levels rms) of a profile, from how far each point is from the mean of its neighbours (a median, so the slits' edges do not count)."""
     d = profile[1:-1] - 0.5 * (profile[:-2] + profile[2:])

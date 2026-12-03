@@ -25,6 +25,7 @@ from hardware import RATES_HZ, Hardware, check_rate
 from web.branding import Branding
 from web.collimate import CollimationService
 from web.live import LiveCamera
+from web.offset import OffsetService
 from web.preview import PreviewService
 
 
@@ -144,6 +145,9 @@ class WebApp:
                                settings=self.optics_settings, record_root=lambda: self.data_root, record_context=self._record_context,
                                **(live_limits or {}))
         self.collimate = CollimationService(self.live, defaults=lambda: self.preview.defaults)
+        self.offset = OffsetService(self.live, defaults=lambda: self.preview.defaults, aux=self.aux_settings,
+                                    store=lambda *a: auxdata.save_offset(*a, path=self._settings_path), forget=lambda: auxdata.clear_offset(self._settings_path),
+                                    current=lambda: auxdata.load_offset(self._settings_path))
 
     def _record_context(self):
         """What the live camera's recording writes into each frame besides the pixels: the system ID, the auxiliary data and the sensor reader."""

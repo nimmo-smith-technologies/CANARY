@@ -59,17 +59,17 @@ class DatastoreTests(unittest.TestCase):
         d.mkdir()
         for i in range(2):                       # real frames: the description is read from the TIFF's own tag
             acquisition.write_tiff_gray8(d / frame(i), bytes(WIDTH * HEIGHT),
-                                         "seq={};refractive_index=1.33;station_id=ST-07;note=dip 3;system_id=canary-22e5".format(i))
-        self.assertEqual(datastore.scan_run(d)["aux"], {"station_id": "ST-07", "note": "dip 3", "refractive_index": 1.33})
+                                         "seq={};refractive_index=1.33;path_length_mm=25;station_id=ST-07;note=dip 3;system_id=canary-22e5".format(i))
+        self.assertEqual(datastore.scan_run(d)["aux"], {"station_id": "ST-07", "note": "dip 3", "refractive_index": 1.33, "path_length_mm": 25.0, "offset_mm": None})
         d2 = self.root / "r_plain"
         d2.mkdir()
         acquisition.write_tiff_gray8(d2 / frame(0), bytes(WIDTH * HEIGHT), "seq=0;system_id=canary-22e5")
-        self.assertEqual(datastore.scan_run(d2)["aux"], {"station_id": "", "note": "", "refractive_index": None})     # frames from before the index
+        self.assertEqual(datastore.scan_run(d2)["aux"], {"station_id": "", "note": "", "refractive_index": None, "path_length_mm": None, "offset_mm": None})     # frames from before the index
         self.make_run("r_fake", n=2)             # files that are not TIFFs, and a run with no frames
-        self.assertEqual(datastore.scan_run(self.root / "r_fake")["aux"], {"station_id": "", "note": "", "refractive_index": None})
+        self.assertEqual(datastore.scan_run(self.root / "r_fake")["aux"], {"station_id": "", "note": "", "refractive_index": None, "path_length_mm": None, "offset_mm": None})
         d3 = self.root / "r_empty"
         d3.mkdir()
-        self.assertEqual(datastore.scan_run(d3)["aux"], {"station_id": "", "note": "", "refractive_index": None})
+        self.assertEqual(datastore.scan_run(d3)["aux"], {"station_id": "", "note": "", "refractive_index": None, "path_length_mm": None, "offset_mm": None})
 
     def test_a_frame_reports_its_external_pressure_and_temperature(self):
         import acquisition

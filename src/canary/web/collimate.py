@@ -51,8 +51,7 @@ TILT_MIN_CORR = 0.4            # the weakest band-to-band correlation that still
 TILT_APPLY_PX = 0.3            # the pattern's total sideways drift over the rows used, below which the rows are not sheared
 TILT_WARN_DEG = 2.0            # a rotation above this means the target is not seated square in its groove
 VIEW_BIN = 2                   # the live preview is shown at 1/2 size (640 x 360): enough to judge the rotation, and a fifth of the data
-VIEW_PERCENTILES = (1.0, 99.7)  # the grey levels shown as black and white (the laser's pattern is faint)
-VIEW_SMOOTH = 0.3              # weight of a new frame in the black and white levels (they would flicker otherwise)
+VIEW_PERCENTILES = (1.0, 99.7)  # the grey levels reported under the preview (the picture itself is not stretched: it shows the camera's values as recorded)
 VIEW_TILT_FRAMES = 8           # frames whose rotations are averaged for the readout
 PITCH_WARN_PCT = 8.0           # the printed pitch is within a few per cent of the design's
 WORKER = Path(__file__).resolve().parent / "collimate_fit.py"
@@ -390,12 +389,7 @@ class CollimationService:
         b = VIEW_BIN
         small = y[:h // b * b, :w // b * b].reshape(h // b, b, w // b, b).mean(axis=(1, 3))
         lo, hi = (float(v) for v in np.percentile(small, VIEW_PERCENTILES))
-        if self._levels is not None:
-            lo = self._levels[0] + VIEW_SMOOTH * (lo - self._levels[0])
-            hi = self._levels[1] + VIEW_SMOOTH * (hi - self._levels[1])
-        self._levels = (lo, hi)
-        hi = max(hi, lo + 1.0)
-        img = np.clip((small - lo) * (255.0 / (hi - lo)), 0, 255).astype(np.uint8)
+        img = np.clip(np.rint(small), 0, 255).astype(np.uint8)         # as recorded (the 2 x 2 averages), no contrast stretch
         try:
             slope, _ = estimate_tilt(y.astype(np.float32), np)
         except Exception:
@@ -409,7 +403,9 @@ class CollimationService:
                 "time": datetime.fromtimestamp(self.clock(), timezone.utc).strftime("%H:%M:%S UTC")}
         self._view = {"png": png_gray(img, np), "info": info}
 
-    def _analyse(self, mean, pos, frames):
+    def _profile(self, mean, label):
+        """The row-averaged profile of the mean frame (the rows sheared to undo the target's rotation, in bins of BIN pixels) as (profile, step_mm, tilt_deg, quality); MeasureFailed if
+        there is no slit pattern in it."""
         np, _ = preview._numpy()
         d = self.defaults()
         pixel_mm = d["pixel_um"] / 1000.0
@@ -426,10 +422,17 @@ class CollimationService:
         d1 = profile[1:-1] - 0.5 * (profile[:-2] + profile[2:])
         noise = float(np.median(np.abs(d1 - np.median(d1))) * 1.4826 / (1.5 ** 0.5))
         contrast = hi - lo
-        quality = {"mean_level": float(profile.mean()), "contrast": contrast, "noise": noise, "saturated_pct": float((profile >= SATURATED_LEVEL).mean() * 100.0)}
+        quality = {"mean_level": float(profile.mean()), "contrast": contrast, "level_hi": hi, "noise": noise, "saturated_pct": float((profile >= SATURATED_LEVEL).mean() * 100.0)}
         if contrast < max(MIN_CONTRAST, CONTRAST_NOISE * noise):
-            raise MeasureFailed("no slit pattern: the image varies by only {:.1f} grey levels. Check that the target is in groove {} with the laser flange's light "
-                                "reaching it, or raise the laser pulse width on the Config page.".format(contrast, pos["label"]))
+            raise MeasureFailed("no slit pattern: the image varies by only {:.1f} grey levels. Check that the target is in {} with the laser flange's light "
+                                "reaching it, or raise the laser pulse width on the Config page.".format(contrast, label))
+        return profile, step, tilt_deg, quality
+
+    def _analyse(self, mean, pos, frames):
+        np, _ = preview._numpy()
+        d = self.defaults()
+        profile, step, tilt_deg, quality = self._profile(mean, "groove " + pos["label"])
+        contrast = quality["contrast"]
         t0 = time.monotonic()
         fit = self.fit_runner({"profile": [round(float(v), 3) for v in profile], "z_mm": pos["z_mm"], "pixel_mm": step, "wavelength_nm": d["wavelength_nm"],
                                "pitch_mm": collimation.SLIT_PITCH_MM, "slits": 2})

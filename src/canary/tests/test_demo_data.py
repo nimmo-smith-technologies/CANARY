@@ -41,7 +41,7 @@ class DemoDataTest(unittest.TestCase):
             self.assertEqual(status, "OK", run.name)
             self.assertIn("seq=0;", description)
             scan = datastore.scan_run(run)
-            self.assertEqual(scan["aux"], {"station_id": "Demo", "note": "cat's whisker", "refractive_index": 1.0})   # recorded in air
+            self.assertEqual(scan["aux"], {"station_id": "Demo", "note": "cat's whisker", "refractive_index": 1.0, "path_length_mm": None, "offset_mm": None})   # recorded in air
 
     def test_the_installer_copies_them_once(self):
         text = (DEMO.parent / "install.sh").read_text()

@@ -45,11 +45,12 @@ def _iso(stamp, ms):
     return t.strftime("%Y-%m-%dT%H:%M:%S") + ".{}Z".format(ms)
 
 
-AUX_KEYS = ("station_id", "note")        # the text fields of auxiliary data a run's frames carry (auxdata.py), and refractive_index
+AUX_KEYS = ("station_id", "note")        # the text fields of auxiliary data a run's frames carry (auxdata.py), and refractive_index and path_length_mm
+AUX_NUMBERS = ("refractive_index", "path_length_mm", "offset_mm")
 
 
 def empty_aux():
-    return dict(dict.fromkeys(AUX_KEYS, ""), refractive_index=None)
+    return dict(dict.fromkeys(AUX_KEYS, ""), **dict.fromkeys(AUX_NUMBERS))
 
 
 def frame_description(path):
@@ -83,14 +84,14 @@ def frame_fields(path):
 
 
 def frame_aux(path):
-    """{"station_id": text, "note": text, "refractive_index": number} from a frame's metadata (an empty string, or None for the index, for one the
-    frame does not carry)."""
+    """{"station_id": text, "note": text, "refractive_index": number, "path_length_mm": number, "offset_mm": number} from a frame's metadata (an empty string, or None for a
+    number, for one the frame does not carry)."""
     out = empty_aux()
     for part in frame_description(path).split(";"):
         key, _, value = part.partition("=")
         if key in AUX_KEYS:
             out[key] = value
-        elif key == "refractive_index":
+        elif key in AUX_NUMBERS:
             try:
                 out[key] = float(value)
             except ValueError:
