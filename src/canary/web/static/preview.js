@@ -52,7 +52,7 @@ if (!cid) {
 
 let info = null, W = 1280, H = 720, cfg = {};
 let src = { kind: "none" };  // or { kind: "run", run, count, index }; an application with other kinds of source (the instrument's live camera) sets them through ext
-let viewMode = "preview";  // raw (the camera's own image) or preview (the reconstruction)
+let viewMode = "raw";  // raw (the camera's own image, quick to open) or preview (the reconstruction)
 const view = { x: 0, y: 0, zoom: 1 };  // top-left of the visible region and the zoom, in full-size pixels
 let cur = null;  // the image on screen: bitmap, region, depth, name and the request that made it
 let last = { lo: 0, hi: 1 };  // the signal limits the server used for the last image
