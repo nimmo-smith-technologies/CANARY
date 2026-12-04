@@ -4,6 +4,7 @@
 paths and the restart overridden by environment variables."""
 import json
 import os
+import pwd
 import stat
 import subprocess
 import sys
@@ -83,7 +84,8 @@ class WifiApplyTests(unittest.TestCase):
         self.assertEqual(self.conf.read_text(), CONF)
         self.assertTrue(target.exists())                            # only the link is removed
 
-    @unittest.skipIf(os.geteuid() == 0, "a request owned by root is acceptable only as another user")
+    @unittest.skipIf(os.geteuid() == 0 or os.geteuid() in [u.pw_uid for u in pwd.getpwall() if u.pw_name == "canary"],
+                     "a request owned by root, or by the canary user, is acceptable only when the tests are run as another user")
     def test_a_request_not_owned_by_the_canary_user_is_refused(self):
         r = self.run_helper({"ssid": "NewNet"}, owner_any=False)       # owned by whoever runs the tests, who is not canary
         self.assertEqual(r.returncode, 1)                               # (also refused where there is no canary user at all)
