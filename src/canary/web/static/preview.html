@@ -148,6 +148,8 @@
         <div class="grp">offset <input id="offset" type="number" step="any" title="Air-equivalent distance from the sensor to the front of the sample volume (mm). Depth z = 0 is at this distance from the sensor. The default is a placeholder until the geometry is measured."> mm</div>
         <div class="grp">pixel size <input id="pix" type="number" step="any" title="Size of one pixel at the sensor (microns); the OV9281 is 3. Sets the reconstruction, the scale bar and the grid."> &micro;m</div>
         <div class="grp">wavelength <input id="wl" type="number" step="any" title="Laser wavelength (nanometres)"> nm</div>
+        <div class="grp">zero-order notch: width <input id="zwid" type="number" step="1" min="0" max="200" title="Frequency bins either side of zero frequency over which the hologram's spectrum is reduced, on a raised-cosine slope (0: only the first row and column, as PyOPIA does). Removes the smear that a large object with a sharp-edged profile leaves along the image's vertical or horizontal; wide values also hollow the object. Try 4 to 10.">
+          keep <input id="zkeep" type="number" step="0.05" min="0" max="1" title="Fraction of the spectrum kept at zero frequency (0 to 1) when the width is above 0: 0 removes the zero-order frequencies, 0.3 to 0.5 keeps some of a large object's body"></div>
         <div class="grp">refractive index <input id="nidx" type="number" step="any" title="Refractive index of the sample medium (1.33 for water)">
           <button type="button" id="cfgreset" title="Put the reconstruction settings back to the instrument's defaults">defaults</button></div>
       </div>

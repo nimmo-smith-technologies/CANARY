@@ -205,6 +205,8 @@ the instrument-only part (the live camera, recording, auto save, the laser confi
 extension points (`ext`); the core, the viewer's markup (between the `viewer:begin` and `viewer:end` comments in
 `preview.html`, leaving out the elements marked `data-instrument-only`), `reconstruct.py` and `png.py` are what the
 CANARY-explorer repository copies.
+The reconstruction settings include a zero-order notch (`zero_width`, `zero_keep`): by default only the spectrum's first row and column are zeroed, as PyOPIA does; with a width above 0 the spectrum is instead reduced round zero frequency on a raised-cosine slope of that many bins, keeping the given fraction (0 to 1) at zero frequency. It removes the smear that a large object with a sharp-edged profile leaves along the image's vertical or horizontal; wide notches also hollow the object (tried on a large animal: width 4 to 10 with 0.3 to 0.5 kept looked best).
+
 A stored frame can be corrected by a background made from frames of its own run before it is reconstructed (a background from another
 run does not fit: what sticks to the windows differs from run to run). The page's "Background" choice is none, fixed (default: 10 frames
 spread evenly over the run) or local (the 10 frames nearest the one shown, as many before as after it, so it follows changes within the

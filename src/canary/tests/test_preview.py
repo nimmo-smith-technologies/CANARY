@@ -91,6 +91,40 @@ class ReconstructionTests(unittest.TestCase):
             self.assertEqual(got.dtype, np.float32)
             self.assertLess(np.abs(got - ref).max() / ref.max(), 5e-6, z)
 
+    def test_the_zero_order_notch_is_a_raised_cosine_that_keeps_a_fraction_at_zero_frequency(self):
+        import numpy as np
+        g = reconstruct.notch(np, 64, 64, 8, 0.25)
+        self.assertAlmostEqual(float(g[0]), 0.25, places=6)
+        self.assertAlmostEqual(float(g[4]), 0.25 + 0.75 * 0.5, places=6)       # half way up the slope
+        self.assertTrue(np.all(g[8:57] == 1.0))
+        self.assertAlmostEqual(float(g[60]), float(g[4]), places=6)           # the negative frequencies mirror the positive
+        self.assertTrue(np.all(np.diff(g[:9]) > 0))
+
+    def test_the_notch_width_and_keep_are_settings_that_default_to_the_first_row_and_column_only(self):
+        p = reconstruct.parse({}, 64, 64)
+        self.assertEqual((p["zero_width"], p["zero_keep"]), (0, 0.0))
+        p = reconstruct.parse({"zero_width": "10", "zero_keep": "0.5"}, 64, 64)
+        self.assertEqual((p["zero_width"], p["zero_keep"]), (10, 0.5))
+        with self.assertRaises(ValueError):
+            reconstruct.parse({"zero_width": "500"}, 64, 64)
+        with self.assertRaises(ValueError):
+            reconstruct.parse({"zero_keep": "2"}, 64, 64)
+
+    def test_a_plane_with_a_notch_matches_the_spectrum_multiplied_by_the_same_gains(self):
+        import numpy as np
+        frame = synthetic_frame()
+        h, w = frame.shape
+        plan = reconstruct.Plan(frame, 3.0, 565.0, 1.33, 5.0, zero_width=5, zero_keep=0.3)
+        base = reconstruct.Plan(frame, 3.0, 565.0, 1.33, 5.0, zero_width=0)
+        full = np.fft.fft2(frame.astype(np.float64) / frame.astype(np.float64).mean())
+        gain = reconstruct.notch(np, h, h, 5, 0.3)[:, None].astype(np.float64) * reconstruct.notch(np, w, w, 5, 0.3)[None, :]
+        full = full * gain
+        full[0, 0] = 0
+        self.assertLess(np.abs(plan.spectrum - full[:, : w // 2 + 1]).max() / np.abs(full).max(), 1e-5)
+        self.assertEqual(abs(plan.spectrum[0, 0]), 0.0)
+        self.assertEqual(abs(base.spectrum[0, 3]), 0.0)                      # the default still zeroes the whole first row and column
+        self.assertGreater(abs(plan.spectrum[0, 3]), 0.0)                      # the notch keeps a fraction of them
+
     def test_a_binned_hologram_gives_the_half_size_plane_with_double_pixels(self):
         import numpy as np
         frame = synthetic_frame()

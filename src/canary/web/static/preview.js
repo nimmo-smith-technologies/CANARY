@@ -38,9 +38,9 @@ const cv = $("cv");
 const ctx = cv.getContext("2d");
 const SETTLE_MS = 150;
 const CFG_KEY = "canary.preview.cfg";
-const CFG_FIELDS = { pixel_um: "pix", wavelength_nm: "wl", n: "nidx", offset_mm: "offset", zmin: "zmin", zmax: "zmax", zstep: "zstep" };
+const CFG_FIELDS = { pixel_um: "pix", wavelength_nm: "wl", n: "nidx", offset_mm: "offset", zmin: "zmin", zmax: "zmax", zstep: "zstep", zero_width: "zwid", zero_keep: "zkeep" };
 const CFG_LIMITS = { pixel_um: [0.5, 50], wavelength_nm: [200, 1500], n: [1, 2], offset_mm: [0, 1000], zmin: [-1000, 2000],
-                     zmax: [-1000, 2000], zstep: [0.1, 1000] };
+                     zmax: [-1000, 2000], zstep: [0.1, 1000], zero_width: [0, 200], zero_keep: [0, 1] };
 // this connection's id: the server drops a request once a newer one from the same connection has arrived, and the live
 // camera belongs to one connection. It is kept for the tab, so a reload is the same connection.
 let cid = null;
@@ -113,6 +113,7 @@ function params() {
     src: src.kind, view: viewMode, bg: 1, bgop: "sub", z: $("z").value, x: r.x, y: r.y, w: r.w - r.w % ds, h: r.h - r.h % ds, ds, proc: low ? 2 : 1,
     mode: locked && lim ? "static" : "auto", clip: $("clip").value, gamma: $("gamma").value, inv: $("inv").checked ? 1 : 0,
     pixel_um: cfg.pixel_um, wavelength_nm: cfg.wavelength_nm, n: cfg.n, offset_mm: cfg.offset_mm,
+    zero_width: cfg.zero_width, zero_keep: cfg.zero_keep,
   });
   if (src.kind === "run") { q.set("run", src.run); q.set("index", src.index); }
   const bgv = $("bgsel").value;      // a background made from frames of the run (the live camera has its own)
@@ -439,7 +440,7 @@ $("gamma").oninput = () => { $("gamv").textContent = (+$("gamma").value).toFixed
 for (const [key, id] of Object.entries(CFG_FIELDS)) {
   $(id).onchange = () => {
     const v = parseFloat($(id).value), [lo, hi] = CFG_LIMITS[key];
-    cfg[key] = isNaN(v) ? cfg[key] : Math.min(hi, Math.max(lo, key === "zstep" ? Math.round(v * 100) / 100 : v));
+    cfg[key] = isNaN(v) ? cfg[key] : Math.min(hi, Math.max(lo, key === "zstep" ? Math.round(v * 100) / 100 : key === "zero_width" ? Math.round(v) : v));
     $(id).value = cfg[key];
     saveCfg();
     zrange();
