@@ -54,7 +54,7 @@ from web import preview
 from web.capture import CAMERA_WAIT_S, FRAME_TIMEOUT_S, BoostSettle
 
 CID_RE = re.compile(r"^[A-Za-z0-9]{4,32}$")
-IDLE_S = 15.0
+IDLE_S = 30.0
 MAX_S = None              # no time limit on a session (it was 900 s until 2026-11-27); a number of seconds sets one
 LIVE_EXPOSURE_US = EXPOSURE_MIN_US   # the live camera runs with the laser off, so the room light is all it sees: the shortest exposure (the one used with the laser)
                                      # keeps it from saturating; the 10 ms default of the camera clips the whole frame in an open enclosure

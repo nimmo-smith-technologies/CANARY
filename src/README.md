@@ -222,7 +222,7 @@ level and its range, the saturated and dark fractions, the noise per pixel and o
 brightness changed while it was recorded, with a verdict (stable, changing, saturated, dark; the thresholds are
 starting values in `web/live.py`). Only one connection can run the camera: it holds the camera lock, so captures and
 acquisitions are refused meanwhile, other connections are returned to the Status page, and the session ends when the
-owner stops it, closes the page (15 s), on a camera fault, on a low battery, or when the web
+owner stops it, closes the page (30 s), on a camera fault, on a low battery, or when the web
 service stops (the camera supply and triggers are switched off first). The camera runs at the shortest exposure (100 µs).
 Starting it asks for a confirmation, because it switches the laser on: the saved current and pulse width (the Config page's "Laser and camera"
 section; 60 % and 0.2 µs unless changed; a current of 0 means no laser and no confirmation), 5 pulses a second, in step with the frames (the same firmware patching as the acquisition); stopping the session for any reason sets

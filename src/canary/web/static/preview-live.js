@@ -197,7 +197,7 @@ $("bgcollect").onclick = () => liveCall("background", { action: "record" }).catc
 $("bgclear").onclick = () => liveCall("background", { action: "clear" }).catch((e) => note(e.message));
 // about two frames a second while the camera runs and this page is showing it
 setInterval(() => { if (src.kind === "live" && live.owner && live.state === "running" && !busy && !document.hidden) schedule(); }, 500);
-// closing the page or going to another one lets the camera go (an unreachable page is dropped by the server after 15 s)
+// closing the page or going to another one lets the camera go (an unreachable page is dropped by the server after 30 s)
 window.addEventListener("pagehide", () => {
   if (live.owner) fetch("/api/preview/live/stop", { method: "POST", keepalive: true, headers: { "X-CANARY": "1", "Content-Type": "application/json" },
                                                     body: JSON.stringify({ cid }) });
