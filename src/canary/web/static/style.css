@@ -110,6 +110,8 @@ footer p { margin: 0; }
 #deletecard label { display: inline-block; min-width: 3.2em; margin-right: 0.4em; }
 #auxcard input[type=number], #auxcard select { font: inherit; width: 7em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #auxcard p:has(input[type=number]), #auxcard p:has(select) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; }
+#zipset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#zipset input[type=number] { font: inherit; width: 7em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #auxcard input[type=text] { font: inherit; flex: 1 1 14em; max-width: 28em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #bootmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #bootmsg.bad { color: var(--bad); }

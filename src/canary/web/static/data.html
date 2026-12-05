@@ -29,6 +29,8 @@
   <section class="card" aria-labelledby="h-data">
     <h2 id="h-data">Data</h2>
     <p id="datanote"></p>
+    <p id="zipset"><label for="zipmb">Zip size:</label> <input id="zipmb" type="number" min="10" max="100000" step="10" inputmode="numeric" title="A run larger than this is offered in parts of about this size (in megabytes, as stored: the images hardly compress). Kept on this device."> MB
+      <span class="muted">A run larger than this is offered in parts.</span></p>
     <p id="datamsg" role="status" aria-live="polite" hidden></p>
     <div id="runs"></div>
     <p id="sftpnote" hidden></p>

@@ -3,7 +3,18 @@
 "use strict";
 // The data page: deleting the stored data between two dates, and the recorded runs with their downloads and deletion. common.js (loaded first) has $ and brand().
 
-const PART_FRAMES = 2000;
+const ZIP_MB_KEY = "canary.data.zip_mb";
+const ZIP_MB_DEFAULT = 2000, ZIP_MB_MIN = 10, ZIP_MB_MAX = 100000;
+let lastRuns = null;
+
+// the size a download zip is limited to (MB, kept on this device); a run larger than it is offered in parts of about that size
+function zipMb() {
+  try {
+    const v = parseFloat(localStorage.getItem(ZIP_MB_KEY));
+    if (v >= ZIP_MB_MIN && v <= ZIP_MB_MAX) return v;
+  } catch (e) { /* the default */ }
+  return ZIP_MB_DEFAULT;
+}
 
 function runLabel(name) {
   const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/.exec(name);
@@ -22,17 +33,19 @@ function downloadLinks(run) {
   const wrap = document.createElement("div");
   wrap.className = "runlinks";
   const base = `/download/${encodeURIComponent(run.name)}.zip`;
-  if (run.frames <= PART_FRAMES) {
+  const frameBytes = Math.max(1, run.bytes / run.frames);               // the run's average, the events log included
+  const partFrames = Math.max(1, Math.floor(zipMb() * 1e6 / frameBytes));
+  if (run.frames <= partFrames) {
     wrap.append(link("Download zip", base));
     return wrap;
   }
   const details = document.createElement("details");
   const summary = document.createElement("summary");
-  summary.textContent = `Download in ${Math.ceil(run.frames / PART_FRAMES)} parts`;
+  summary.textContent = `Download in ${Math.ceil(run.frames / partFrames)} parts`;
   const list = document.createElement("div");
-  for (let start = 0; start < run.frames; start += PART_FRAMES) {
-    const end = Math.min(start + PART_FRAMES, run.frames) - 1;
-    list.append(link(`Frames ${start}\u2013${end}`, `${base}?from=${start}&to=${end}`));
+  for (let start = 0; start < run.frames; start += partFrames) {
+    const end = Math.min(start + partFrames, run.frames) - 1;
+    list.append(link(`Frames ${start}\u2013${end} (${fmtBytes((end - start + 1) * frameBytes)})`, `${base}?from=${start}&to=${end}`));
   }
   details.append(summary, list);
   wrap.append(details);
@@ -40,6 +53,7 @@ function downloadLinks(run) {
 }
 
 function showRuns(d) {
+  lastRuns = d;
   const box = $("runs");
   const open = new Set([...box.querySelectorAll("details[open]")].map((e) => e.closest(".run").dataset.name));
   box.replaceChildren();
@@ -188,6 +202,15 @@ $("delfrom").addEventListener("change", () => delPreview(false));
 $("delto").addEventListener("change", () => delPreview(false));
 $("delgo").addEventListener("click", delRun);
 delLoadDates();
+
+$("zipmb").value = zipMb();
+$("zipmb").addEventListener("change", () => {
+  const v = parseFloat($("zipmb").value);
+  const mb = isNaN(v) ? zipMb() : Math.round(Math.min(ZIP_MB_MAX, Math.max(ZIP_MB_MIN, v)));
+  $("zipmb").value = mb;
+  try { localStorage.setItem(ZIP_MB_KEY, String(mb)); } catch (e) { /* not kept */ }
+  if (lastRuns) showRuns(lastRuns);
+});
 
 brand("data");
 document.addEventListener("visibilitychange", loadRuns);
