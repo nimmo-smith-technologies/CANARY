@@ -30,7 +30,7 @@ is pass your version off as the official CANARY — see
 
 <img src="docs/images/canary-field-test.jpg" alt="CANARY submerged in a shallow rock pool" width="480">
 
-*First field test.*
+*First field test. The two windows are 50 mm apart.*
 
 ## What's in this repository
 
