@@ -7,7 +7,7 @@
 	(title_block
 		(title "CANARY camera-housing PCB")
 		(date "2026-10-08")
-		(rev "0.1 draft")
+		(rev "0.1")
 		(company "Nimmo Smith Technologies Limited")
 		(comment 1 "SPDX-License-Identifier: CERN-OHL-S-2.0")
 		(comment 2 "SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited")
