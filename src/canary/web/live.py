@@ -404,7 +404,11 @@ class LiveCamera:
                 raise ValueError("the camera is still starting: record when the image appears")
             root = Path(self.record_root())
             now = self.wall()
-            name = time.strftime("%Y%m%dT%H%M%S", time.gmtime(now))
+            name = stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime(now))
+            n = 1
+            while (root / name).exists():           # a second run starting in the same second: _2, _3, ...
+                n += 1
+                name = "{}_{}".format(stamp, n)
             out = root / name
             free = self.disk_free(root if root.is_dir() else root.parent)
             cap = storage.capacity(free, self.min_free_bytes, storage.FRAME_BYTES_ESTIMATE, REC_RATE_HZ / keep_every)

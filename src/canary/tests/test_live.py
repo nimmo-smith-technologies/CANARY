@@ -519,6 +519,14 @@ class RecordingTests(unittest.TestCase):
         self.cam.auto_save("aaaa1111", "stop")
         self.assertEqual(self.cam.status("aaaa1111")["auto"], {"armed": False})
 
+    def test_two_recordings_started_in_the_same_second_get_separate_runs(self):
+        self.running()
+        self.cam.wall = lambda: 1_700_000_000.0
+        for _ in range(3):
+            self.cam.record("aaaa1111", "start")
+            self.cam.record("aaaa1111", "stop")
+        self.assertEqual([p.name for p in self.runs()], ["20231114T221320", "20231114T221320_2", "20231114T221320_3"])
+
     def test_auto_save_writes_at_least_the_set_number_of_frames_even_if_the_object_leaves_at_once(self):
         import datastore
         self.running()
