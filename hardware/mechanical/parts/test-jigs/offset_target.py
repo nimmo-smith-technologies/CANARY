@@ -24,7 +24,7 @@ outside face is the sensor-side plane of the sample volume, so with the flush si
 the Offset page takes TWO positions with the 50 mm spine fitted and the volume in air (collimation done first): on the camera window (distance o) and on the laser window, where the recessed side
 rests on the window and the membrane is one plate thickness in front of it (o + 50 - 3.0 mm), and fits both patterns together for o, as the Collimate page does for the fibre.
 
-Print with the slit face (Z = 0) on the bed, in black or dark grey filament (the membrane must be opaque to the laser at 0.8 mm; the first target was printed so). The slits
+Print with the slit face (Z = 0) on the bed, in grey or darker filament (the membrane must be opaque to the laser at 0.8 mm; grey works). The slits
 print as 0.6 mm gaps: the printed pitch is not exactly the design's 2.0 mm, and the two-position fit finds it.
 
 Run:  flatpak run --filesystem=<repo> --env=JIG_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD offset_target.py

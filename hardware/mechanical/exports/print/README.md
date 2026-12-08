@@ -83,6 +83,6 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 | `bench-tools/flange_wedge.stl` | 1 per flange in the trough | takes up the play behind the lugs |
 | `bench-tools/cuvette_holder.stl` | 1 | holds a 12.25 x 12.50 x 45 mm cuvette in a main groove of the trough (the laser flange in groove 3, the camera flange in 6, the holder in 5); top face (the flat one with the lugs) down, no supports; the C marks the camera side |
 | `bench-tools/cuvette_base.stl` | 1 | stands on the table in the gap between the windows of the assembled, level instrument and holds the bottom of the cuvette (pocket floor 22.5 below the axis); foot down, no supports; the C marks the camera side |
-| `bench-tools/offset_target.stl` | 1 | slit target for the Offset page: held flat on the camera window and then on the laser window without turning it (flush slit side towards the camera, recessed side with the L towards the laser; holes for the top and bottom screw heads, handle at the top); flush side down on the bed, black or dark filament |
+| `bench-tools/offset_target.stl` | 1 | slit target for the Offset page: held flat on the camera window and then on the laser window without turning it (flush slit side towards the camera, recessed side with the L towards the laser; holes for the top and bottom screw heads, handle at the top); flush side down on the bed |
 | `bench-tools/beam_target.stl` | 1 | bench check of the beam diameter; not part of the instrument |
 | `bench-tools/camera_cage_dummy_board.stl` | 1 | dummy camera board for fit checks |
