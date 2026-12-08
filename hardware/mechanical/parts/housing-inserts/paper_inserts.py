@@ -377,4 +377,5 @@ def main():
     print("window sizes and positions are in the notes printed in each sheet's margin")
 
 
-main()
+if __name__ == "__main__":
+    main()

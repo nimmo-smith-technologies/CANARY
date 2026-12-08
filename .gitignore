@@ -31,3 +31,6 @@ hardware/electronics/*/*-gerbers.zip
 
 # Generated paper inserts carry the CANARY logo (a trademark that is not kept anywhere else in the tree): not tracked
 hardware/mechanical/exports/paper/
+
+# Generated quick-start card carries the CANARY logo: not tracked
+docs/quick-start/exports/
