@@ -15,9 +15,10 @@ can build, study, improve and even sell devices based on them. What you can't do
 is pass your version off as the official CANARY — see
 [Trademark](#trademark) below.
 
-> **Status:** Early development. This is the public home of the project as it
-> takes shape; expect things to move and change. [ Update this line as the
-> project matures. ]
+> **Status:** Work in progress. A prototype is built: the electronics, firmware
+> and web interface run on it, both housings have passed a vacuum test, and it has
+> had a first test in a tank and a first field test. The build and user guides are
+> still to come, and the designs may change.
 
 ## What's in this repository
 
@@ -32,8 +33,46 @@ See [LICENSING.md](LICENSING.md) for how the three licences fit together, and
 
 ## Getting started
 
-[ Build / setup / first-deployment instructions to follow as the design
-stabilises. ]
+There is no step-by-step build guide yet. These cover the parts of a build:
+
+- [Bill of materials](docs/bom.md): parts, tools and approximate cost.
+- [Printed parts](hardware/mechanical/exports/print/README.md): the files to print.
+- [Camera-housing board](hardware/electronics/camera-pcb/README.md) and
+  [laser driver board](hardware/electronics/laser-driver/README.md).
+- [SD card image](src/image/README.md) and [firmware and software](src/README.md).
+- [Troubleshooting](docs/troubleshooting.md).
+- [Design decisions](docs/decisions/INDEX.md).
+
+## Safety
+
+**Building or using CANARY involves hazards. Anyone doing either is responsible
+for working safely and for complying with the law where they are.**
+
+- **Laser.** The laser module is a **Class 3B** laser (660 nm, visible red).
+  In normal operation, with the settings available in the web interface, the
+  pulses are calculated to be below the Class 1 limit; this has not been checked
+  by measurement or formal classification. There is no hardware interlock: the
+  limits on laser output are set in software, and a fault could leave the laser
+  on continuously, where direct or reflected light can injure eyes. The beam
+  crosses the open gap between the two housings. Never look into the beam or put
+  reflective objects in it, and keep the laser housing closed while the
+  instrument is powered. The instrument must be kept switched off during any
+  change to the sample volume size, where the laser housing may be separated from
+  the camera housing.
+- **Battery.** The instrument holds a lithium polymer cell in a sealed housing.
+  The camera housing, which holds the cell, has a pressure relief valve to limit
+  any build-up of pressure. The battery input has no reverse-polarity protection.
+  The charger does not sense the cell's temperature: charge only within the cell
+  maker's range, no warmer than 45 °C. Do not use a damaged or swollen cell.
+- **Pressure and water.** The instrument has not been depth tested. The depth
+  rating of the bought housing parts is not a rating for a home-built instrument.
+  A housing that has leaked may hold pressure: open it
+  with care.
+
+The designs have not been assessed, classified or certified to any safety
+standard, and CANARY is not a certified product. Everything here is provided
+as is, without warranty and without liability, as set out in the
+[licences](LICENSING.md).
 
 ## Licensing
 
@@ -55,8 +94,16 @@ that is not official replaces it, as described in
 
 ## Acknowledgements
 
-[ Credit upstream projects and collaborators here — e.g. any libraries or open
-tools the processing pipeline builds on. ]
+CANARY builds on, among others:
+
+- [PocketBeagle 2](https://www.beagleboard.org/boards/pocketbeagle-2) from
+  BeagleBoard.org, and Texas Instruments' PRU compiler and linker files.
+- [Blue Robotics](https://bluerobotics.com/) watertight enclosures, sensors and
+  CAD models.
+- [FreeCAD](https://www.freecad.org/) and [KiCad](https://www.kicad.org/).
+- [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/).
+- [PyOPIA](https://github.com/SINTEF/pyopia), for processing recorded holograms
+  away from the instrument.
 
 ---
 
