@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: CC-BY-SA-4.0
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 """
-The quick-start card (issue #46): A5, both sides, to be printed double-sided and laminated.
+The quick-start card (issue #46): one A4 landscape sheet, two A5 panels side by side, to be printed one-sided at 100 %, folded on the
+centre marks with the print outwards and laminated.
 
 The wording is in the two functions side_1() and side_2(). The logo and the laser warning symbol come from the paper inserts' script
 (hardware/mechanical/parts/housing-inserts/paper_inserts.py); the logo is a trademark and is not kept elsewhere in the tree, so the output folder is not tracked.
 
-Run:  python3 quick_start_card.py       (needs Inkscape and pdfunite)
-Writes exports/quick_start_card.pdf (two A5 pages) and one SVG per side.
+Run:  python3 quick_start_card.py       (needs Inkscape)
+Writes exports/quick_start_card.pdf and its SVG.
 """
 import os
 import subprocess
@@ -19,7 +20,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "hardware", "mechanical", "par
 sys.dont_write_bytecode = True
 import paper_inserts as pi  # noqa: E402
 
-W, H, M = 148.0, 210.0, 8.0          # A5 and its margin, mm
+SHEET_W = 297.0                       # A4 landscape
+W, H, M = 148.0, 210.0, 8.0          # one A5 panel and its margin, mm
 FONT, INK, BAR = "DejaVu Sans", "#111111", "#FFD400"
 
 
@@ -58,10 +60,6 @@ class Page:
         k = width / iw
         self.add('<g transform="translate(%.2f %.2f) scale(%.5f) translate(%.2f %.2f)">%s</g>' % (x, y, k, -ix, -iy, inner))
         return ih * k
-
-    def svg(self):
-        return ('<svg xmlns="http://www.w3.org/2000/svg" width="%gmm" height="%gmm" viewBox="0 0 %g %g">\n<rect width="%g" height="%g" fill="#fff"/>\n%s\n</svg>\n'
-                % (W, H, W, H, W, H, "\n".join(self.parts)))
 
 
 def title(p, txt):
@@ -147,20 +145,24 @@ def side_2():
     return p
 
 
+def sheet(left, right):
+    """The A4 sheet: the two panels side by side, with a short fold mark at the top and bottom of the centre line."""
+    panels = "".join('<g transform="translate(%.2f 0)">\n%s\n</g>\n' % (x, "\n".join(p.parts)) for x, p in ((0.0, left), (SHEET_W - W, right)))
+    marks = "".join('<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" stroke-width="0.2"/>\n' % (SHEET_W / 2, y, SHEET_W / 2, y + 4, INK)
+                    for y in (0.0, H - 4))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%gmm" height="%gmm" viewBox="0 0 %g %g">\n<rect width="%g" height="%g" fill="#fff"/>\n%s%s</svg>\n'
+            % (SHEET_W, H, SHEET_W, H, SHEET_W, H, panels, marks))
+
+
 def main():
     out = os.path.join(HERE, "exports")
     os.makedirs(out, exist_ok=True)
-    pdfs = []
-    for name, page in (("side_1", side_1()), ("side_2", side_2())):
-        svg = os.path.join(out, name + ".svg")
-        open(svg, "w").write(page.svg())
-        pdfs.append(os.path.join(out, name + ".pdf"))
-        subprocess.run(pi.inkscape_cmd() + ["--export-type=pdf", "--export-filename=" + pdfs[-1], svg], check=True)
-        print("%s: content ends %.0f mm down a %.0f mm page" % (name, page.y, H))
-    card = os.path.join(out, "quick_start_card.pdf")
-    subprocess.run(["pdfunite"] + pdfs + [card], check=True)
-    for f in pdfs:
-        os.remove(f)
+    pages = side_1(), side_2()
+    svg, card = (os.path.join(out, "quick_start_card" + ext) for ext in (".svg", ".pdf"))
+    open(svg, "w").write(sheet(*pages))
+    subprocess.run(pi.inkscape_cmd() + ["--export-type=pdf", "--export-filename=" + card, svg], check=True)
+    for n, page in enumerate(pages, 1):
+        print("panel %d: content ends %.0f mm down a %.0f mm page" % (n, page.y, H))
     print("written", card)
 
 
