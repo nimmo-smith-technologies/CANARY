@@ -18,6 +18,15 @@ until now meant expensive, specialist equipment, and make it open, affordable an
 deployable widely enough to genuinely broaden who gets to monitor the ocean —
 from researchers and regulators to operators and citizen scientists.
 
+CANARY is an in situ instrument: water passes through an open gap, whose width is
+configurable, so particles and their distribution are recorded in their natural
+environment with as little disruption as possible.
+
+CANARY was inspired by, and complements, other open hardware projects for
+oceanography, including [Maker Buoy](https://www.makerbuoy.com),
+[PlanktoScope](https://www.planktoscope.org) and
+[OpenCTD](https://github.com/OceanographyforEveryone/OpenCTD).
+
 The designs, software and documentation here are openly licensed so that anyone
 can build, study, improve and even sell devices based on them. The CANARY name
 tells people where an instrument comes from; the
