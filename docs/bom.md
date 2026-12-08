@@ -49,6 +49,9 @@ under [Optional](#optional).
 | Single-mode fibre-coupled 660 nm laser module, FC/APC | LT-660030-SM-FC | [LaserTree](https://lasertree.com/products/laser-tree-660nm-30mw-red-fiber-coupled-diode-lasers) | 1 |
 | Achromatic doublet, 25.4 mm diameter, 50 mm focal length, coated 400–700 nm | variant D25.4F50 | [AliExpress](https://www.aliexpress.com/item/1005012478570106.html) | 1 |
 
+Select the **FC/APC** connector option when ordering. The printed collimator is angled for it; the plain FC option
+will not suit.
+
 **The laser module is a Class 3B laser.**
 
 Possible lens alternatives, not tried in the printed mount (their thicknesses differ, so the mount may need
