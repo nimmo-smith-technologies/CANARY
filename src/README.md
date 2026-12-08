@@ -293,7 +293,7 @@ The Config page's Sampling at boot section turns on sampling that starts by itse
 service starts it 10 s after the web service itself starts (`AUTOSTART_DELAY_S` in `canary/web/app.py`), by the same route as
 the Sampling card, so each boot makes a new run and a magnet shutdown stops it cleanly. The setting is read again when the 10 s
 are up, so turning it off in between cancels the start. A restart of the web service (deploy.sh) does not start sampling again
-(a marker in `/dev/shm`, which a reboot clears). It is not started below the low-battery warning level (3.5 V), or if the camera is
+(a marker in `/dev/shm`, which a reboot clears). It is not started below the low-battery warning level (3.6 V), or if the camera is
 in use or the service is missing; the Config page then says why. The Status page reports the state (`autostart` in the status).
 
 The camera LED (usr2) is the sign that the instrument is ready: it blinks slowly from the start of the status LED program until
