@@ -75,7 +75,7 @@ stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omit
 ## Bench results (breadboard, 2026-10-20)
 
 The circuit was built on a breadboard on the PB2 and driven into a resistor in place of the laser (20 Ω, then 10 Ω from duty 60 % upward), with D2 not fitted. The supply was the 5 V camera boost. The PWM
-(100 kHz, P1.36) was set through sysfs; PLUS was the PRU0 laser test firmware (`pru/laser_trigger`: 30 µs pulses at 100 Hz). The current is the voltage across R4 and R9 in parallel (5 Ω) divided by 5 Ω;
+(100 kHz, P1.36) was set through sysfs; PLUS was a PRU0 laser test firmware (30 µs pulses at 100 Hz). The current is the voltage across R4 and R9 in parallel (5 Ω) divided by 5 Ω;
 the voltage across the load resistor gave the same value to within 3 % at the steady-state points.
 
 | PWM duty | LM358 pin 3 (DC) | Peak current (30 µs pulse) | Simulated |

@@ -57,13 +57,12 @@ Parts that go inside a housing for a vacuum or leak test must be printed solid: 
 | File | Quantity | Note |
 |------|----------|------|
 | `dock/laser_rear_stand.stl` | 1 | supports the laser housing's rear flange at the dock's axis height so that the instrument stands level; flange end (the end with the two tabs) down, tabs into the flange's two lower recesses; use a brim |
-| `dock/dock_tx_coil_holder.stl` | 1 | the dock's cradle for the transmitter coil |
-| `dock/dock_concept_half_L_plain.stl` | 1 | concept draft (2026-12-01, rev 3): the left half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (head wells in this half) |
-| `dock/dock_concept_half_L_inlay.stl` | 1 | the left half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts |
-| `dock/dock_concept_half_L_mark.stl` | 1 | logo and CANARY for the left side, flush with the outer face; print in a second colour |
-| `dock/dock_concept_half_R_plain.stl` | 1 | concept draft (2026-12-01, rev 3): the right half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (nut channels in this half) |
-| `dock/dock_concept_half_R_inlay.stl` | 1 | the right half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts |
-| `dock/dock_concept_half_R_mark.stl` | 1 | logo and CANARY for the right side, flush with the outer face; print in a second colour |
+| `dock/dock_half_L_plain.stl` | 1 | the left half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (head wells in this half) |
+| `dock/dock_half_L_inlay.stl` | 1 | the left half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts |
+| `dock/dock_half_L_mark.stl` | 1 | logo and CANARY for the left side, flush with the outer face; print in a second colour |
+| `dock/dock_half_R_plain.stl` | 1 | the right half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (nut channels in this half) |
+| `dock/dock_half_R_inlay.stl` | 1 | the right half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts |
+| `dock/dock_half_R_mark.stl` | 1 | logo and CANARY for the right side, flush with the outer face; print in a second colour |
 
 ## Accessories
 

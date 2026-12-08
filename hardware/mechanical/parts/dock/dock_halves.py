@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 """
-Dock, third concept (2026-11-29): the cradle of tx_coil_holder.py made as two mirror halves that are held together by M3 screws and nuts, with the electronics for running from a 5 V USB power bank
-inside, and the CANARY logo and name embossed on both sides as separate solids (for a second colour). Draft for iteration; tx_coil_holder.py stays as the previous draft.
+Dock: the cradle (its geometry read from tx_coil_holder.py) made as two mirror halves that are held together by M3 screws and nuts, with the electronics for running from a 5 V USB power bank
+inside, and the CANARY logo and name embossed on both sides as separate solids (for a second colour).
 
-Frame (as tx_coil_holder.py): X is the housing tube's axis, 0 at the camera bulkhead flange's outer face and increasing into the housing; Y is horizontal; Z is up; the axis is at the origin and the
+Frame: X is the housing tube's axis, 0 at the camera bulkhead flange's outer face and increasing into the housing; Y is horizontal; Z is up; the axis is at the origin and the
 dock is under it. The two halves meet on the plane Y = 0 (the cradle's lowest line): LEFT is Y <= 0, RIGHT is Y >= 0.
 
-  cradle     as before: concave seat r 29.2 (tube 29.0 + 0.2), +-60 degrees about the bottom; the tabs (2.3 thick, 45 degrees either side) drop into the flange's two lower recesses at 3.5 to 5.9 mm.
+  cradle     concave seat r 29.2 (tube 29.0 + 0.2), +-60 degrees about the bottom; the tabs (2.3 thick, 45 degrees either side) drop into the flange's two lower recesses at 3.5 to 5.9 mm.
   body       64 wide, base 45 below the axis, 84 long (the lock ring and the lifting clamp are at the other end of the housing, so nothing needs a bay); the cradle's rim is flat at 14.6 below the axis.
   coil       the bent transmitter coil (42 x 2.5) lies 1.0 mm behind the seat in a pocket (X 28.8 to 72.6, centred on the receiver coil at X 50.7, 43.8 long for a coil whose leads overlap it to 43.4; radii 30.2 to 33.2: 3.0 wide for the 2.5 coil), closed at both ends, half in each half; a slot through the floor
              under the pocket takes the coil's leads to the electronics.
@@ -42,7 +42,7 @@ OUT_STL = os.path.normpath(os.path.join(HERE, "..", "..", "exports", "stl", "doc
 SPD = os.environ.get("SPACER_DIR") or os.path.normpath(os.path.join(HERE, "..", "housing-spacer"))
 FONT = "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"          # inside the FreeCAD flatpak
 
-# the previous draft's cradle, tabs and coil numbers, and the spine's logo
+# cradle, tabs and coil numbers, and the spine's logo
 _g = {"__name__": "txh"}
 exec(compile(open(os.path.join(HERE, "tx_coil_holder.py")).read().rsplit("\nmain()", 1)[0] + "\n", "tx_coil_holder.py", "exec"), _g)
 os.environ["SPACER_DIR"] = SPD

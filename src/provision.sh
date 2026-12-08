@@ -34,7 +34,7 @@ done
 
 step "PRU trigger firmware (src/pru)"
 owner="$(stat -c %U "$DIR")"
-for fw in camera_trigger laser_trigger offset_trigger; do
+for fw in camera_trigger plus_low; do
 	echo "  - building $fw"
 	runuser -u "$owner" -- make -C "$DIR/pru/$fw" clean >/dev/null
 	runuser -u "$owner" -- make -C "$DIR/pru/$fw" >/dev/null

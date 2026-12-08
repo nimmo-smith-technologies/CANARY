@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 #
-# Same build convention as src/pru/counter_test/Makefile; builds the outputs-low parking firmware.
+# Builds the outputs-low parking firmware.
 
 CGT_TI_PRU_PATH := /usr/share/ti/cgt-pru
 LINKER_CMD := ../vendor/AM62x_PRU0.cmd

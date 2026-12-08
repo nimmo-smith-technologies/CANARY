@@ -3,8 +3,7 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
-Collimation check with the printed slit target, by fitting the diffraction pattern of the slits (companion to slit_spacing.py, which picks the slit
-centres from the lit regions of the profile).
+Collimation check with the printed slit target, by fitting the diffraction pattern of the slits.
 
     python3 slit_fresnel.py 6.9:RUN_NEAR 91.9:RUN_FAR [--slits 2] [--pitch-mm 2.0] [--rows 100:620] [--wavelength-nm 660] [--pixel-um 3]
 

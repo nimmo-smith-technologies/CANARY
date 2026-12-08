@@ -8,7 +8,7 @@
  * docs specify a minimum 2us pulse width — this uses 10us for margin.
  *
  * Iteration counts use the same calibrated 40ns/iteration constant
- * measured in issue #11 (src/pru/laser_trigger/) for this same loop
+ * measured in issue #11 for this same loop
  * shape/compiler flags.
  *
  * It also pulses the laser driver's PLUS input (P2.02, PRU0 GPO bit 8) once per frame, LASER_OFFSET_NS after the FSIN

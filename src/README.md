@@ -139,7 +139,7 @@ laser-illuminated.
 
 The laser driver emits only while the camera boost is on (it powers the driver), the current-set PWM (P1.36, `pwmchip1`) is above
 zero, and the PRU's PLUS output (P2.02) is high. Each of the three keeps its last state after the process that set it exits, and a
-stopped PRU leaves PLUS as it was (bench test 2026-10-20: PLUS held high by `pru/plus_high_test` stayed at 3.3 V after a plain
+stopped PRU leaves PLUS as it was (bench test 2026-10-20: PLUS held high by a test firmware stayed at 3.3 V after a plain
 `remoteproc` stop). `canary/hardware.py safe` puts all three into their boot state: the PWM at duty 0 and disabled, the PRU
 parked (`pru/plus_low` clears the outputs, then the PRU is stopped), and the boost off. While another process holds the camera
 lock only the PWM is zeroed. Stopping or starting the triggers (the acquisition loop, captures, the live camera) zeroes the PWM and

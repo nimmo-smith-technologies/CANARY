@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 """
-Dock body with the transmitter coil holder (second draft): a small cradle that carries the camera housing's bulkhead end, holds the
+Not printed on its own: dock_halves.py builds the dock from this geometry.
+
+Dock body with the transmitter coil holder: a small cradle that carries the camera housing's bulkhead end, holds the
 wireless-charging transmitter coil under the tube with a 1.0 mm wall, and sits flat on a table. Two protrusions drop into the two lower
 recesses of the camera bulkhead flange (at 225 and 315 degrees) and so fix the housing's roll and its position along the tube.
 

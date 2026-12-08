@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 #
-# Same build convention as src/pru/counter_test/Makefile. One firmware per sampling rate (issue #31): the period is a
+# One firmware per sampling rate (issue #31): the period is a
 # compile-time constant, in iterations of the calibrated 40 ns delay loop (see main.c). camera_trigger.out is 5 Hz; the
 # slower rates are camera_trigger_<tag>.out with the tags below, chosen by canary/hardware.py from the rate.
 

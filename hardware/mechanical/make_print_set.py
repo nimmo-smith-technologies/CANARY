@@ -42,13 +42,12 @@ PARTS = [
     ("external", "spacer_spine_25mm_optional.stl", "housing-spacer/print/housing_spine_25mm_print.stl", "2 (optional)", "the short spine, for more turbid water; used instead of the 50 mm one's pair"),
     ("external", "spacer_spine_12.5mm_optional.stl", "housing-spacer/print/housing_spine_12.5mm_print.stl", "2 (optional)", "the shortest spine (12.5 mm between the windows), for still more turbid water, unbranded; used instead of the 50 mm one's pair; on its side, as the 25 mm one"),
     ("dock", "laser_rear_stand.stl", "stands/print/laser_rear_stand_print.stl", "1", "supports the laser housing's rear flange at the dock's axis height so that the instrument stands level; flange end (the end with the two tabs) down, tabs into the flange's two lower recesses; use a brim"),
-    ("dock", "dock_tx_coil_holder.stl", "dock/print/tx_coil_holder_print.stl", "1", "the dock's cradle for the transmitter coil"),
-    ("dock", "dock_concept_half_L_plain.stl", "dock/print/dock_half_L_print.stl", "1", "concept draft (2026-12-01, rev 3): the left half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (head wells in this half)"),
-    ("dock", "dock_concept_half_L_inlay.stl", "dock/print/dock_half_L_inlay_print.stl", "1", "the left half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts"),
-    ("dock", "dock_concept_half_L_mark.stl", "dock/print/dock_half_L_mark_print.stl", "1", "logo and CANARY for the left side, flush with the outer face; print in a second colour"),
-    ("dock", "dock_concept_half_R_plain.stl", "dock/print/dock_half_R_print.stl", "1", "concept draft (2026-12-01, rev 3): the right half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (nut channels in this half)"),
-    ("dock", "dock_concept_half_R_inlay.stl", "dock/print/dock_half_R_inlay_print.stl", "1", "the right half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts"),
-    ("dock", "dock_concept_half_R_mark.stl", "dock/print/dock_half_R_mark_print.stl", "1", "logo and CANARY for the right side, flush with the outer face; print in a second colour"),
+    ("dock", "dock_half_L_plain.stl", "dock/print/dock_half_L_print.stl", "1", "the left half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (head wells in this half)"),
+    ("dock", "dock_half_L_inlay.stl", "dock/print/dock_half_L_inlay_print.stl", "1", "the left half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts"),
+    ("dock", "dock_half_L_mark.stl", "dock/print/dock_half_L_mark_print.stl", "1", "logo and CANARY for the left side, flush with the outer face; print in a second colour"),
+    ("dock", "dock_half_R_plain.stl", "dock/print/dock_half_R_print.stl", "1", "the right half, no branding; outer (logo) face on the bed; three M3 x 12 screws and nuts join the halves (nut channels in this half)"),
+    ("dock", "dock_half_R_inlay.stl", "dock/print/dock_half_R_inlay_print.stl", "1", "the right half with the pockets for the logo and name; same placement as the mark: load both together as one object of two parts"),
+    ("dock", "dock_half_R_mark.stl", "dock/print/dock_half_R_mark_print.stl", "1", "logo and CANARY for the right side, flush with the outer face; print in a second colour"),
     ("bench-tools", "flange_trough.stl", "test-jigs/print/flange_trough_trough_print.stl", "1", "collimation trough (the end user's procedure)"),
     ("bench-tools", "flange_trough_slit_target.stl", "test-jigs/print/flange_trough_target_print.stl", "1", "slit target for the trough"),
     ("bench-tools", "flange_wedge.stl", "test-jigs/print/flange_wedge_print.stl", "1 per flange in the trough", "takes up the play behind the lugs"),
@@ -74,14 +73,13 @@ TITLES = {
 
 
 def main():
+    missing = [p[2] for p in PARTS if not os.path.exists(os.path.join(STL, p[2]))]
+    if missing:
+        sys.exit("nothing changed; run the part scripts first, missing sources: " + ", ".join(missing))
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
-    missing = []
     for folder, name, src, qty, note in PARTS:
         s = os.path.join(STL, src)
-        if not os.path.exists(s):
-            missing.append(src)
-            continue
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
         shutil.copy2(s, os.path.join(OUT, folder, name))
     lines = [
@@ -99,7 +97,7 @@ def main():
         "",
     ]
     for folder in TITLES:
-        rows = [p for p in PARTS if p[0] == folder and p[2] not in missing]
+        rows = [p for p in PARTS if p[0] == folder]
         if not rows:
             continue
         lines += ["## " + TITLES[folder], "", "| File | Quantity | Note |", "|------|----------|------|"]
@@ -107,10 +105,7 @@ def main():
         lines.append("")
     with open(os.path.join(OUT, "README.md"), "w") as fh:
         fh.write("\n".join(lines))
-    print("print set: %d files in %s" % (len(PARTS) - len(missing), OUT))
-    if missing:
-        print("missing sources: " + ", ".join(missing), file=sys.stderr)
-        sys.exit(1)
+    print("print set: %d files in %s" % (len(PARTS), OUT))
 
 
 main()
