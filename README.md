@@ -19,9 +19,9 @@ deployable widely enough to genuinely broaden who gets to monitor the ocean —
 from researchers and regulators to operators and citizen scientists.
 
 The designs, software and documentation here are openly licensed so that anyone
-can build, study, improve and even sell devices based on them. What you can't do
-is pass your version off as the official CANARY — see
-[Trademark](#trademark) below.
+can build, study, improve and even sell devices based on them. The CANARY name
+tells people where an instrument comes from; the
+[trademark policy](TRADEMARKS.md) explains when your build can carry it.
 
 > **Status:** Work in progress. A prototype is built: the electronics, firmware
 > and web interface run on it, both housings have passed a vacuum test, and it has
@@ -134,5 +134,5 @@ CANARY builds on, among others:
 
 ---
 
-CANARY is a project of Nimmo Smith Technologies Limited.
+CANARY is a project of [Nimmo Smith Technologies Limited](https://nimmosmith.co.uk).
 Copyright © 2026 Nimmo Smith Technologies Limited and contributors.
