@@ -18,6 +18,10 @@ until now meant expensive, specialist equipment, and make it open, affordable an
 deployable widely enough to genuinely broaden who gets to monitor the ocean —
 from researchers and regulators to operators and citizen scientists.
 
+Plankton are canaries in the coal mine of ocean health: they respond quickly to
+changes in their surroundings, and zooplankton have been called "beacons of
+climate change" ([Richardson, 2008](https://academic.oup.com/icesjms/article/65/3/279/787309)).
+
 CANARY is an in situ instrument: water passes through an open gap, whose width is
 configurable, so particles and their distribution are recorded in their natural
 environment with as little disruption as possible.
@@ -140,6 +144,12 @@ CANARY builds on, among others:
 - [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/).
 - [PyOPIA](https://github.com/SINTEF/pyopia), for processing recorded holograms
   away from the instrument.
+
+Reference cited above:
+
+- Richardson, A. J. (2008). In hot water: zooplankton and climate change.
+  _ICES Journal of Marine Science_, 65(3), 279–295.
+  <https://doi.org/10.1093/icesjms/fsn028>
 
 ---
 
