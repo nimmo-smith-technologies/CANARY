@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 What the web interface shows as its identity: a logo, an icon, a page title and a
 trademark notice (issue #36). The defaults are the CANARY logo and notice from
 docs/branding, which deploy.sh copies to ~/canary-src/branding on the board. A
-build that is not an official CANARY product replaces them by putting its own
+build that TRADEMARKS.md does not cover replaces them by putting its own
 files in /etc/canary/branding/ (see docs/branding/README.md):
 
     logo.svg       the logo; if present it is used instead of the CANARY logo

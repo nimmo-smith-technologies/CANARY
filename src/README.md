@@ -98,8 +98,8 @@ python3 canary/web/server.py --port 8080      # then http://192.168.4.1:8080/
 ```
 
 The page shows the CANARY logo and a trademark notice by default, read from
-`~/canary-src/branding/` (copied from `docs/branding` by `deploy.sh`); a build that
-is not an official CANARY product replaces them, and the brand prefix of the WiFi
+`~/canary-src/branding/` (copied from `docs/branding` by `deploy.sh`); a build
+that the trademark policy does not cover replaces them, and the brand prefix of the WiFi
 name, hostname and system ID, in `/etc/canary/branding/` (see
 [../docs/branding/README.md](../docs/branding/README.md)). No logo or notice text
 is held in `canary/web/`. **Temperature guard (docked).** The cell may be charged only up to 45 C and the charger cannot be switched off, so while the

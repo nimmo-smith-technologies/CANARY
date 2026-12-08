@@ -30,10 +30,11 @@ square and rendered with Inkscape: an SVG of viewBox `18.5 4 56 56` with a white
   the hostname (`canary-xxxx`) and the system ID (`canary-<MAC>`, recorded as
   `system_id` in every frame's metadata).
 
-## Builds that are not official CANARY products
+## Replacing the branding
 
-A build that is not an official CANARY product must replace the logo, the notice and
-the brand name, so that it does not present itself as CANARY. On the unit, create
+A build that the [trademark policy](../../TRADEMARKS.md) does not allow to carry
+the CANARY name must replace the logo, the notice and the brand name. On the unit,
+create
 `/etc/canary/branding/` with any of:
 
 | File | Effect |

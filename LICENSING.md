@@ -43,17 +43,14 @@ above grant rights to the copyrighted works and design files **only** — they
 do not grant any right to use the CANARY name or marks.
 
 You may build, modify and sell devices based on these designs under the relevant
-licence. You may state truthfully that your work is *based on* or *derived from*
-CANARY. You may **not** present your version as an official CANARY product, or in
-any way that implies endorsement by, or origination from, Nimmo Smith
-Technologies Limited. Honest attribution of origin is required; misrepresentation
-of origin is not.
+licence. When the name and logo may be used is set out in the
+[trademark policy](TRADEMARKS.md).
 
 The CANARY logo (`docs/branding/`) is likewise not licensed. The instrument's web
 interface shows the CANARY logo and a trademark notice by default, and the unit
-names its WiFi network, hostname and system ID with the CANARY prefix. A build that
-is not an official CANARY product must replace the logo and notice and set its own
-brand name, as described in [`docs/branding/README.md`](docs/branding/README.md).
+names its WiFi network, hostname and system ID with the CANARY prefix. A build
+that the policy does not allow to carry the name must replace them, as described in
+[`docs/branding/README.md`](docs/branding/README.md).
 
 ## Contributions
 
