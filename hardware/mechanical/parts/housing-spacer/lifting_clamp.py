@@ -31,7 +31,7 @@ V = FreeCAD.Vector
 HERE = os.environ.get("SPACER_DIR") or (os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd())
 OUT_STL = os.path.normpath(os.path.join(HERE, "..", "..", "exports", "stl", "housing-spacer"))
 
-TUBE_R = 29.0                       # the acrylic tube's outer radius (Alex, 2026-11-23)
+TUBE_R = 29.0                       # the acrylic tube's outer radius (2026-11-23)
 BORE_R = TUBE_R + 0.2
 WALL = 4.0
 OUT_R = BORE_R + WALL

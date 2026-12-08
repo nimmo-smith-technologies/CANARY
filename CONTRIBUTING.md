@@ -1,3 +1,8 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
 # Contributing to CANARY
 
 First — thank you for thinking about it. CANARY exists to put capable ocean

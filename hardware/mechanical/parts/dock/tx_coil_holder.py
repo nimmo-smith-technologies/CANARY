@@ -51,7 +51,7 @@ RECESS_Z0, RECESS_Z1 = 15.5, 18.0          # axial extent of the 45 degree reces
 RECESS_FLOOR_R = 26.0
 RECESS_DEG = 45.0             # the lower recesses are at +-45 degrees from the bottom
 
-# ---- transmitter coil (Alex, 2026-10-28) ----------------------------------------------------------------------------------
+# ---- transmitter coil (2026-10-28) ----------------------------------------------------------------------------------
 COIL_OD, COIL_ID = 42.0, 20.0
 COIL_T = 2.5
 COIL_FIT = 0.40               # diametral allowance of the pocket over the coil OD
@@ -61,7 +61,7 @@ RX_COIL_CENTRE_FROM_INNER_FACE = 29.2      # coil pocket X = 10 to 48.4 mm in rx
 RX_COIL_FACE_R = 24.8                      # the clip's outer radius, with the coil flush to it
 
 # ---- dock ---------------------------------------------------------------------------------------------------------------------
-FRONT_WALL = 1.0              # between the tube and the coil (Alex, 2026-10-28)
+FRONT_WALL = 1.0              # between the tube and the coil (2026-10-28)
 FLOOR = 2.0                   # closes the underside of the pocket
 CRADLE_HALF_DEG = 60.0
 SIDE = 4.0                    # material beside the end of the cradle surface

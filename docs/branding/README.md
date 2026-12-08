@@ -14,7 +14,8 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 The CANARY name and logo are trademarks of Nimmo Smith Technologies Limited. They
 are **not** covered by any licence in this repository (see the Trademark section
 of [LICENSING.md](../../LICENSING.md)). For that reason `canary-logo.svg` carries
-no SPDX licence identifier, and no copy of it is kept anywhere else in the tree. The same holds for `apple-touch-icon.png`, which
+no SPDX licence identifier, and no separate copy of the file is kept anywhere else in the tree. The mark or the name also
+appears in some CAD, print and circuit board files; the licences on those files grant no right to use either. The same holds for `apple-touch-icon.png`, which
 is the mark as the page header shows it (the mark's group from `canary-logo.svg`, clipped at the 64-unit box of its nested SVG, as browsers draw it), centred on a white
 square and rendered with Inkscape: an SVG of viewBox `18.5 4 56 56` with a white background rectangle and the group inside a clip path of the rectangle `0 0 64 64`, exported with
 `inkscape in.svg --export-type=png --export-filename=apple-touch-icon.png -w 180 -h 180`.

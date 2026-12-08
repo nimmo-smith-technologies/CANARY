@@ -47,8 +47,8 @@ SHELL_R_OUT = BORE_R - SPACE
 HOLE_Y = 15.2                 # flange M3 holes at (+-15.2, +-15.2); the lower two are used
 HOLE_Z = -15.2
 
-# ---- receiver coil (measured by Alex, 2026-10-28) ------------------------------------------------------------------------
-COIL_OD, COIL_ID, COIL_T = 38.0, 20.4, 2.5      # thickness 2.3 measured; 2.5 allowed (Alex, 2026-11-20)
+# ---- receiver coil (measured 2026-10-28) ------------------------------------------------------------------------
+COIL_OD, COIL_ID, COIL_T = 38.0, 20.4, 2.5      # thickness 2.3 measured; 2.5 allowed (2026-11-20)
 COIL_FIT = 0.40               # diametral allowance of the pocket over the coil OD
 COIL_X0 = 10.0                # start of the pocket, from the flange's inner face (distance from the aluminium)
 
@@ -69,7 +69,7 @@ BOSS_TOP_R = POCKET_R_IN + 1.8              # stays inside the coil thickness
 PAD_D = 8.0
 PAD_T = 5.0
 SCREW_CLEAR_D = 3.6           # M3 clearance
-SCREW_HEAD_D = 5.3            # M3 truss head (measured by Alex)
+SCREW_HEAD_D = 5.3            # M3 truss head (measured)
 HEAD_SLOT_W = SCREW_HEAD_D + 0.5      # width of the head slots: 0.25 mm each side of the head
 HEAD_SEAT_X = 2.8             # distance of the head seat from the flange face
 

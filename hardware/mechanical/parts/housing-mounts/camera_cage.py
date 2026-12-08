@@ -21,7 +21,7 @@ along the insertion path.
 Run:  flatpak run --filesystem=<repo> --env=MNT_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD camera_cage.py
 Writes camera_cage.FCStd (the parts) and camera_cage_view.FCStd (parts with a copy of the flange, for looking at in 3D; the flange is vendor geometry, not ours),
 and the STLs into ../../exports/stl/housing-mounts/ (print copies in print/: the cage with the ring on the bed, and a dummy board with its retaining piece for fit tests).
-Dimensions in mm, from the vendor CAD of the flange (confirmed by Alex against the manufactured parts) and the Arducam datasheet.
+Dimensions in mm, from the vendor CAD of the flange (confirmed against the manufactured parts) and the Arducam datasheet.
 """
 import math
 import os

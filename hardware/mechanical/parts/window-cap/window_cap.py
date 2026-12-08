@@ -13,7 +13,7 @@ collar is turned down to r 26.0 all round (but for a key at the top). The notche
 TAB   a strip (width 19 degrees of arc, 1.6 thick) from the disc's edge back along the window's edge and the rim, outside r 29.5 (0.3 clear of the rim), ending in a BARB inside the notch. The barb's
       front face (towards the window) is tilted 40 degrees from the radial plane and clears the rim's rear face by PLAY at the rim's edge, so a pull on the cap pushes the tabs out and it comes off;
       the barb's rear face is a 36 degree lead-in, so the cap snaps on when pressed. The disc's inner face rests on the screw heads, which locates it axially (PLAY of axial movement).
-DISC  r 31.1 (flush with the tabs' outside), 2.0 thick, on the heads (2.5 above the window's face: the assumed head envelope of housing_spacer.py, to be measured).
+DISC  r 31.1 (flush with the tabs' outside), 2.0 thick, on the heads (2.5 above the window's face: the nominal head envelope of housing_spacer.py, which fits the printed cap).
 
 Print: disc down, tabs up; the barbs' front faces overhang at 50 degrees from the vertical, so use support under them (or a brim of support only on the barbs). PETG or CF-PETG (the tabs flex about 1.2 mm,
 about 1.6 % strain at their root); not tested.

@@ -14,7 +14,7 @@ Outline (the collimation target is a disc of radius 29 with lugs, which does not
   plate   34 mm wide (X +-17.0: the spines' tips are at |X| 20, and the four screw heads under them have their inner edges at |X| 20.15), 63 mm high (Y +-31.5), 3.0 mm thick, with
           the slit window (14 x 10 mm pocket, membrane 0.8 mm) at the centre.
   holes   two round holes of diameter 7.2 at Y = +-25.4 (X = 0) for the window's two socket-head screws at the top and the bottom of the sample volume (heads 3.7 mm across, measured; their
-          height, 2.5 mm in housing_spacer.py, is assumed), so that the plate lies flat on the window. Lowered between the spines and held 3 mm off the window
+          height, 2.5 mm in housing_spacer.py, is nominal), so that the plate lies flat on the window. Lowered between the spines and held 3 mm off the window
           until the holes are over the heads, then pressed on to the window.
   mark    an L 6 x 10 mm cut 1.0 mm into the laser-side face (the recessed one) above the slit pocket, reading correctly seen from the laser side: it shows which side faces the laser.
   handle  a tab 20 mm wide on the top edge, up to Y = +52, to hold it by (outside the housings), with a 8 mm hole for a lanyard.

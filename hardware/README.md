@@ -1,3 +1,8 @@
+<!--
+SPDX-License-Identifier: CERN-OHL-S-2.0
+SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+-->
+
 # Hardware
 
 This folder contains the mechanical and electronic design files for CANARY.
