@@ -35,7 +35,7 @@ is pass your version off as the official CANARY — see
 <img src="docs/images/canary-web-preview.png" alt="The web interface on a phone, showing a reconstructed brine shrimp nauplius with a 200 µm scale bar" width="320">
 
 *The instrument's web interface on a phone: a preview reconstruction of a brine
-shrimp (_Artemia salina_) nauplius, an "Aqua Dragon".*
+shrimp (_Artemia salina_) nauplius.*
 
 ## What's in this repository
 
