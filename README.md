@@ -39,7 +39,8 @@ See [LICENSING.md](LICENSING.md) for how the three licences fit together, and
 
 ## Getting started
 
-There is no step-by-step build guide yet. These cover the parts of a build:
+A step-by-step build guide will be added shortly. Meanwhile, these cover the parts
+of a build:
 
 - [Bill of materials](docs/bom.md): parts, tools and approximate cost.
 - [Printed parts](hardware/mechanical/exports/print/README.md): the files to print.
@@ -48,6 +49,17 @@ There is no step-by-step build guide yet. These cover the parts of a build:
 - [SD card image](src/image/README.md) and [firmware and software](src/README.md).
 - [Troubleshooting](docs/troubleshooting.md).
 - [Design decisions](docs/decisions/INDEX.md).
+
+## Support, assembled and custom versions
+
+CANARY is free to build from this repository. Nimmo Smith Technologies Limited
+also offers, on a paid basis:
+
+- support with building and using the instrument;
+- assembled instruments;
+- custom versions for particular needs.
+
+Enquiries: [info@nimmosmith.co.uk](mailto:info@nimmosmith.co.uk).
 
 ## Safety
 
