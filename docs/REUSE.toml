@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+#
+# Photographs cannot carry comment headers; this states their licence. It does not cover the CANARY name or logo shown in them.
+
+version = 1
+
+[[annotations]]
+path = ["images/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Nimmo Smith Technologies Limited"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

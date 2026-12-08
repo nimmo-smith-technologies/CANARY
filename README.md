@@ -4,6 +4,8 @@
 
 **An open-source holographic particle sensor for accessible ocean monitoring.**
 
+<img src="docs/images/canary-instrument.jpg" alt="The CANARY instrument resting on a rock beside a rock pool: two clear tubes joined by a short open section" width="720">
+
 **A compact, self-contained, hand-deployable instrument of about 1 kg, low-cost,
 low-maintenance, robust and flexible: designed to image particles from about 12 µm
 to 2 mm, at up to 5 frames a second, to a design depth of 100 m.** Each frame
@@ -25,6 +27,10 @@ is pass your version off as the official CANARY — see
 > and web interface run on it, both housings have passed a vacuum test, and it has
 > had a first test in a tank and a first field test. The build and user guides are
 > still to come, and the designs may change.
+
+<img src="docs/images/canary-field-test.jpg" alt="CANARY submerged in a shallow rock pool" width="480">
+
+*First field test.*
 
 ## What's in this repository
 

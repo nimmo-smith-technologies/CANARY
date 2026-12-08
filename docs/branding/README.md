@@ -19,6 +19,9 @@ is the mark as the page header shows it (the mark's group from `canary-logo.svg`
 square and rendered with Inkscape: an SVG of viewBox `18.5 4 56 56` with a white background rectangle and the group inside a clip path of the rectangle `0 0 64 64`, exported with
 `inkscape in.svg --export-type=png --export-filename=apple-touch-icon.png -w 180 -h 180`.
 
+Photographs of the instrument in `docs/images/` show the logo on it. The licence on
+the photographs does not cover the name or logo.
+
 ## Where the CANARY branding appears
 
 - The repository's `README.md` shows the logo.
