@@ -4,6 +4,12 @@
 
 **An open-source holographic particle sensor for accessible ocean monitoring.**
 
+**A compact, self-contained, hand-deployable instrument of about 1 kg, low-cost,
+low-maintenance, robust and flexible: designed to image particles from about 12 µm
+to 2 mm, at up to 5 frames a second, to a design depth of 100 m.** Each frame
+samples 0.46 mL (with the 50 mm spacer). Charging is wireless and data come off
+over WiFi, so the housings stay closed in routine use.
+
 CANARY is a low-cost instrument for imaging and measuring suspended particles —
 including plankton — in water. The aim is simple: take a capability that has
 until now meant expensive, specialist equipment, and make it open, affordable and
