@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 """
 Paper inserts for the two housings (issue #21): a printed strip of paper that rolls into each acrylic tube, between the tube's bore (radius 25.0) and the parts inside, so that the housings
-carry the CANARY branding (and, on the laser housing, a laser warning; on the camera housing, a key to the indicator LEDs) when seen through the clear tube.
+carry the CANARY branding and the depth rating (and, on the laser housing, a laser warning; on the camera housing, a key to the indicator LEDs) when seen through the clear tube.
 
   laser insert    the branding on both sides and the warning on top.
   camera insert   the branding on both sides, a key to the indicator LEDs on top, and two windows (cut out) over the LEDs, so that they show through the paper.
@@ -63,6 +63,9 @@ DESICCANT_HALF = 12.0                      # the desiccant cage's cut-out: this 
 CAMERA_CAGE_X = (52.5, 106.5)              # the desiccant cage in the camera housing (camera_housing_mount.py CAGE_X0, 54 long), on the bore at the bottom: the cut-outs are at the strip's two long edges
 LASER_CAGE_X = (-102.5, -48.5)             # the cage in the laser housing (laser_cage.py PACK_X0 to CAGE_X1), on the top: a window about the top line
 LOGO_UP = 0.0                              # the logos sit on the side (the quarter turn)
+
+DEPTH_TEXT = "MAXIMUM DEPTH 100 m"          # on both sides of both strips, below the logo (the depth rating item of issue #33)
+DEPTH_S = 52.0                             # the line's distance round the strip from the top line: clear of the logo (to about 46) and of the desiccant keys
 
 SIDE_S = math.pi * R_BORE / 2.0            # the arc length from the top to the side (a quarter turn)
 
@@ -183,6 +186,12 @@ def branding(sh, x_left, width):
     sh.logo(x_left, +(SIDE_S + LOGO_UP), width, flip=True)           # the other side: read from the other way round, so half a turn
 
 
+def depth_rating(sh, x_mid):
+    """The depth rating on both sides, below each logo as it is read (the +s side is read the other way up)."""
+    spun(sh, x_mid, -DEPTH_S, DEPTH_TEXT, 3.4, bold=True)
+    spun(sh, x_mid, DEPTH_S, DEPTH_TEXT, 3.4, bold=True, flipped=True)
+
+
 def est(txt, size, bold=False):
     """A rough width of a text in mm (DejaVu Sans), for placing texts side by side and for turning them about their middle."""
     return len(txt) * size * (0.66 if bold else 0.57)
@@ -218,6 +227,7 @@ def desiccant_key(sh, x, s_mid, flipped, size=1.9):
 def camera():
     sh = Sheet("camera", *CAMERA_X, fill=GREY_BG)
     branding(sh, LOGO_X[0], LOGO_X[1] - LOGO_X[0])       # the logo's drawn part fills X 4.5 to 75, on both sides
+    depth_rating(sh, (LOGO_X[0] + LOGO_X[1]) / 2.0)
     # windows over the LEDs
     gs = [arc_s(l) for l in GREEN_LAT]
     g_x = PB2_END_X - GREEN_FROM_END
@@ -329,6 +339,7 @@ def laser():
     sh = Sheet("laser", *LASER_X, fill=GREY_BG)
     x0 = LASER_X[0] + 1.5                                           # the content spans 1.5 to 72 mm from the strip's rear end, as on the camera strip (75 mm from the bulkhead)
     branding(sh, x0, LOGO_X[1] - LOGO_X[0])
+    depth_rating(sh, x0 + (LOGO_X[1] - LOGO_X[0]) / 2.0)
     sh.window(LASER_CAGE_X[0], LASER_CAGE_X[1], -DESICCANT_HALF, DESICCANT_HALF, label="")        # the desiccant cage, on the top
     # the warning, repeated on both sides of the window, in the band between the window and the logo; the +s side is read the other way up, and the arrow always points to the window end (+X)
     band = (DESICCANT_HALF + (SIDE_S + LOGO_UP - 6.3)) / 2.0
