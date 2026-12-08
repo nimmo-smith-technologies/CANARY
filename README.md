@@ -32,6 +32,11 @@ is pass your version off as the official CANARY — see
 
 *First field test. The two windows are 50 mm apart.*
 
+<img src="docs/images/canary-web-preview.png" alt="The web interface on a phone, showing a reconstructed brine shrimp nauplius with a 200 µm scale bar" width="320">
+
+*The instrument's web interface on a phone: a preview reconstruction of a brine
+shrimp (_Artemia salina_) nauplius, an "Aqua Dragon".*
+
 ## What's in this repository
 
 | Path        | Contents                                          | Licence            |
