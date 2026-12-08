@@ -12,8 +12,15 @@ sudo CANARY_USER_PASSWORD='...' ./build-card.sh --image BASE.img.xz /dev/sdX
 ./build-card.sh --image BASE.img.xz --dry-run /dev/sdX     # the plan only; no root, nothing changes
 ```
 
-`BASE.img.xz` is the pinned base image (see [issue #8](https://github.com/nimmo-smith-technologies/CANARY/issues/8)); its
-`.sha256sum` beside it is checked. The script also fetches the WiFi dongle's driver module (release `nst-ap-1` of
+`BASE.img.xz` is the pinned base image, **PocketBeagle 2 Debian 13.3 2026-01-22 IoT (v6.12.x-ti)** from BeagleBoard.org
+(about 0.9 GB; [release page](https://www.beagleboard.org/distros/pocketbeagle-2-debian-13-3-2026-01-22-iot-v6-12-x-ti)):
+
+- image: <https://files.beagle.cc/file/beagleboard-public-2021/images/pocketbeagle2-debian-13.3-iot-v6.12-arm64-2026-01-22-8gb.img.xz>
+- checksum: <https://files.beagle.cc/file/beagleboard-public-2021/images/pocketbeagle2-debian-13.3-iot-v6.12-arm64-2026-01-22-8gb.img.xz.sha256sum>
+- SHA-256: `8395a3433e75465b7dbe4d5ab9d0cc03239f8d904a905e0466eec56a7e0f9b67`
+
+Use this version, not a newer one: the dongle driver is built for its kernel. With the `.sha256sum` file saved beside the image,
+the image is checked against it. The script also fetches the WiFi dongle's driver module (release `nst-ap-1` of
 `nimmo-smith-technologies/rtl8188eus`, checked against its checksum and the base image's kernel), and writes:
 
 | Partition | Content |
