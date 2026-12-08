@@ -3,4 +3,4 @@
 #
 # The trademark notice the instrument's web page shows in its footer by default
 # (src/canary/web/branding.py). One sentence; lines starting with # are ignored.
-CANARY is a trademark of Nimmo Smith Technologies Limited.
+CANARY® is a registered trademark of Nimmo Smith Technologies Limited.
