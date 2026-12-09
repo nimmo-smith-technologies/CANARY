@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use CANARY in your work, please cite it as below."
-title: CANARY
+title: "CANARY: an open-source in-line holographic particle sensor for ocean monitoring"
 abstract: >-
   An open-source, low-cost, robust, in-line digital holographic particle
   sensor for ocean monitoring. Captures images of suspended particles
