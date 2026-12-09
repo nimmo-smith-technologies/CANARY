@@ -7,15 +7,19 @@ SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 
 # CANARY
 
+*Plankton are canaries in the coal mine of ocean health: they respond quickly to
+changes in their surroundings, and zooplankton have been called "beacons of
+climate change" ([Richardson, 2008](https://academic.oup.com/icesjms/article/65/3/279/787309)).*
+
 **An open-source holographic particle sensor for accessible ocean monitoring.**
 
 <img src="docs/images/canary-instrument.jpg" alt="The CANARY instrument resting on a rock beside a rock pool: two clear tubes joined by a short open section" width="720">
 
 **A compact, self-contained, hand-deployable instrument of about 1 kg, low-cost,
-low-maintenance, robust and flexible: designed to image particles from about 12 µm
-to 2 mm, at up to 5 frames a second, to a design depth of 100 m.** Each frame
-samples 0.41 mL (with the 50 mm spacer). Charging is wireless and data come off
-over WiFi, so the housings stay closed in routine use.
+low-maintenance, robust and flexible: designed to image particles from about
+12 µm to 2 mm in diameter, freely suspended within a 0.41 mL sample volume (with the 50 mm
+spacer), at up to 5 frames a second, to a design depth of 100 m.** Charging is
+wireless and data come off over WiFi, so the housings stay closed in routine use.
 
 CANARY is a low-cost instrument for imaging and measuring suspended particles —
 including plankton — in water. The aim is simple: take a capability that has
@@ -23,13 +27,12 @@ until now meant expensive, specialist equipment, and make it open, affordable an
 deployable widely enough to genuinely broaden who gets to monitor the ocean —
 from researchers and regulators to operators and citizen scientists.
 
-Plankton are canaries in the coal mine of ocean health: they respond quickly to
-changes in their surroundings, and zooplankton have been called "beacons of
-climate change" ([Richardson, 2008](https://academic.oup.com/icesjms/article/65/3/279/787309)).
-
 CANARY is an in situ instrument: water passes through an open gap, whose width is
 configurable, so particles and their distribution are recorded in their natural
-environment with as little disruption as possible.
+environment with as little disruption as possible. It is designed for flexible use:
+in the lab, dipped into a bucket, hand-lowered from a small boat, dock or bridge,
+towed, mounted on other instrument frames or on autonomous underwater or surface
+vehicles, or even "dipped" from an aerial drone.
 
 CANARY was inspired by, and complements, other open hardware projects for
 oceanography, including [Maker Buoy](https://www.makerbuoy.com),
