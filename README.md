@@ -148,7 +148,10 @@ CANARY builds on, among others:
 - [FreeCAD](https://www.freecad.org/) and [KiCad](https://www.kicad.org/).
 - [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/).
 - [PyOPIA](https://github.com/SINTEF/pyopia), for processing recorded holograms
-  away from the instrument.
+  away from the instrument, directly or through
+  [pyopia-gui](https://github.com/nimmo-smith-technologies/pyopia-gui) (a graphical
+  interface) or [pyopia-web](https://nimmosmith.co.uk/pyopia-web/) (in a web
+  browser, for quick looks).
 
 Reference cited above:
 
