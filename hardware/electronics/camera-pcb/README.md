@@ -3,36 +3,50 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 -->
 
-# Camera-housing PCB (KiCad 10)
+# Camera-housing PCB
 
-KiCad 10.0.6 project for the single PCB in the camera housing (issues #16, #17, #18, #19). The requirements and
-the draft netlist and BOM are in [../netlist-and-bom-draft.md](../netlist-and-bom-draft.md).
+The main board, in the camera housing: 100 x 45 mm, two layers, through-hole parts. It carries the PocketBeagle 2,
+the camera's 5 V boost regulator, the clock module, the reed switch, a resettable fuse and the connectors to the
+battery, wireless receiver, camera, laser housing and the pressure and temperature sensors.
+
+**Status:** revision 0.1. Boards have been assembled and run in the prototype instrument. The files here differ from
+those boards in that lettering on the copper layers has been removed; they have not been manufactured in this form.
+ERC and DRC report no violations.
+
+**The battery input has no reverse-polarity protection.** Check the polarity of the battery lead before connecting it.
+
+## Files
 
 | File | Content |
 |---|---|
-| `canary-camera-pcb.kicad_pro` | Project settings |
-| `canary-camera-pcb.kicad_sch` | Schematic (root sheet; sub-sheets to follow) |
-| `canary-camera-pcb.kicad_pcb` | Layout (no outline yet) |
-| `sym-lib-table`, `fp-lib-table` | Point to the project libraries in `../libraries/` |
+| `canary-camera-pcb.kicad_pro` | Project settings (KiCad 10) |
+| `canary-camera-pcb.kicad_sch` | Schematic |
+| `canary-camera-pcb.kicad_pcb` | Layout |
+| `sym-lib-table`, `fp-lib-table` | Point to the project libraries in [`../libraries/`](../libraries/) |
+| [`../exports/gerbers/canary-camera-pcb-gerbers.zip`](../exports/gerbers/) | Gerber and drill files for a board maker |
 
-Project symbols and footprints are in `../libraries/` (`canary.kicad_sym`, `canary.pretty`). Footprints for vendor
-parts are drawn from the vendor drawings and cited in each footprint's description.
+Footprints for bought parts are drawn from the vendors' drawings, cited in each footprint's description.
 
-Licence: KiCad file formats have no comment syntax, so the licence (CERN-OHL-S-2.0) is stated in the title blocks
-and for every file in [../REUSE.toml](../REUSE.toml).
+## Parts and assembly
+
+Parts and suppliers are in the [bill of materials](../../../docs/bom.md). The pin assignments, connectors and the
+reasons for the component choices are in the [netlist and BOM draft](../netlist-and-bom-draft.md).
+
+- The PocketBeagle 2 plugs face down onto two male headers, so its LEDs face away from the board.
+- The boost regulator (U1V11F5), the fuse and the test points are on the underside. The regulator is mounted with
+  its components towards the board.
+- The silkscreen marks the battery pads, each connector's function and pin 1, and the test points.
 
 ## Checks and exports
 
-The KiCad Flatpak is run headless. The Flatpak must be allowed to read the checkout, for example with
-`--filesystem=$PWD`:
+The KiCad Flatpak runs headless; it must be allowed to read the checkout:
 
 ```
-flatpak run --filesystem=$PWD --command=kicad-cli org.kicad.KiCad sch erc canary-camera-pcb.kicad_sch
-flatpak run --filesystem=$PWD --command=kicad-cli org.kicad.KiCad pcb drc canary-camera-pcb.kicad_pcb
+flatpak run --filesystem="$(dirname "$PWD")" --command=kicad-cli org.kicad.KiCad sch erc canary-camera-pcb.kicad_sch
+flatpak run --filesystem="$(dirname "$PWD")" --command=kicad-cli org.kicad.KiCad pcb drc canary-camera-pcb.kicad_pcb
 ```
 
-Generated outputs (Gerbers, BOM) go to `../exports/` and are committed alongside the source change that produced them.
+Manufacturing files go to [`../exports/`](../exports/) and are committed with the source change that produced them.
 
-## Status (2026-10-08)
-
-Empty project: ERC reports no violations; DRC reports the missing board outline, as expected.
+Licence: CERN-OHL-S-2.0. KiCad file formats have no comment syntax, so it is stated in the title blocks and in
+[`../REUSE.toml`](../REUSE.toml).

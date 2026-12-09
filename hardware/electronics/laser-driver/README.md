@@ -3,10 +3,17 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 -->
 
-# Laser driver (5 V, through-hole), draft
+# Laser driver (5 V, through-hole)
 
-Status: simulated with generic models only (2026-10-17); not built or measured. It replaces the 8–28 V driver board and the 9 V boost
-(netlist draft, section 8, "Laser" decision).
+The small board in the laser housing, 100 x 28 mm, revision 0.1.
+
+**Status:** assembled boards passed staged tests with an LED and a photodiode in place of the laser, and the prototype
+instrument runs the laser module through one. The files here differ from those boards in that lettering on the copper
+layers has been removed; they have not been manufactured in this form. Gerber and drill files:
+[`../exports/gerbers/`](../exports/gerbers/).
+
+**Current limit.** The board itself can pass about 200 mA (PWM at 100 % duty). The laser module is rated at 70 mA.
+**Only the software keeps the current within the rating**, by limiting the duty to 60 %.
 
 ## What it does
 
@@ -15,6 +22,8 @@ PLUS (3.3 V logic from the PB2's PRU) gates the laser for the pulse. LASER_CTRL 
 to J_LASER pin 5) that sets the peak current: the duty cycle is the setting. The pulse width stays fixed. The laser is the LaserTree LT-660030-SM-FC fibre-coupled module (660 nm, 31 mW at its rated 70 mA and 2.3 V, test report of
 2026-11-05; pin 1 LD+, pin 2 LD-; the report does not say whether its case is connected to a pin, so it should be mounted on plastic, not carbon-fibre filament, so that the case floats, until that is checked). The unmarked 650 nm diode used on the bench before it had its case tied to its cathode.
 The software limits the duty to 60 % (`LASER_MAX_DUTY_PERCENT` in `src/canary/hardware.py`), about 56 mA, below the module's 70 mA rating.
+The trigger firmware sets the PLUS width: 0.2 µs by default, and at most 1 µs from the web interface. The current pulse is about 0.7 µs longer than
+PLUS (see Bench results).
 
 Circuit (see `simulation/laser_driver.cir`):
 
@@ -22,7 +31,7 @@ Circuit (see `simulation/laser_driver.cir`):
   holds the line low when the PWM is off), C1 100 nF, then R8 10 kΩ and C4 100 nF.
 - An op-amp follower (LM358, DIP-8) buffers it; 470 Ω from its output feeds the base of Q1.
 - Q1 (small-power NPN, 0.8 A class such as a BC337) is the current sink: collector to the laser cathode, emitter through Re (two 10 Ω resistors in parallel, 5 Ω) to ground.
-  The current is about (base voltage − Vbe) / 5 Ω, so 100 % duty caps it even if software fails: about 0.2 A as built and measured (see Bench results; the simulation, with a higher model Vbe of 0.85 V, gives 0.18 A).
+  The current is about (base voltage − Vbe) / 5 Ω, so it cannot exceed that at 100 % duty: about 0.2 A as built and measured (see Bench results; the simulation, with a higher model Vbe of 0.85 V, gives 0.18 A).
 - Q4 inverts PLUS (4.7 kΩ base and collector resistors); Q3 pulls Q1's base to ground whenever PLUS is low, so the laser is off by default.
 - A Schottky diode across the laser protects it from reverse voltage; 100 µF and 100 nF decouple the 5 V at the board.
 
@@ -52,14 +61,15 @@ Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resisto
 
 ## Optional extra emitter resistors (higher peak current)
 
-R14 and R15 (10 Ω, flat like R4 and R9) are on the schematic and the board in parallel with R4 and R9, do-not-populate. With all four fitted the emitter resistance is
-2.5 Ω instead of 5 Ω, so the same control voltage gives about twice the current, which is the way to a higher peak current without a new layout. The 5 V
-supply limits how far this goes: the diode drops about 3.5 V at 0.4 A (extrapolated from the 2.7 V measured at 0.2 A), which leaves about 1.5 V for Q1 and the
-emitter resistance, so about 0.4 to 0.45 A is the most this circuit can pass from 5 V. Beyond that needs a higher supply voltage (the 9 V boost was removed from the camera-housing
-board), and the base resistor R3 (470 Ω) may also need a lower value. The two resistors are placed directly beside R9 on the board.
-The diode's rated and pulsed current are not known (unmarked; to be requested from the manufacturer), so the drive current is not to be raised before that is known.
+**Do not fit these with the laser module specified here:** they take the current further beyond its rating.
+
+R14 and R15 (10 Ω) are on the schematic and the board in parallel with R4 and R9, do-not-populate. With all four fitted the emitter resistance is
+2.5 Ω instead of 5 Ω, so the same control voltage gives about twice the current, for a different laser rated for it. From a 5 V supply about 0.4 to 0.45 A
+is the most this circuit can pass (calculated), and the base resistor R3 may need a lower value.
 
 ## Optional manual current set (trimmer in place of the PWM)
+
+**This bypasses the software limit:** the trimmer's full travel reaches about 200 mA, far above the laser module's 70 mA rating.
 
 R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296Y) and R13 (100 kΩ) are drawn on the schematic but are **not on the board**. They are built off the board (a small piece of
 stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omitted**:
@@ -73,6 +83,8 @@ stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omit
 - J3 is do-not-populate by default; the header is soldered in only when the option is used.
 
 ## Bench results (breadboard, 2026-10-20)
+
+These and the two sections after them were made before the laser module arrived, with a resistor or an earlier, unmarked 650 nm diode as the load.
 
 The circuit was built on a breadboard on the PB2 and driven into a resistor in place of the laser (20 Ω, then 10 Ω from duty 60 % upward), with D2 not fitted. The supply was the 5 V camera boost. The PWM
 (100 kHz, P1.36) was set through sysfs; PLUS was a PRU0 laser test firmware (30 µs pulses at 100 Hz). The current is the voltage across R4 and R9 in parallel (5 Ω) divided by 5 Ω;
@@ -121,8 +133,7 @@ its response is not linear in light, so the values show the trend, not a calibra
 - The light reading rises at every step up to 100 %, with no knee or droop; the last step rises a little less than the earlier ones. Extending the straight part of the curve back suggests the light starts near 6 mA, which
   is only a rough figure.
 - A faint red glow was visible at 100 % (about 200 mA, 0.3 % duty). No light was visible at 30 or 50 mA, where the average light is lower.
-- The peak current of about 200 mA at 100 % duty was accepted for this laser on 2026-10-20: the laser ran continuously at that current from a bench supply, where it got warm, and the pulsed duty cycle is
-  far lower. The 100 % duty setting is the hardware cap if software fails.
+- The peak current of about 200 mA at 100 % duty was accepted for that diode: it had run continuously at that current from a bench supply, where it got warm. This does not apply to the laser module.
 
 ## Bench results with the camera as the detector (2026-10-20)
 
@@ -152,16 +163,13 @@ The camera sensor (OV9281, 3 µm pixels, the bare fibre about 15 mm away, in a l
 - Up to 20 µs the signal is proportional to the pulse width (about 2.5 levels per µs), so the optical pulse follows the current pulse; the fall-off at 50 and 100 µs is the sensor's compression.
 - The light against current is zero near 15 mA by a straight line through the 30 and 57 mA points, a low threshold, and then bends over (partly sensor compression). The laser's frame-to-frame spread is about 0.5 % at 50 to 100 µs.
 - Gain raises the black level and the noise about as fast as the signal (the signal to noise falls from 48 to 29 between gain 0 and 100), so it is of little use; gain 0 is the default.
-- At 3 µs the spot centre is only about 6 levels above the background, too little for fringes of a few per cent of the beam to span a whole count, and a 9 mm collimated beam would spread the same light over about 60 times the area. Longer pulses give more (20 µs about +51). The laser's real output
-  is far below a 50 mW rating by these numbers (cause unknown; the manufacturer has been asked for the datasheet).
+- At 3 µs the spot centre is only about 6 levels above the background, too little for fringes of a few per cent of the beam to span a whole count, and a 9 mm collimated beam would spread the same light over about 60 times the area. Longer pulses give more (20 µs about +51).
 
 ## Not yet known
 
-- The simulation uses generic transistor and op-amp models and a diode fitted to the bench readings (2.1 V at 50 mA, 2.7 V at 0.2 A); the real parts, the
-  cable and the laser's own dynamics will differ. The breadboard checks into a resistor and with the laser diode are done (Bench results); the check with the cable is not.
-- The diode's rated current is unknown (the diode is unmarked). The cap of about 0.2 A (measured; the design aim was 0.18 A, from the LDR curve) is not a datasheet limit.
-- The PWM on P1.36 (EHRPWM2_A, `pwmchip1` on the PB2) is set through sysfs; its 3.3 V level and 100 kHz were checked on the scope (Bench results). The 3.3 V level is not a precision reference.
-- The firmware's PLUS pulse is 30 µs (a value from the earlier laser module); the 5 µs the design assumes needs a firmware change, and the current pulse is then about 5.7 µs.
+- The laser module's pulsed current rating: its test report gives none.
+- Whether the module's case is connected to one of its pins.
+- The simulation uses generic transistor and op-amp models and a diode fitted to the earlier bench diode, so the module's behaviour will differ.
 
 ## Looking at the simulation in KiCad
 
@@ -174,14 +182,12 @@ The camera sensor (OV9281, 3 µm pixels, the bare fibre about 15 mm away, in a l
 
 This schematic has no cable inductance and an ideal source, and the op-amp model's feedback is taken at the pin, so it gives slightly different currents than `simulation/run_sim.py` (81 mA against 76 mA at a PWM average of 1.98 V, duty 0.6).
 ERC reports only warnings: the ground symbol "0" and the label GND on one net (intended, the simulator needs node 0) and the flattened LM358 symbol not matching the library copy.
-The KiCad menu names above are from memory of recent versions and may differ slightly.
 
-## Board (draft layout)
+## Board
 
 `canary-laser-driver.kicad_pcb`: 100 × 28 mm, lying along the tube axis near the wall and held by its short ends, with a 2 mm keep-out strip at each end (no parts, tracks or
 copper) for the mounts to grip. The cable connector J1 and the laser connector J2 are at the cable-bulkhead end of the board (J2 just further in); the window end is the opposite end.
-Fit inside the laser housing (bore about 48 mm; the fibre connector's sleeve and the conical mount reach a radius of about 11 mm at the flange, widening towards the 25.4 mm lens at the
-window end; the 500 mm fibre is coiled gently against the tube wall in a length of the tube where the board is absent; the laser diode, 9 × 33 mm, sits on the opposite side of the tube from the board).
+The board sits in the printed laser frame (`hardware/mechanical/parts/housing-mounts/laser_cage.py`).
 Placement rule used: in the window-end 20 mm of the board, only low parts (about 3 mm or less: the flat resistors and D2) in the central ±6 mm strip; the tall parts (U1,
 transistors, C1 to C4 and J1 to J3) elsewhere, and any in that end only at the long edges. All 24 parts are placed with the resistors flat and the 100 µF capacitor lying on its side
 (`canary:CP_Radial_D5.0mm_P2.00mm_Lying`, leads bent down at the two pads). The placement was found by an automatic packer (no courtyard overlaps; wire length minimised) and the board was then routed by hand (+5V, ground, EM and CATH at 0.8 mm, the rest 0.25 mm; DRC reports no violations). The silkscreen carries the reference designators and the same name, revision and licence block as the camera board
