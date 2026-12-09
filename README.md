@@ -44,10 +44,18 @@ can build, study, improve and even sell devices based on them. The CANARY name
 tells people where an instrument comes from; the
 [trademark policy](TRADEMARKS.md) explains when your build can carry it.
 
-> **Status:** Work in progress. A prototype is built: the electronics, firmware
-> and web interface run on it, both housings have passed a vacuum test, and it has
-> had a first test in a tank and a first field test. The build and user guides are
-> still to come, and the designs may change.
+> **Status: work in progress.** A prototype is built and working. The step-by-step
+> build and user guides are not written yet, and the designs may change.
+>
+> - Both housings have passed a vacuum test.
+> - The instrument has had a first test in a tank and a first field test.
+> - It has **not** been depth tested.
+> - Measurements are not calibrated or validated. The on-board preview is for
+>   checking the optical path and looking through data. Processing for results is
+>   intended to use [PyOPIA](https://github.com/SINTEF/pyopia), directly or through
+>   [pyopia-gui](https://github.com/nimmo-smith-technologies/pyopia-gui) (a graphical
+>   interface) or [pyopia-web](https://nimmosmith.co.uk/pyopia-web/) (in a web
+>   browser, for quick looks).
 
 <img src="docs/images/canary-field-test.jpg" alt="CANARY submerged in a shallow rock pool" width="480">
 
