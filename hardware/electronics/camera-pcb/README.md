@@ -30,7 +30,7 @@ Footprints for bought parts are drawn from the vendors' drawings, cited in each 
 ## Parts and assembly
 
 Parts and suppliers are in the [bill of materials](../../../docs/bom.md). The pin assignments, connectors and the
-reasons for the component choices are in the [netlist and BOM draft](../netlist-and-bom-draft.md).
+reasons for the component choices are in the [netlist and design notes](../netlist-and-bom-draft.md).
 
 - The PocketBeagle 2 plugs face down onto two male headers, so its LEDs face away from the board.
 - The boost regulator (U1V11F5), the fuse and the test points are on the underside. The regulator is mounted with

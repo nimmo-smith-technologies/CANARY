@@ -28,8 +28,8 @@ EXTRA_LIB = None
 
 # Reconstruction settings shown in the page. The pixel size is the OV9281's; the wavelength is the laser's as drawn in
 # docs/diagrams/power-usb-architecture.drawio; the refractive index is that of water. The offset (air-equivalent
-# distance from the sensor to the front of the sample volume) is NOT known yet: 0 is a placeholder until it is
-# measured or taken from the housing, and it can be set in the page.
+# distance from the sensor to the front of the sample volume) is 0 until it has been measured (the Offset page, offset.py)
+# or set in the page.
 DEFAULTS = {"pixel_um": 3.0, "wavelength_nm": 660.0, "n": 1.33, "offset_mm": 0.0,
             "zmin": 0.0, "zmax": 50.0, "zstep": 0.5, "zero_width": 0, "zero_keep": 0.0}
 LIMITS = {"pixel_um": (0.5, 50.0), "wavelength_nm": (200.0, 1500.0), "n": (1.0, 2.0), "offset_mm": (0.0, 1000.0), "zero_width": (0, 200), "zero_keep": (0.0, 1.0),

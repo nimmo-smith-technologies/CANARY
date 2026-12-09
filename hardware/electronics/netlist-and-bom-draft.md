@@ -3,12 +3,12 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
 -->
 
-# Camera-housing PCB: netlist and BOM draft
+# Camera-housing PCB: netlist and design notes
 
-Status: draft of 2026-10-08, input to the KiCad schematic (#17) and layout (#18). It consolidates the
-requirements refresh on #16 (2026-10-07), the decisions made since, and data from vendor documents. Items
-marked **TBD** are open; items marked **unverified** have not been checked against a vendor document or on the
-bench. Design tool: KiCad 10.
+The requirements, netlist and component choices for the camera-housing board, written while it was designed
+(from 2026-10-08; requirements on #16) and kept as the record of the reasoning. Items marked **unverified** have not
+been checked against a vendor document or on the bench. The parts to buy are in the
+[bill of materials](../../docs/bom.md); the schematic is the authority on connections and values.
 
 ## 1. PocketBeagle 2 interface
 
@@ -67,7 +67,7 @@ P1.24 and P2.13 VSYS (board output). P2.26 NRESET is a candidate for breakout (s
 
 All wire connectors are JST PH (2.0 mm), vertical through-hole headers, with a different pin count per function so
 a plug cannot be fitted to the wrong socket; each is labelled on the silkscreen with its function and pin 1.
-Exact manufacturer part numbers are **TBD**.
+The headers are JST B2B-, B4B-, B5B- and B6B-PH-K (the battery uses solder pads).
 
 | Ref (draft) | Function | PH pins | Signals |
 |---|---|---|---|
@@ -101,10 +101,10 @@ Exact manufacturer part numbers are **TBD**.
 Passives:
 - SHDN pull-down 4.7 kΩ to GND (P2.06).
 - (Removed 2026-10-17: the 9 V boost enable pull-down R2.)
-- Laser PLUS pull-down: value **TBD** from bench measurement (open-circuit level, input current at 3.3 V, turn-on threshold).
+- Laser PLUS pull-down: R6, 10 kΩ.
 - BAT_TS: 10 kΩ to GND.
-- Battery sense: 100 kΩ / 100 kΩ divider (R4, R5) from VBAT to P1.19, plus a filter capacitor (C1, value **TBD**).
-- Dock sense (decision of 2026-10-16; R8 and R9 100 kΩ, filter capacitor C2): a 100 kΩ / 100 kΩ divider from the USB_5V net (the receiver output at P1.07) to P2.35 (AIN5), plus a filter capacitor (value **TBD**, as for the battery sense). No firmware-readable signal tells whether the board is docked otherwise: the netlist has no charger status line, and the battery voltage alone cannot show it (on the 2026-10-09 dock run, 3663 mV at +0.03 A net and 3576 mV at -0.13 A net, about 0.5 Ω, against the cell's spread with state of charge). The ADC's scale in the board's driver is 0.8057 mV per count (3.3 V full scale for 4096 counts), and the battery divider's midpoint already reaches 2.1 V at 4.2 V, so the same divider was expected to be within range: 5.04 V (the receiver's high state) about 2.5 V, 4.4 V (the low state on a running board) about 2.2 V, and an absent receiver 0 V. Measured on the first camera PCB (2026-10-24): with USB_5V at 4.33 V (low state, board running) the pin reads 0.94 V (1100 to 1160 counts), not 2.2 V; with the receiver absent it reads 0 V (6 counts). R8 and R9 each measure 100 kΩ with the PB2 removed, so the PB2 loads the pin by about 39 kΩ to ground (calculated; AIN5 is the PA20 pin of the PB2's ADC microcontroller, which is also its SWCLK pin; an internal pull-down there is not verified). Firmware (issue #24) is therefore to treat a reading above about 0.4 V at the pin (about 500 counts) as docked; the reading in the receiver's high state is not yet measured. A later board revision should use AIN1, AIN2 or AIN3 (P1.21, P1.23, P1.25) instead. The 200 kΩ load is about 25 µA at 5 V and only while the receiver is powered. P2.36 (AIN7) stays free.
+- Battery sense: 100 kΩ / 100 kΩ divider (R4, R5) from VBAT to P1.19, plus a filter capacitor (C1, 100 nF).
+- Dock sense (decision of 2026-10-16; R8 and R9 100 kΩ, filter capacitor C2): a 100 kΩ / 100 kΩ divider from the USB_5V net (the receiver output at P1.07) to P2.35 (AIN5), plus a filter capacitor (100 nF, as for the battery sense). No firmware-readable signal tells whether the board is docked otherwise: the netlist has no charger status line, and the battery voltage alone cannot show it (on the 2026-10-09 dock run, 3663 mV at +0.03 A net and 3576 mV at -0.13 A net, about 0.5 Ω, against the cell's spread with state of charge). The ADC's scale in the board's driver is 0.8057 mV per count (3.3 V full scale for 4096 counts), and the battery divider's midpoint already reaches 2.1 V at 4.2 V, so the same divider was expected to be within range: 5.04 V (the receiver's high state) about 2.5 V, 4.4 V (the low state on a running board) about 2.2 V, and an absent receiver 0 V. Measured on the first camera PCB (2026-10-24): with USB_5V at 4.33 V (low state, board running) the pin reads 0.94 V (1100 to 1160 counts), not 2.2 V; with the receiver absent it reads 0 V (6 counts). R8 and R9 each measure 100 kΩ with the PB2 removed, so the PB2 loads the pin by about 39 kΩ to ground (calculated; AIN5 is the PA20 pin of the PB2's ADC microcontroller, which is also its SWCLK pin; an internal pull-down there is not verified). Firmware (issue #24) is therefore to treat a reading above about 0.4 V at the pin (about 500 counts) as docked; the reading in the receiver's high state is not yet measured. A later board revision should use AIN1, AIN2 or AIN3 (P1.21, P1.23, P1.25) instead. The 200 kΩ load is about 25 µA at 5 V and only while the receiver is powered. P2.36 (AIN7) stays free.
 - Bulk capacitance at the 5 V boost input (C3): 100 µF 16 V aluminium electrolytic, radial, 5 mm diameter and 2.0 mm pitch (footprint `CP_Radial_D5.0mm_P2.00mm`; the kit's "5x11" is taken as diameter x length, to be confirmed on the part). Pololu recommends at least 33 µF close to the module input. C1 and C2 (the sense-divider filters) are 100 nF ceramic, 3 mm lead pitch (footprint `canary:C_Ceramic_P3.00mm`, measured on the kit's parts). C4 and C5 (9 V side) were removed. The DAC part and C6 were dropped on 2026-10-17 (PCF8591 no longer manufactured).
 - Test points (pads, 1.5 mm, on the underside in a block near the middle of the board, each labelled on the silkscreen with its full net name, not its reference): GND (TP1), VBAT (TP2), +5V_CAM (TP3), LASER_CTRL (J_LASER pin 5, TP4), VDD_3V3 (TP5) and LASER_PLUS (TP7). The GND test point is an edge-clip pad for a crocodile clip (`canary:TestPoint_Clip_Edge_5x3mm`, a 5 × 3 mm pad on each face joined by vias, on a long board edge). Moved from the top face on 2026-10-19; the clip pad added 2026-10-21. The PWR_BTN test point (TP6) was removed on 2026-10-21; P2.12 is reachable at the reed switch.
 - Off-state current contributions from vendor figures (not measured): PMIC about 15–22 µA; U1V11F5 under 100 µA
@@ -166,7 +166,6 @@ Still a placement consideration:
 
 - Laser (decision of 2026-10-17, for the unmarked bench diode): the diode is 650 nm, with its case tied to its cathode (grounded-cathode arrangement) and a forward voltage of about 1.9 V at 20 mA, 2.1 V at 50 mA, 2.3 V at 0.1 A and 2.7 V at 0.2 A (bench supply in current-limit mode); its rated current is unknown (unmarked). Output on an LDR flattened above about 0.1 A. A 5 V current-sink driver on a separate small board in the laser housing replaces the 8–28 V driver and the 9 V boost; the peak current is set by a PWM duty cycle on J_LASER pin 5 (filtered on the laser board) and the pulse by PLUS (the pulse width stays fixed). Bench measurements still needed: the diode's power against current (camera or power meter), the driver's pulse rise time against a resistor and then the diode, and the PLUS threshold. **Update 2026-11-13:** the module fitted is the LaserTree LT-660030-SM-FC: 660 nm, 31 mW at its rated 70 mA and 2.3 V, FC/APC, pin 1 LD+ and pin 2 LD- (test report of 2026-11-05); the report gives no maximum or pulsed current and does not say whether the case is connected to a pin.
 - Dock sense: with no receiver connected and the PB2 running on the battery the pin reads 0 V (6 counts, first camera PCB, 2026-10-24), so the board does not back-feed USB_5V in that case. The maximum voltage the ADC pin tolerates is not checked against a vendor document (the 3.3 V full scale is the driver's reported scale); with this divider at most about 1.1 V is expected at the pin.
-- Choices: the J_LASER and other JST part numbers, and #26. Values set from the Pi Hut resistor, ceramic and electrolytic kits (2026-10-18): R6 10 kΩ, C1 and C2 100 nF, C3 100 µF 16 V. J7 (the PWM/EN jumper) and R7 (the EN pull-down) were dropped on 2026-10-18. Still to check: the PWM output on P1.36 with a scope, and the PWM permissions after a reboot (the canary user could export and drive the channel on 2026-10-17 without root).
-  capacitor value, the bulk capacitor parts and footprints, the J_LASER and other JST part numbers, and #26.
+- Values from the resistor, ceramic and electrolytic kits (2026-10-18): R6 10 kΩ, C1 and C2 100 nF, C3 100 µF 16 V. J7 (a PWM/EN jumper) and R7 (the EN pull-down) were dropped.
 - Mechanical checks: PH header height, wire-bend space under the PH connectors against the battery, dongle clearance over
   C1, the underside clearance of the flat-mounted fuse against the PB2 header pin tails.

@@ -7,8 +7,7 @@ power the camera, start the PRU trigger, read one triggered frame, and put
 everything back as it was.
 
 Only the camera supply (the 5 V boost) and the camera FSIN trigger are used. The
-laser's 9 V boost is never enabled here, so the image is not illuminated by the
-laser; that stays held until the laser safety precautions are in place (#11).
+laser current stays at zero, so the image is not illuminated by the laser.
 """
 import time
 

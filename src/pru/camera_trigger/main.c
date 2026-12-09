@@ -2,9 +2,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
  *
- * PRU0 camera FSIN trigger test (issue #12): generates a repeating pulse
- * on P2.04 (PRU0 GPO bit 9) for oscilloscope verification, ahead of
- * driving the camera's actual F (FSIN) pin. Arducam's OV9281 trigger
+ * PRU0 camera and laser trigger (issue #12): drives the camera's FSIN input
+ * with a repeating pulse on P2.04 (PRU0 GPO bit 9). Arducam's OV9281 trigger
  * docs specify a minimum 2us pulse width — this uses 10us for margin.
  *
  * Iteration counts use the same calibrated 40ns/iteration constant
@@ -13,8 +12,8 @@
  *
  * It also pulses the laser driver's PLUS input (P2.02, PRU0 GPO bit 8) once per frame, LASER_OFFSET_NS after the FSIN
  * rising edge and LASER_PULSE_NS wide. The laser only emits if the camera boost is on and the current-set PWM (P1.36)
- * is above zero (hardware.py), so with the PWM at zero the pulses do nothing. The offset is a starting value, not yet
- * matched to the camera's exposure window. Both can be changed without rebuilding: they are the values in `laser_params`
+ * is above zero (hardware.py), so with the PWM at zero the pulses do nothing. The default offset is in the middle of the
+ * camera's exposure window at the minimum exposure. Both can be changed without rebuilding: they are the values in `laser_params`
  * below, which hardware.py patches into a copy of the firmware image (found by the two marker words) before loading it
  * (the Makefile can also override the defaults with -D). The firmware keeps the values inside safe limits whatever it is
  * given: the pulse is at most 100 us wide and ends well before the next trigger.

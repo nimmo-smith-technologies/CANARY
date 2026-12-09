@@ -77,7 +77,7 @@ The camera's own cable is trimmed to length and fitted with a 5-pin JST PH conne
 | Laser driver PCB | [`hardware/electronics/laser-driver/`](../hardware/electronics/laser-driver/) |
 
 Components, with values and references: [laser driver parts list](../hardware/electronics/laser-driver/parts-list.md)
-and [netlist and BOM draft](../hardware/electronics/netlist-and-bom-draft.md).
+and [netlist and design notes](../hardware/electronics/netlist-and-bom-draft.md).
 
 | Part | Part number | Supplier | Qty |
 |---|---|---|---|

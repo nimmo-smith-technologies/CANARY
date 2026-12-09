@@ -10,9 +10,13 @@ GPL-3.0-or-later (see [../LICENSING.md](../LICENSING.md)).
 
 ## Layout
 
-- `pru/` — PRU firmware
-- `canary/` — application code running on the A53 cores (mode state
-  machine, acquisition loop, web interface)
+- `pru/` — PRU firmware (camera and laser trigger, and the laser parking firmware)
+- `canary/` — application code running on the A53 cores (acquisition loop, web
+  interface), its tests and bench tools
+- `acquisition/`, `console/`, `data/`, `leds/`, `power/`, `rtc/`, `system/`,
+  `web/`, `wifi/` — services, device-tree overlays and their installers, run by
+  `provision.sh`
+- `image/` — builds a [prepared microSD card](image/README.md) that provisions itself
 - `scripts/` — development tooling (not deployed to the board)
 
 ## Build
@@ -33,7 +37,7 @@ the USB tether instead, which is at 192.168.7.2 when the board boots its
 
 ## Provisioning
 
-On a freshly-flashed board, after deploying, run once on the board:
+A [prepared card](image/README.md) does this by itself. On a freshly-flashed board, after deploying, run once on the board:
 
 ```bash
 sudo ~/canary-src/provision.sh
@@ -50,8 +54,9 @@ the low-battery monitor with its power-off permission (settings and ADC
 calibration in `/etc/canary/battery.conf`), and system settings (10 s
 service stop timeout, unused stock services disabled, PMIC power-off hook, the
 system ID and hostname service, the web interface service with nginx in front of
-it on port 80, the data store and its read-only SFTP account).
-It is safe to re-run.
+it on port 80, the data store and its read-only SFTP account), the status LEDs,
+a boot menu with only the two CANARY entries, and removal of unused stock
+packages. It is safe to re-run.
 
 ### RTL8188EUS dongle (USB ID 0bda:8179)
 
@@ -77,13 +82,15 @@ After a kernel update the module must be replaced by one built for the new kerne
 
 The instrument's web interface (issue #27) is at `http://canary-22e5.local/` (with
 the unit's own suffix), or `http://192.168.4.1/` when the name does not resolve. It
-has four pages, linked under the logo. **Status** is read-only: the system ID, time, battery, the board temperature (the DS3231 RTC on the
+has four pages, linked under the logo. **Status** shows the system ID, time, battery, the board temperature (the DS3231 RTC on the
 underside of the PCB, so it follows the board and not the cell or the air; read at all times and coloured green below 40 °C, amber from 40 °C and red from 50 °C), storage, absolute pressure,
-temperature (the external sensor, not read while the camera is running), acquisition state and WiFi. **Preview** takes a triggered image or shows a
+temperature (the external sensor, not read while the camera is running), acquisition state and WiFi, and starts and stops sampling. **Preview** takes a triggered image or shows a
 recorded frame and reconstructs it one plane at a time (see Preview below); a captured image is a PNG
 with the frame metadata embedded. **Data** lists the recorded runs and downloads or
-deletes them (see Data store and downloads). **Config** holds every control, in this order: Power (shutdown, below), Sampling
-(start and stop at one of four rates), Sampling at boot, Clock (set from the device in use) and WiFi settings (name and passphrase).
+deletes them (see Data store and downloads). **Config** holds the settings, in this order: Power (shutdown, below), Sampling
+rate (one of four), Sampling at boot, Image information (refractive index, path length, station ID and note), Laser and camera,
+Temperature limit while docked, Clock (set from the device in use), WiFi settings (name and passphrase), and links to the
+Collimation and Offset pages.
 There is no login: the WiFi passphrase
 is the only protection.
 
@@ -132,7 +139,7 @@ requested during an acquisition is refused (HTTP 409), and an acquisition
 started during a capture exits with status 4. While acquiring, the page shows
 the acquisition's own state, which it publishes to
 `/dev/shm/canary-acquisition.json`. A capture uses the camera supply and the
-camera trigger only; the laser's 9 V boost is not enabled, so the image is not
+camera trigger only; the laser current stays at zero, so the image is not
 laser-illuminated.
 
 ### Laser safe state
@@ -257,8 +264,8 @@ for a frame without a value, or for the live camera).
 
 ### Sampling
 
-The Config page's Sampling section starts and stops sampling at one of four rates, 5, 1, 0.5 or 0.1 Hz (issue #31), and shows
-how long the free space lasts at each. It runs `canary/acquisition.py --rate N` as a systemd service (`canary-acquisition@N`,
+The Status page starts and stops sampling at the rate set on the Config page, 5, 1, 0.5 or 0.1 Hz (issue #31), and shows
+how long the free space lasts. It runs `canary/acquisition.py --rate N` as a systemd service (`canary-acquisition@N`,
 `acquisition/canary-acquisition@.service`, installed by `acquisition/install.sh` and not enabled at boot) that survives a
 restart of the web interface and stops cleanly on SIGTERM; a polkit rule in `web/49-canary-services.rules` lets the canary
 user start and stop only those four instances. A run started by hand shows as running but is stopped where it was started.
@@ -269,6 +276,17 @@ The PRU trigger period is a compile-time constant, so there is one firmware per 
 **The camera delivers no frames once its trigger period passes about 5 s** (bench test 2026-10-16: 5 s works; 6, 7, 7.5 and
 10 s give none), so 0.1 Hz is every fifth frame of the 0.5 Hz trigger (`--keep-every`). Frame intervals measured on the board
 over a run at each rate: 5 Hz mean 0.1997 s (sd 4 ms), 1 Hz 0.9999 s (sd 6 ms), 0.5 Hz 1.9992 s (sd 4 ms), 0.1 Hz 9.996 s.
+
+### Collimation
+
+The Collimate page (`/collimate`, from the Collimation card on the Config page; `web/collimate.py`, `collimation.py`) checks and sets the
+focus of the collimator. It needs the flange trough with its two-slit target and flange wedges
+([printed bench tools](../hardware/mechanical/exports/print/README.md)): the laser flange in groove 0 and the camera flange in the
+groove chosen on the page, both without their windows and tubes. For each target groove, start the live preview, align the slits to the
+two marked lines and press Measure: 20 frames are averaged and the slit pattern fitted (under a minute on the board). Two or more
+positions give how far the fibre is from the focus and how many turns of the collimator's screws to apply (0.5 mm a turn; clockwise
+moves the fibre towards the lens). After turning them, measure the far position again until the result reads collimated. A report can
+be saved and opened again. The limits for "collimated" and the fit-quality thresholds are starting values.
 
 ### Offset
 
@@ -356,10 +374,12 @@ installed by `src/power/install.sh`); otherwise it says it is not set up. Nothin
 
 ### Image trim
 
-`system/trim.sh` (run by `system/install.sh`; `DRY_RUN=1 ./trim.sh` shows what it would do without root, and `untrim.sh`
-undoes it) applies the safe items of the image audit (issue #38): the journal is capped at 200 MB, LLMNR is turned off, Cockpit,
-gpsd, Bluetooth, unattended upgrades, the apt, dpkg and man-db timers and the e2scrub units are disabled (nothing is
-uninstalled), and the default target is multi-user. The boot entries, packages, ufw and `bb-usb-gadgets` are left alone.
+Provisioning removes what the instrument does not use from the stock image (issue #38). `system/trim.sh` (run by
+`system/install.sh`; `DRY_RUN=1 ./trim.sh` shows what it would do without root, and `untrim.sh` undoes it) caps the journal at
+200 MB, turns LLMNR off, disables unused services and timers (among them Cockpit, gpsd, Bluetooth, unattended upgrades and the
+firewall), skips the USB gadget services in the WiFi boot entry and makes multi-user the default target. `system/tidy-boot.py`
+leaves only the two CANARY boot entries, and `system/purge-packages.sh` uninstalls the packages listed in
+`system/packages-purge.txt`.
 
 ## Data store and downloads
 
@@ -390,11 +410,12 @@ Data is fetched over WiFi, two ways:
   and sees only `/srv/canary` (the data is in `/data`). `data/install.sh` creates it and sets its
   password to a documented default, the same as the WiFi default, because the data is not
   confidential; set `CANARY_DATA_PASSWORD` when first running the installer to use another.
+  `rsync` and `scp` over SSH as the canary user also work.
 
 **Frame integrity.** Each frame carries its own metadata and SHA-256 in the TIFF
 `ImageDescription` tag, so a file stays checkable wherever it is copied:
-`seq=..;unix_ts=..;rate_hz=..;pixel_um=..;pressure_dbar=..;temperature_c=..;sensor_age_s=..;system_id=..;sha256=<hex>`
-(time, rate, the sensor's pixel pitch in micrometres, pressure, temperature and the system ID, `NA` where unavailable). From a run started after 2026-11-15 the image information set on the Config page is also in it: `refractive_index=` (of the sample medium: 1.00 for air, 1.33 for water), `path_length_mm=` (the distance between the window faces: the gap of the spine fitted, 50, 25 or 12.5 mm, chosen on the Config page; it and the index are also shown in the Status page's Sampling panel), and `station_id=` and `note=` when set; the Preview page takes the refractive index from the frames of a run, the path length as the deepest plane (its depth slider's maximum), and the offset as its offset setting (`offset_mm=`, present once measured: see Offset). The TIFF
+`seq=..;unix_ts=..;rate_hz=..;pixel_um=..;laser_duty_pct=..;laser_pulse_us=..;laser_offset_us=..;exposure_us=..;gain=..;pressure_dbar=..;temperature_c=..;sensor_age_s=..;system_id=..;orientation=rot180;sha256=<hex>`
+(time, rate, the sensor's pixel pitch in micrometres, laser and camera settings, pressure, temperature and the system ID, `NA` where unavailable). From a run started after 2026-11-15 the image information set on the Config page is also in it: `refractive_index=` (of the sample medium: 1.00 for air, 1.33 for water), `path_length_mm=` (the distance between the window faces: the gap of the spine fitted, 50, 25 or 12.5 mm, chosen on the Config page; it and the index are also shown in the Status page's Sampling panel), and `station_id=` and `note=` when set; the Preview page takes the refractive index from the frames of a run, the path length as the deepest plane (its depth slider's maximum), and the offset as its offset setting (`offset_mm=`, present once measured: see Offset). The TIFF
 resolution tags carry the same pixel pitch (pixels per centimetre); a captured PNG has it in a `pHYs` chunk and in its text. Files
 recorded before this was added have no `pixel_um` and their resolution tags say 72 per inch, which is not the sensor's. The hash covers the pixels followed by the text
 before `;sha256=`, so damage to any of them is detected. Baseline TIFF has no checksum of its own and readers ignore the
@@ -404,8 +425,6 @@ reports gaps in the sequence numbers:
 ```
 python3 canary/tools/verify_frames.py [-v] <run folder | run.zip | frame.tiff> ...
 ```
-  `rsync` and `scp` over SSH as the canary user also work.
-
 ## Discharge test
 
 `canary/tools/discharge_test.py LOG.csv` runs the acquisition loop (camera streaming, frames discarded) on battery and logs a CSV row every 10 s: battery
@@ -419,19 +438,17 @@ console or a detached session, since WiFi does not work on battery alone.
 
 ## Storage guard
 
-A frame is an uncompressed TIFF of about 1.02 MB, so 5 Hz fills the card at about
-5 MB/s (18 GB an hour). `canary/acquisition.py` keeps a reserve of free space for the
+A frame is an uncompressed TIFF of about 0.92 MB, so 5 Hz fills the card at about
+4.6 MB/s (17 GB an hour). `canary/acquisition.py` keeps a reserve of free space for the
 rest of the system (logs, the journal, deploys): `--min-free-mb`, default 1024. It does
 not start when less than one frame fits above the reserve, and it stops cleanly one
 check (2 s of frames) before the free space would go below it, with exit status 5 and a
 `storage:` line in `events.log`. A write that fails with "no space left on device" ends
 the run the same way. The check uses the size of the frames actually written.
 
-The web page shows what the free space holds: the number of images, the run time at
-5 Hz, and the run time at the other planned rates (5, 1, 0.5 and 0.1 Hz, issue #31). While
-acquiring it shows the run's own figures and the time left. The arithmetic is in
-`canary/storage.py`, shared by the guard and the page. Until the sampling rate is
-selectable (#31) the page uses 5 Hz as the selected rate when nothing is running.
+The web page shows what the free space holds: the number of images and the run time at
+the selected sampling rate. While acquiring it shows the run's own figures and the time
+left. The arithmetic is in `canary/storage.py`, shared by the guard and the page.
 
 ## System identity
 
