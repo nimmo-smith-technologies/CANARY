@@ -97,5 +97,13 @@ instruments rather than custom builds.
 
 ---
 
+## Amendments
+
+**9 December 2026 — tube material and size.** The tubes are cast acrylic, not
+aluminium (see [ADR 0002](0002-2026-09-11-acrylic-housing-material.md)). Both
+housings use the 2-inch size.
+
+---
+
 *This record is part of the CANARY design decision log. See `docs/decisions/`
 for the full index.*
