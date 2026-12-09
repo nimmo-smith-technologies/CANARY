@@ -11,6 +11,9 @@ put on with the same orientation about the tube (the cable pass is on the same s
           turning), its shoulder on the pocket's floor; the thread passes through the floor and the boss. A flat washer and the nut draw on the boss's end face; more nuts go on the thread. The bolts do not carry the instrument:
           the weight on them is the ballast's, and, standing, the instrument's, through the clamp's wall.
   cable   one boss and hole, 45 degrees from the vertical towards +X, as the lifting clamp's: the external cable runs along the tube through it.
+  lift    BALLAST_LIFT=1 adds the lifting clamp's line boss at the TOP (a 6 mm hole along the tube, for a line up to 5 mm, the same boss as lifting_clamp.py's) so that one clamp both carries the ballast and is the lift point,
+          and moves the ears and the split to the side opposite the cable pass (the -X side, the M3 screw along Y), off the top, where the line's pull comes. Two of these on the housings serve a hand-lowered or towed
+          instrument (no separate lifting clamp). The line's pull is carried by the grip of the ring on the tube (as the lifting clamp's); the ballast hangs from the bosses below.
   size    M12 (default) or M10 (BALLAST_BOLT=M10): the hexagon and the hole follow. BALLAST_ANGLE (default 30) is the pair's angle from the bottom; BALLAST_LAYOUT is pair or single; BALLAST_LEN is the bolt's length under the head
           (default 40 for M12, 40 for M10), used for the reference hardware and the stance figures only.
 
@@ -18,7 +21,7 @@ Frame: as lifting_clamp.py. Z is the tube's axis (0 at the ring's lower face, th
 
 Run:  flatpak run --filesystem=<repo> --env=SPACER_DIR=<this folder> --command=freecadcmd org.freecad.FreeCAD ballast_clamp.py
 Writes ballast_clamp[suffix].FCStd (the clamp, the tube and the reference bolts, washers and nuts) and ../../exports/stl/housing-spacer/ballast_clamp[suffix].stl, and prints the checks. The suffix names a non-default
-layout (_M10, _single, _35deg).
+layout (_M10, _single, _35deg, _lift).
 """
 import math
 import os
@@ -34,12 +37,14 @@ OUT_STL = os.path.normpath(os.path.join(HERE, "..", "..", "exports", "stl", "hou
 BOLT = os.environ.get("BALLAST_BOLT", "M12")
 LAYOUT = os.environ.get("BALLAST_LAYOUT", "pair")
 ANGLE = float(os.environ.get("BALLAST_ANGLE", "30"))
+LIFT = os.environ.get("BALLAST_LIFT", "0") not in ("", "0")
+SPLIT_ROT = 90.0 if LIFT else 0.0   # the ears, split and screw are built at the top and turned by this (about Z): to the -X side in the lift variant
 HARDWARE = {   # nominal ISO 4017 head and ISO 4032 nut, ISO 7089 flat washer
     "M12": dict(d=12.0, af=18.0, k=7.5, hole=12.5, washer_id=13.0, washer_od=24.0, washer_t=2.5, nut_m=10.8, spring_t=3.0),
     "M10": dict(d=10.0, af=16.0, k=6.4, hole=10.5, washer_id=10.5, washer_od=20.0, washer_t=2.0, nut_m=8.4, spring_t=2.5),
 }[BOLT]
 LEN = float(os.environ.get("BALLAST_LEN", "40"))
-SUFFIX = ("" if BOLT == "M12" else "_" + BOLT) + ("" if LAYOUT == "pair" else "_" + LAYOUT) + ("" if abs(ANGLE - 30.0) < 1e-6 or LAYOUT != "pair" else "_%gdeg" % ANGLE)
+SUFFIX = ("" if BOLT == "M12" else "_" + BOLT) + ("" if LAYOUT == "pair" else "_" + LAYOUT) + ("" if abs(ANGLE - 30.0) < 1e-6 or LAYOUT != "pair" else "_%gdeg" % ANGLE) + ("_lift" if LIFT else "")
 
 TUBE_R = 29.0                       # the acrylic tube's outer radius (as lifting_clamp.py)
 BORE_R = TUBE_R + 0.2
@@ -56,6 +61,8 @@ CABLE_ANGLE = 45.0                  # from +X towards +Y: 45 degrees from the ve
 LINE_D = 6.0
 LINE_R_CENTRE = BORE_R + 0.5
 BOSS_R = LINE_D + 1.0
+LINE_ANGLE = 90.0                   # the lift variant's line boss, at the top (+Y)
+CHAMFER_HOLE = 1.0                  # 45 degrees at both ends of the line hole
 POCKET_CLEAR = 0.4                  # added to the hexagon's width across flats
 HEAD_CLEAR = 0.7                    # the pocket is this much deeper than the head: the head's top stands clear of the tube
 FLOOR_T = 4.0                       # the boss behind the pocket's floor
@@ -90,6 +97,20 @@ def place(shape, a_deg):
     return s
 
 
+def turn(shape):
+    """A shape built in the 'split at the top' frame, turned to where the split is (SPLIT_ROT about Z)."""
+    s = shape.copy()
+    if SPLIT_ROT:
+        s.rotate(V(0, 0, 0), V(0, 0, 1), SPLIT_ROT)
+    return s
+
+
+def unturn_pt(p):
+    """A point of the finished shape in the frame where the split is at the top."""
+    a = math.radians(-SPLIT_ROT)
+    return V(p.x * math.cos(a) - p.y * math.sin(a), p.x * math.sin(a) + p.y * math.cos(a), p.z)
+
+
 def bolt_angles():
     return (270.0 - ANGLE, 270.0 + ANGLE) if LAYOUT == "pair" else (270.0,)
 
@@ -111,10 +132,11 @@ def chamfer_outside(c):
     dirs = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in bolt_angles()]
     for e in c.Edges:
         pts = [v.Point for v in e.Vertexes]
+        upts = [unturn_pt(p) for p in pts]
         bb = e.BoundBox
         if bb.ZLength < 1e-6 and (abs(bb.ZMin) < 1e-6 or abs(bb.ZMin - W) < 1e-6):
             add(e)                                                                        # the outline of the lower and upper faces
-        elif len(pts) == 2 and bb.ZLength > W - 1e-3 and all(abs(p.y - (OUT_R + EAR_UP)) < 1e-6 and abs(abs(p.x) - EAR_X1) < 1e-6 for p in pts):
+        elif len(pts) == 2 and bb.ZLength > W - 1e-3 and all(abs(p.y - (OUT_R + EAR_UP)) < 1e-6 and abs(abs(p.x) - EAR_X1) < 1e-6 for p in upts):
             add(e)                                                                        # an ear's outer top edge
         elif any(all(abs(p.x * nx + p.y * ny - END_R) < 1e-4 for p in pts) and (len(pts) == 1 or bb.ZLength > 1e-6 or abs(bb.ZMin) > 1e-6) for nx, ny in dirs):
             add(e)                                                                        # the edge of a boss's end face
@@ -134,7 +156,10 @@ def make_clamp():
     ring = cyl_z(OUT_R, 0, 0, 0.0, W)
     ca = math.radians(CABLE_ANGLE)
     cable_boss = cyl_z(BOSS_R, LINE_R_CENTRE * math.cos(ca), LINE_R_CENTRE * math.sin(ca), 0.0, W)
-    ears = [box(x0, x1, BORE_R + 1.0, OUT_R + EAR_UP, 0.0, W) for x0, x1 in ((EAR_X0, EAR_X1), (-EAR_X1, -EAR_X0))]
+    ears = [turn(box(x0, x1, BORE_R + 1.0, OUT_R + EAR_UP, 0.0, W)) for x0, x1 in ((EAR_X0, EAR_X1), (-EAR_X1, -EAR_X0))]
+    if LIFT:
+        la = math.radians(LINE_ANGLE)
+        ears.append(cyl_z(BOSS_R, LINE_R_CENTRE * math.cos(la), LINE_R_CENTRE * math.sin(la), 0.0, W))     # the line boss (fused with the ears: both are outside bodies)
     clip = box(-200.0, 200.0, -200.0, 200.0, 0.0, W)
     bosses = [place(Part.makeCylinder(BOLT_BOSS_R, END_R - (OUT_R - 6.0), V(0, 0, OUT_R - 6.0), V(0, 0, 1)), a).common(clip) for a in bolt_angles()]
     c = ring.fuse([cable_boss] + ears + bosses).removeSplitter()
@@ -142,14 +167,19 @@ def make_clamp():
     c = c.cut(cyl_z(BORE_R, 0, 0))
     hx, hy = LINE_R_CENTRE * math.cos(ca), LINE_R_CENTRE * math.sin(ca)
     c = c.cut(cyl_z(LINE_D / 2.0, hx, hy))                                              # the cable's hole (square-edged)
-    c = c.cut(box(-SPLIT / 2.0, SPLIT / 2.0, BORE_R - 0.5, OUT_R + EAR_UP + 1.0, -1.0, W + 1.0))   # the split, at the top
+    if LIFT:
+        lx, ly = LINE_R_CENTRE * math.cos(math.radians(LINE_ANGLE)), LINE_R_CENTRE * math.sin(math.radians(LINE_ANGLE))
+        c = c.cut(cyl_z(LINE_D / 2.0, lx, ly))                                          # the line's hole, along the tube
+        for z0, dz in ((-0.1, 1.0), (W + 0.1, -1.0)):                                   # 45 degree chamfers at both ends
+            c = c.cut(Part.makeCone(LINE_D / 2.0 + CHAMFER_HOLE + 0.1, LINE_D / 2.0, CHAMFER_HOLE + 0.1, V(lx, ly, z0), V(0, 0, dz)))
+    c = c.cut(turn(box(-SPLIT / 2.0, SPLIT / 2.0, BORE_R - 0.5, OUT_R + EAR_UP + 1.0, -1.0, W + 1.0)))   # the split, at the top (or the -X side)
     ys, zs, out = SCREW_Y, W / 2.0, 6.0
-    c = c.cut(Part.makeCylinder(M3_CLEAR / 2.0, 2 * (EAR_X1 + out), V(-EAR_X1 - out, ys, zs), V(1, 0, 0)))
-    c = c.cut(Part.makeCylinder(HEAD_R, HEAD_DEPTH + out, V(-EAR_X1 - out, ys, zs), V(1, 0, 0)))
+    c = c.cut(turn(Part.makeCylinder(M3_CLEAR / 2.0, 2 * (EAR_X1 + out), V(-EAR_X1 - out, ys, zs), V(1, 0, 0))))
+    c = c.cut(turn(Part.makeCylinder(HEAD_R, HEAD_DEPTH + out, V(-EAR_X1 - out, ys, zs), V(1, 0, 0))))
     ang = [math.radians(30.0 + 60.0 * i) for i in range(6)]                           # the M3 nut's pocket, open outwards, a flat towards the tube
     rr = NUT_AF / math.sqrt(3.0)
     pts = [V(EAR_X1 - NUT_T, ys + rr * math.cos(a), zs + rr * math.sin(a)) for a in ang]
-    c = c.cut(Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(NUT_T + out, 0, 0)))
+    c = c.cut(turn(Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(NUT_T + out, 0, 0))))
     for a in bolt_angles():                                                             # the head's pocket (open to the bore) and the thread's hole
         c = c.cut(place(hex_prism(POCKET_AF, BORE_R - POCKET_IN, FLOOR_R), a))
         c = c.cut(place(Part.makeCylinder(HARDWARE["hole"] / 2.0, END_R + 1.0 - (FLOOR_R - 0.1), V(0, 0, FLOOR_R - 0.1), V(0, 0, 1)), a))
