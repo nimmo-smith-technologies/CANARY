@@ -13,6 +13,8 @@ climate change" ([Richardson, 2008](https://academic.oup.com/icesjms/article/65/
 
 **An open-source holographic particle sensor for accessible ocean monitoring.**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24990310.svg)](https://doi.org/10.5281/zenodo.24990310)
+
 <img src="docs/images/canary-instrument.jpg" alt="The CANARY instrument resting on a rock beside a rock pool: two clear tubes joined by a short open section" width="720">
 
 **A compact, self-contained, hand-deployable instrument of about 1 kg, low-cost,

@@ -11,6 +11,7 @@ abstract: >-
 type: software
 version: 0.1.0
 date-released: "2026-12-09"
+doi: 10.5281/zenodo.24990310
 authors:
   - given-names: Alex
     family-names: Nimmo-Smith
