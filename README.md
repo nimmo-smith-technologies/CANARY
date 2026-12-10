@@ -113,7 +113,11 @@ for working safely and for complying with the law where they are.**
   pulses are calculated to be below the Class 1 limit; this has not been checked
   by measurement or formal classification. There is no hardware interlock: the
   limits on laser output are set in software, and a fault could leave the laser
-  on continuously, where direct or reflected light can injure eyes. The beam
+  on continuously, where direct or reflected light can injure eyes. A revision
+  of the laser driver board that adds hardware limits on pulse width, average
+  duty and peak current is under development
+  ([#50](https://github.com/nimmo-smith-technologies/CANARY/issues/50)); the
+  present board relies on software for these limits. The beam
   crosses the open gap between the two housings. Never look into the beam or put
   reflective objects in it, and keep the laser housing closed while the
   instrument is powered. The instrument must be kept switched off during any
