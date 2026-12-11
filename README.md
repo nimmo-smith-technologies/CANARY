@@ -79,6 +79,22 @@ shrimp (_Artemia salina_) nauplius, recorded in the lab.*
 See [LICENSING.md](LICENSING.md) for how the three licences fit together, and
 [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to get involved.
 
+## CANARY-explorer
+
+[CANARY-explorer](https://github.com/nimmo-smith-technologies/CANARY-explorer) is a
+free, open-source (`AGPL-3.0-or-later`) viewer for the data CANARY records (folders of
+TIFF frames with an `events.log`). It provides the Preview page for data on a computer or mobile device:
+step through frames, reconstruct one depth plane at a time, zoom, show a grid, measure
+and save a view.
+
+- Offline zips for Linux x86_64, Windows x86_64 and macOS arm64 are on the
+  [latest release](https://github.com/nimmo-smith-technologies/CANARY-explorer/releases/latest).
+- The same viewer runs in a browser at
+  [nimmosmith.co.uk/CANARY-explorer](https://nimmosmith.co.uk/CANARY-explorer/). It works
+  offline and installs as a home-screen app.
+- [Sample data](https://github.com/nimmo-smith-technologies/CANARY-explorer/releases/tag/sample-data)
+  (`CC-BY-SA-4.0`) is available for trying it.
+
 ## Getting started
 
 A step-by-step build guide will be added shortly. Meanwhile, these cover the parts
