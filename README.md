@@ -15,6 +15,11 @@ climate change" ([Richardson, 2008](https://academic.oup.com/icesjms/article/65/
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24990310.svg)](https://doi.org/10.5281/zenodo.24990310)
 
+<a href="https://certification.oshwa.org/uk000095.html"><img src="docs/images/certification-mark-UK000095-wide.svg" alt="OSHWA certification mark, UK000095" width="240"></a>
+
+CANARY version 0.1 is certified open source hardware: OSHWA UID
+[UK000095](https://certification.oshwa.org/uk000095.html).
+
 <img src="docs/images/canary-instrument.jpg" alt="The CANARY instrument resting on a rock beside a rock pool: two clear tubes joined by a short open section" width="720">
 
 **A compact, self-contained, hand-deployable instrument of about 1 kg, low-cost,
@@ -150,9 +155,10 @@ for working safely and for complying with the law where they are.**
   with care.
 
 The designs have not been assessed, classified or certified to any safety
-standard, and CANARY is not a certified product. Everything here is provided
-as is, without warranty and without liability, as set out in the
-[licences](LICENSING.md).
+standard, and CANARY is not a safety-certified product. The OSHWA certification
+concerns open-source publication and licensing, not safety or performance.
+Everything here is provided as is, without warranty and without liability, as
+set out in the [licences](LICENSING.md).
 
 ## Licensing
 
