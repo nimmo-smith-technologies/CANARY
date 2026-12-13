@@ -82,6 +82,8 @@ BAT_CHAMFER = 0.75                         # the fill in the corner between the 
 POCKET_DEEPER = 1.0                        # the plug pockets' floors are this much lower (clearance to the connectors, from the trial fit)
 POCKET_FAR_EXTRA = {"J4 laser": 2.5, "J6 Celsius": 2.5}   # the pockets' far walls (towards the camera) moved this far on, to aid assembly
 NO_CHANNEL = ("J6 Celsius",)                # no cable channel for these plugs (the wires are flexible enough)
+NEAR_EXTRA = {"J2 receiver": 5.0}          # the pocket's and the channel's walls towards the bulkhead moved this far on: plenty of room for a 3-pin plug (2 mm wider than the 2-pin one)
+PLUG_GROW = {"J2 receiver": 2.0}           # the 3-pin plug's extra width towards the bulkhead, for the checks
 LIP_GROW = 1.0                             # the camera-end lips grow by this, diagonally from the PCB's corners (the lip's diagonal edge is moved in 1 mm)
 DETENT_R, DETENT_H, DETENT_AHEAD = 1.2, 0.8, 1.5     # the rounded stop in each cage groove: sphere radius, how far it stands out of the groove's deep wall, and its distance behind the cage's rear fin end
 NOTCH_R = 23.1                             # the plug notches cut the skids' inner faces out to this radius (the frame is 24.5)
@@ -245,9 +247,10 @@ def make_mount():
         xc = (x0 + x1) / 2.0
         ring = cyl_x(x0 - 8.0, x1 + 8.0, 0, 0, NOTCH_R)
         floor = PCB_BOT - PLUG_H - 0.2 - POCKET_DEEPER
-        m = m.cut(notch_prism(x0 - 0.5, x1 + 0.5 + POCKET_FAR_EXTRA.get(name, 0.0), y0, y1, 0.6, floor, PCB_BOT - 0.01).common(ring))
+        extra = NEAR_EXTRA.get(name, 0.0)
+        m = m.cut(notch_prism(x0 - 0.5 - extra, x1 + 0.5 + POCKET_FAR_EXTRA.get(name, 0.0), y0, y1, 0.6, floor, PCB_BOT - 0.01).common(ring))
         if name not in NO_CHANNEL:
-            m = m.cut(notch_prism(xc - rc - 0.6, xc + rc + 0.6, yc - rc, yc + rc, 0.6, zlo, floor + 0.3).common(ring))
+            m = m.cut(notch_prism(xc - rc - 0.6 - extra, xc + rc + 0.6, yc - rc, yc + rc, 0.6, zlo, floor + 0.3).common(ring))
     for sy in (1, -1):
         m = m.cut(clip_shell.head_slot(sy).common(box(0.0, 6.5, -30, 30, -30, 30)))      # the lower screws' head slots stay open through the webs (the ledges further on keep their link to the clip)
         m = m.cut(cyl_x(-0.1, 2.9, sy * HOLE, -HOLE, M3_CLEAR / 2.0))                    # the lower screws' through holes, through the fills
@@ -325,12 +328,12 @@ def make_underside_parts():
     j5 = box(52.67 + ox, 58.23 + ox, -0.47, 10.48, PCB_BOT - 6.0, PCB_BOT)
     j6 = box(52.67 + ox, 58.23 + ox, 11.02, 21.98, PCB_BOT - 6.0, PCB_BOT)
     j3 = box(141.7 + ox, 147.2 + ox, -9.0, 9.0, PCB_BOT - 6.0, PCB_BOT)
-    j2 = box(91.0 + ox, 98.0 + ox, 16.7, 22.2, PCB_BOT - 6.0, PCB_BOT)
+    j2 = box(89.0 + ox, 98.0 + ox, 16.7, 22.2, PCB_BOT - 6.0, PCB_BOT)
     u2 = box(135.6 + ox, 147.5 + ox, 5.7, 21.4, PCB_BOT - 3.0, PCB_BOT)
     out = [("RTC module", rtc), ("JST J4 laser", j4), ("JST J5 Bar30", j5), ("JST J6 Celsius", j6), ("JST J3 (camera)", j3), ("JST J2 (receiver)", j2), ("Boost U2", u2)]
     for name, x0, x1, y0, y1, rc, zlo, yc, runl in plug_specs():
         xc = (x0 + x1) / 2.0
-        body = box(x0, x1, y0, y1, PCB_BOT - PLUG_H, PCB_BOT - 6.0)
+        body = box(x0 - PLUG_GROW.get(name, 0.0), x1, y0, y1, PCB_BOT - PLUG_H, PCB_BOT - 6.0)
         run = Part.makeCylinder(rc, runl, V(xc, yc, PCB_BOT - PLUG_H - runl), V(0, 0, 1))
         out.append(("plug " + name, body))
         out.append(("cable " + name, run))
