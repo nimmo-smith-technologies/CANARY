@@ -12,7 +12,7 @@ instrument runs the laser module through one. The files here differ from those b
 layers has been removed; they have not been manufactured in this form. Gerber and drill files:
 [`../exports/gerbers/`](../exports/gerbers/).
 
-**Current limit.** The board itself can pass about 200 mA (PWM at 100 % duty). The laser module is rated at 70 mA.
+**Current limit.** With R4 alone the board can pass about 100 mA (PWM at 100 % duty; estimated from the bench results with two resistors). The laser module is rated at 70 mA.
 **Only the software keeps the current within the rating**, by limiting the duty to 60 %.
 
 ## What it does
@@ -30,8 +30,8 @@ Circuit (see `simulation/laser_driver.cir`):
 - A divider and two RC stages turn the PWM into a steady voltage: R1 10 kΩ in series, R2 22 kΩ to ground (scales 3.3 V to about 2.3 V at full duty, and
   holds the line low when the PWM is off), C1 100 nF, then R8 10 kΩ and C4 100 nF.
 - An op-amp follower (LM358, DIP-8) buffers it; 470 Ω from its output feeds the base of Q1.
-- Q1 (small-power NPN, 0.8 A class such as a BC337) is the current sink: collector to the laser cathode, emitter through Re (two 10 Ω resistors in parallel, 5 Ω) to ground.
-  The current is about (base voltage − Vbe) / 5 Ω, so it cannot exceed that at 100 % duty: about 0.2 A as built and measured (see Bench results; the simulation, with a higher model Vbe of 0.85 V, gives 0.18 A).
+- Q1 (small-power NPN, 0.8 A class such as a BC337) is the current sink: collector to the laser cathode, emitter through R4 (10 Ω) to ground.
+  The current is about (base voltage − Vbe) / 10 Ω, so it cannot exceed that at 100 % duty: about 0.1 A. R9, in parallel with R4 on the schematic and board, is left empty; the simulation and the bench results below have both fitted (5 Ω), which gives twice the current.
 - Q4 inverts PLUS (4.7 kΩ base and collector resistors); Q3 pulls Q1's base to ground whenever PLUS is low, so the laser is off by default.
 - A Schottky diode across the laser protects it from reverse voltage; 100 µF and 100 nF decouple the 5 V at the board.
 
@@ -57,25 +57,25 @@ Below about 0.3 duty the current is near zero. Above 0.4 the slope is about 0.26
 The real 100 kHz PWM at duty 0.5 settles to 5 % in 6.4 ms and 1 % in 9.4 ms, with 11 µV peak-to-peak of ripple left on the control voltage.
 
 Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resistor Kit" (1/4 W metal film: 10 Ω, 20 Ω, 47 Ω, 100 Ω, 220 Ω, 330 Ω, 470 Ω, 1 kΩ, 2.2 kΩ, 4.7 kΩ, 10 kΩ, 22 kΩ, 47 kΩ,
-100 kΩ, 220 kΩ, 470 kΩ, 1 MΩ); Re is two 10 Ω in parallel because the kit has nothing between 0 Ω and 10 Ω. The capacitors, transistors, op-amp and diode are not in the kit.
+100 kΩ, 220 kΩ, 470 kΩ, 1 MΩ); The emitter resistance is one or more 10 Ω resistors in parallel because the kit has nothing between 0 Ω and 10 Ω. The capacitors, transistors, op-amp and diode are not in the kit.
 
 ## Optional extra emitter resistors (higher peak current)
 
 **Do not fit these with the laser module specified here:** they take the current further beyond its rating.
 
-R14 and R15 (10 Ω) are on the schematic and the board in parallel with R4 and R9, do-not-populate. With all four fitted the emitter resistance is
-2.5 Ω instead of 5 Ω, so the same control voltage gives about twice the current, for a different laser rated for it. From a 5 V supply about 0.4 to 0.45 A
+R9, R14 and R15 (10 Ω) are on the schematic and the board in parallel with R4, and are not populated (the schematic marks only R14 and R15 so). With all four fitted the emitter resistance is
+2.5 Ω instead of 10 Ω, so the same control voltage gives about four times the current, for a different laser rated for it. From a 5 V supply about 0.4 to 0.45 A
 is the most this circuit can pass (calculated), and the base resistor R3 may need a lower value.
 
 ## Optional manual current set (trimmer in place of the PWM)
 
-**This bypasses the software limit:** the trimmer's full travel reaches about 200 mA, far above the laser module's 70 mA rating.
+**This bypasses the software limit:** the trimmer's full travel reaches about 100 mA, above the laser module's 70 mA rating.
 
 R11 (10 kΩ), R12 (2.2 kΩ), RV1 (10 kΩ trimmer, Bourns 3296Y) and R13 (100 kΩ) are drawn on the schematic but are **not on the board**. They are built off the board (a small piece of
 stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omitted**:
 
 - R11 and R12 in series (12.2 kΩ) from +5 V to one end of RV1; RV1's other end to GND. That end of RV1 sits at 2.25 V, the same as full PWM duty, so RV1 turns the
-  current from 0 to the same cap (about 200 mA measured with the PWM).
+  current from 0 to the same cap as the PWM.
 - RV1's wiper goes to J3 pin 2 (NB, the op-amp input). R8 is left out so that the PWM filter does not load or fight the wiper; C4 stays and smooths the wiper.
 - R13 (100 kΩ from NB to GND) holds NB low if the wiper lifts off the track.
 - R1, R2 and C1 may stay fitted or be left out; with R8 omitted they no longer reach the op-amp. The CTRL line can stay connected to the PB2 with the PWM off.
@@ -84,7 +84,7 @@ stripboard) and wired to the three-pin header J3 (+5 V, NB, GND), with **R8 omit
 
 ## Bench results (breadboard, 2026-10-20)
 
-These and the two sections after them were made before the laser module arrived, with a resistor or an earlier, unmarked 650 nm diode as the load.
+These and the two sections after them were made before the laser module arrived, with a resistor or an earlier, unmarked 650 nm diode as the load, and with R4 and R9 both fitted (5 Ω).
 
 The circuit was built on a breadboard on the PB2 and driven into a resistor in place of the laser (20 Ω, then 10 Ω from duty 60 % upward), with D2 not fitted. The supply was the 5 V camera boost. The PWM
 (100 kHz, P1.36) was set through sysfs; PLUS was a PRU0 laser test firmware (30 µs pulses at 100 Hz). The current is the voltage across R4 and R9 in parallel (5 Ω) divided by 5 Ω;
@@ -194,4 +194,4 @@ transistors, C1 to C4 and J1 to J3) elsewhere, and any in that end only at the l
 (`canary:Brand_CANARY_laser-driver`: CANARY, "laser driver v" and the title-block revision, CERN-OHL-S-2.0); the CANARY name is a registered trademark, so derivative boards should delete or replace it (see `docs/branding`).
 The ground net is named `0` in the netlist because the simulation's ground symbol is named `0`. The ground pour covers both copper layers.
 
-Test points TP1 to TP7 (1.5 mm pads, `TestPoint_Pad_D1.5mm`, the value is the name for the silkscreen) are on the schematic: +5V, GND, PLUS, NB (the current-set voltage at the op-amp input; a 10 kΩ node, probe with ×10 and a short ground), EM (the emitter node: the laser current is the voltage between EM and ground divided by the emitter resistance, 5 Ω with R4 and R9), CATH (Q1's collector and the laser's cathode) and a second GND beside EM for a scope ground spring. The two GND test points (TP2 and TP7) are edge-clip pads for a crocodile clip (`canary:TestPoint_Clip_Edge_5x3mm`): a 5 × 3 mm rectangular pad on each face, joined by three vias, to sit on a long board edge, one near EM and one near U1.
+Test points TP1 to TP7 (1.5 mm pads, `TestPoint_Pad_D1.5mm`, the value is the name for the silkscreen) are on the schematic: +5V, GND, PLUS, NB (the current-set voltage at the op-amp input; a 10 kΩ node, probe with ×10 and a short ground), EM (the emitter node: the laser current is the voltage between EM and ground divided by the emitter resistance, 10 Ω with R4 alone), CATH (Q1's collector and the laser's cathode) and a second GND beside EM for a scope ground spring. The two GND test points (TP2 and TP7) are edge-clip pads for a crocodile clip (`canary:TestPoint_Clip_Edge_5x3mm`): a 5 × 3 mm rectangular pad on each face, joined by three vias, to sit on a long board edge, one near EM and one near U1.

@@ -16,10 +16,10 @@ ceramic pack and 200-piece electrolytic kit. Suppliers and the camera-housing bo
 | Q3, Q4 | 2 | onsemi BC547BTA NPN (B gain bin), **formed leads** (ammo pack) | TO-92 in-line wide (`TO-92_Inline_Wide`: leads 2.54 mm apart in a row, 5.08 mm across the outer two). Q1's footprint has the leads 1.27 mm apart, so the two types do not fit each other's places without splaying or squeezing the legs. |
 | U1 | 1 | LM358 (N or P suffix) dual op-amp | DIP-8 | Follower. Unused second amplifier is wired. A DIP-8 socket is optional. |
 | D2 | 1 | 1N5819 Schottky, 40 V, 1 A | DO-41 | Reverse protection across the laser. |
-| R4, R9 | 2 | 10 Ω, 0.25 W | axial, 10.16 mm pitch | In parallel: 5 Ω emitter resistance; sets the current scale. |
+| R4 | 1 | 10 Ω, 0.25 W | axial, 10.16 mm pitch | Emitter resistance; sets the current scale. **Leave R9 empty:** the schematic and board show it in parallel with R4, but fitting it doubles the current, taking the 60 % duty limit above the laser module's rating. |
 | R1, R8 | 2 | 10 kΩ, 0.25 W, 1 % | axial | PWM filter series resistors, stages 1 and 2. |
 | R2 | 1 | 22 kΩ, 0.25 W | axial | Divider shunt; holds the line low when the PWM is off. |
-| R14, R15 | 2 | 10 Ω, 0.25 W | axial, flat, like R4 and R9 | Optional extra emitter resistors in parallel with R4 and R9 (do not populate; not to be fitted with the specified laser module). Fitted, the four 10 Ω give 2.5 Ω for a higher peak current (see README). |
+| R9, R14, R15 | 0 | 10 Ω, 0.25 W | axial, flat, like R4 | Extra emitter resistors in parallel with R4 (do not populate; not to be fitted with the specified laser module). Each one fitted lowers the emitter resistance for a higher peak current (see README). |
 | R3 | 1 | 470 Ω, 0.25 W, 1 % | axial | Base resistor. |
 | R5, R6 | 2 | 4.7 kΩ, 0.25 W, 1 % | axial | Inverter. |
 | R7 | 1 | 1 kΩ, 0.25 W, 1 % | axial | Q3 base. |
