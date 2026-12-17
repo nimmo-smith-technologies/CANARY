@@ -63,7 +63,7 @@ Resistor values: every resistor in the design is in the Pi Hut "Ultimate Resisto
 
 **Do not fit these with the laser module specified here:** they take the current further beyond its rating.
 
-R9, R14 and R15 (10 Ω) are on the schematic and the board in parallel with R4, and are not populated (the schematic marks only R14 and R15 so). With all four fitted the emitter resistance is
+R9, R14 and R15 (10 Ω) are on the schematic and the board in parallel with R4, and are not populated. With all four fitted the emitter resistance is
 2.5 Ω instead of 10 Ω, so the same control voltage gives about four times the current, for a different laser rated for it. From a 5 V supply about 0.4 to 0.45 A
 is the most this circuit can pass (calculated), and the base resistor R3 may need a lower value.
 

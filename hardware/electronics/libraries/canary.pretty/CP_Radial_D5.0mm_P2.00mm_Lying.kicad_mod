@@ -55,6 +55,7 @@
 		(fill no)
 		(layer "F.SilkS")
 	)
+	(attr through_hole)
 	(fp_line
 		(start 2.5 -1.5)
 		(end 2.5 3.5)

@@ -8383,7 +8383,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "e7301319-4f56-4431-9cd3-022dae5d4c1c")
 		(property "Reference" "R9"
 			(at 236.22 124.46 0)

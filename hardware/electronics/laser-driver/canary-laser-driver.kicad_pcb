@@ -2813,6 +2813,7 @@
 			)
 		)
 		(duplicate_pad_numbers_are_jumpers no)
+		(attr through_hole)
 		(fp_line
 			(start 2.5 -1.5)
 			(end 2.5 3.5)
@@ -3464,7 +3465,7 @@
 				(pins "1" "2")
 			)
 		)
-		(attr through_hole)
+		(attr through_hole dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start 1.04 0)
